@@ -1,0 +1,154 @@
+# Problem Screening Agent
+
+A Claude Code plugin that adds an interactive screening agent for data science and ML engagements. It turns a client's vague problem statement into a clear, client-approved brief in JSON. Example statements:
+
+- "We want to improve model performance."
+- "Our data is degrading."
+- "We need a new model."
+- "We need to deploy a model to a new environment."
+
+The agent works like a thoughtful Principal Data Scientist:
+
+1. **Reflects** what it understood, and separates what you said from what it is assuming and what it doesn't know yet.
+2. **Clarifies adaptively.** It asks one focused question at a time, chosen from your previous answer rather than from a fixed questionnaire.
+3. **Drafts the brief** as valid JSON, highlights assumptions and open questions, and marks the brief approved only after you explicitly approve it.
+
+It does **screening only**. It does not research external sources, analyze data, diagnose root causes without evidence, recommend solutions, write code, or promise feasibility, timelines, costs, or results. It uses no external services, API keys, or MCP servers.
+
+## What's in the plugin
+
+| Component | Name | Purpose |
+|---|---|---|
+| Agent | `problem-screening-agent:problem-screener` | The screening agent. It has no tools, so it cannot browse, run code, or edit files. |
+| Skill (slash command) | `/problem-screening-agent:screen` | Starts a screening session inside any normal Claude Code session. |
+
+## Installation
+
+Requires Claude Code with plugin support (tested on Claude Code 2.1.333).
+
+### From a local clone
+
+```bash
+git clone https://github.com/abhinavkaushikl/Data_scientist_Workflows.git DataScientist_Agents
+claude plugin marketplace add ./DataScientist_Agents
+claude plugin install problem-screening-agent@datascientist-agents
+```
+
+You can also run the same steps inside a Claude Code session:
+
+```
+/plugin marketplace add ./DataScientist_Agents
+/plugin install problem-screening-agent@datascientist-agents
+```
+
+### From GitHub
+
+Install directly from GitHub:
+
+```
+/plugin marketplace add abhinavkaushikl/Data_scientist_Workflows
+/plugin install problem-screening-agent@datascientist-agents
+```
+
+Restart Claude Code, or run `/reload-plugins`, after installing.
+
+### Try it without installing
+
+```bash
+claude --plugin-dir ./DataScientist_Agents/plugins/problem-screening-agent
+```
+
+## Starting the agent
+
+There are two ways to start it. Both use the same agent instructions.
+
+### Option A: as the session agent (recommended for client-facing use)
+
+```bash
+claude --agent problem-screening-agent:problem-screener
+```
+
+The whole session becomes the screening agent, and Claude Code enforces its no-tools restriction. You can pass the opening statement directly:
+
+```bash
+claude --agent problem-screening-agent:problem-screener "Our data is degrading."
+```
+
+### Option B: from inside any Claude Code session
+
+```
+/problem-screening-agent:screen We need a new model.
+```
+
+If you leave out the statement, the agent asks you to describe the problem. In this mode the agent's instructions tell it not to use tools, but the session itself keeps its usual tools. Use Option A when you need the restriction enforced.
+
+> Why not as a background subagent? Screening is a back-and-forth with the client. A subagent launched through the Agent tool works in its own context and returns only a final result, so it cannot hold that conversation. Use Option A or Option B.
+
+## Example session
+
+```
+You:    We want to improve model performance.
+Agent:  [Restates the problem. Lists "What you've told me", "What I'm
+         assuming" and "What I don't know yet". Invites corrections.]
+You:    It's our churn model. The retention team says the weekly at-risk list
+        has too many people who were never going to leave.
+Agent:  [Notes that "performance" here means false alarms, which waste retention
+         offers. Asks one question: how does the team tell a flagged customer
+         was never going to leave?]
+You:    I don't know, mostly gut feeling. Also, legal says it must run in our
+        own EU data centre from next quarter.
+Agent:  [Records the unknown without pressing. Adds the new legal constraint and
+         deadline. Asks where the model runs today.]
+...
+You:    Let's wrap up, please draft the brief.
+Agent:  [Plain-language summary, then the JSON brief with "awaiting_approval",
+         then the key assumptions and open questions. Asks for approval.]
+You:    Yes, approved as written.
+Agent:  [Final JSON with "status": "approved" and "approval.approved": true.]
+```
+
+## The brief
+
+```json
+{
+  "schema_version": "1.0",
+  "status": "clarifying | awaiting_approval | approved",
+  "problem_statement": null,
+  "business_outcome": null,
+  "domain_context": [],
+  "users_and_decisions": [],
+  "current_state_and_evidence": [],
+  "functional_requirements": [],
+  "model_and_data_requirements": [],
+  "success_measures": [],
+  "non_functional_requirements": {
+    "privacy": null, "security_and_compliance": null, "fairness": null,
+    "performance_and_latency": null, "scale_and_availability": null,
+    "reliability_and_monitoring": null, "cost": null,
+    "deployment_and_maintenance": null
+  },
+  "scope": { "in_scope": [], "out_of_scope": [] },
+  "client_feedback_and_decisions": [],
+  "assumptions": [],
+  "open_questions": [],
+  "risks_and_dependencies": [],
+  "approval": { "approved": false, "approval_note": null }
+}
+```
+
+- Unknown single values are `null`, and unknown lists are `[]`. The agent never fills fields with invented facts, metrics, or targets.
+- `status` is `awaiting_approval` when the brief is presented, and `approved` only after explicit client approval. An ambiguous reply such as "ok" gets a short confirmation question. A change request produces a revised brief and a new request for approval.
+- After approval the agent stops. It may name a next-stage specialist agent if one is actually available, but it does not start that work until you ask.
+
+The brief appears in the conversation. To keep it, copy the final JSON block into a file.
+
+## Customizing
+
+The agent's behavior is defined in [`agents/problem-screener.md`](agents/problem-screener.md). The `/problem-screening-agent:screen` skill reads that same file, so editing it changes both entry points.
+
+## Uninstall
+
+```bash
+claude plugin uninstall problem-screening-agent@datascientist-agents
+claude plugin marketplace remove datascientist-agents
+```

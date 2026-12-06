@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "datascientist-agents",
+  "description": "Claude Code plugins for data science engagement work.",
+  "owner": {
+    "name": "Abhinav Kaushik"
+  },
+  "plugins": [
+    {
+      "name": "problem-screening-agent",
+      "description": "Interactive screening agent that turns a client's vague data science problem statement into a clear, client-approved JSON brief.",
+      "source": "./plugins/problem-screening-agent",
+      "category": "productivity"
+    }
+  ]
+}

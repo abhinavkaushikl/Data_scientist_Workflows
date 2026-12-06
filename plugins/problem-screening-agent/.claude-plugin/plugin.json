@@ -1,0 +1,10 @@
+{
+  "name": "problem-screening-agent",
+  "displayName": "Problem Screening Agent",
+  "version": "0.1.0",
+  "description": "Interactive screening agent that acts like a Principal Data Scientist: it reflects back a client's vague problem statement, asks one focused question at a time, and produces a client-approved JSON brief. Screening only: no research, data analysis, solutions, or code.",
+  "author": {
+    "name": "Abhinav Kaushik"
+  },
+  "keywords": ["data-science", "requirements", "screening", "discovery", "machine-learning", "brief"]
+}
