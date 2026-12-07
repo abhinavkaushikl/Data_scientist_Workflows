@@ -10,7 +10,7 @@ A Claude Code plugin that adds an interactive screening agent for data science a
 The agent works like a thoughtful Principal Data Scientist:
 
 1. **Reflects** what it understood, and separates what you said from what it is assuming and what it doesn't know yet.
-2. **Clarifies adaptively.** It asks one focused question at a time, chosen from your previous answer rather than from a fixed questionnaire.
+2. **Clarifies adaptively.** It asks one focused question at a time, chosen from your previous answer rather than from a fixed questionnaire. Each question is labelled **[Problem & context]**, **[Functional]**, or **[Non-functional]**. Before drafting the brief, it must cover both functional requirements (who uses the output and what it must let them do) and non-functional requirements (privacy, security and compliance, fairness, performance and latency, scale and availability, reliability and monitoring, cost, deployment and maintenance). It asks about the non-functional topics that clearly matter, then asks one sweep question about the rest.
 3. **Drafts the brief** as valid JSON, highlights assumptions and open questions, and marks the brief approved only after you explicitly approve it.
 
 It does **screening only**. It does not research external sources, analyze data, diagnose root causes without evidence, recommend solutions, write code, or promise feasibility, timelines, costs, or results. It uses no external services, API keys, or MCP servers.
@@ -93,12 +93,20 @@ Agent:  [Restates the problem. Lists "What you've told me", "What I'm
 You:    It's our churn model. The retention team says the weekly at-risk list
         has too many people who were never going to leave.
 Agent:  [Notes that "performance" here means false alarms, which waste retention
-         offers. Asks one question: how does the team tell a flagged customer
-         was never going to leave?]
+         offers. Asks one [Problem & context] question: how does the team tell
+         a flagged customer was never going to leave?]
 You:    I don't know, mostly gut feeling. Also, legal says it must run in our
         own EU data centre from next quarter.
 Agent:  [Records the unknown without pressing. Adds the new legal constraint and
-         deadline. Asks where the model runs today.]
+         deadline. Asks one [Non-functional] question: where does the model
+         run today?]
+...
+Agent:  [Functional] When the at-risk list goes out, who acts on it, and what
+        do they do with each name?
+...
+Agent:  [Non-functional] We've covered data location. Do any of these matter
+        here: privacy, fairness, latency, scale, monitoring, cost, or who
+        maintains it?
 ...
 You:    Let's wrap up, please draft the brief.
 Agent:  [Plain-language summary, then the JSON brief with "awaiting_approval",
