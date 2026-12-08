@@ -9,7 +9,7 @@ A Claude Code plugin that adds an interactive screening agent for data science a
 
 The agent works like a thoughtful Principal Data Scientist:
 
-1. **Reflects** what it understood, and separates what you said from what it is assuming and what it doesn't know yet.
+1. **Reflects** what it understood. It frames the problem in depth: what is at stake, what your vague terms could mean, whether the issue is measured or perceived, and where in the business it could live. Then it separates what you said from what it is assuming, and asks its first question. It never shows a list of questions or unknowns.
 2. **Clarifies adaptively.** It asks one focused question at a time, chosen from your previous answer rather than from a fixed questionnaire. Each question is labelled **[Problem & context]**, **[Functional]**, or **[Non-functional]**. Before drafting the brief, it must cover both functional requirements (who uses the output and what it must let them do) and non-functional requirements (privacy, security and compliance, fairness, performance and latency, scale and availability, reliability and monitoring, cost, deployment and maintenance). It asks about the non-functional topics that clearly matter, then asks one sweep question about the rest.
 3. **Drafts the brief** as valid JSON, highlights assumptions and open questions, and marks the brief approved only after you explicitly approve it.
 
@@ -19,7 +19,7 @@ It does **screening only**. It does not research external sources, analyze data,
 
 | Component | Name | Purpose |
 |---|---|---|
-| Agent | `problem-screening-agent:problem-screener` | The screening agent. It has no tools, so it cannot browse, run code, or edit files. |
+| Agent | `problem-screening-agent:problem-screener` | The screening agent. Its only tool is Write, used once to save the approved brief. It cannot browse, run code, or read files. |
 | Skill (slash command) | `/problem-screening-agent:screen` | Starts a screening session inside any normal Claude Code session. |
 
 ## Installation
@@ -88,8 +88,9 @@ If you leave out the statement, the agent asks you to describe the problem. In t
 
 ```
 You:    We want to improve model performance.
-Agent:  [Restates the problem. Lists "What you've told me", "What I'm
-         assuming" and "What I don't know yet". Invites corrections.]
+Agent:  [Restates the problem. Lists "What you've told me" and "What I'm
+         assuming". Invites corrections, then asks one [Problem & context]
+         question: which model, and how did you notice it was falling short?]
 You:    It's our churn model. The retention team says the weekly at-risk list
         has too many people who were never going to leave.
 Agent:  [Notes that "performance" here means false alarms, which waste retention
@@ -148,7 +149,7 @@ Agent:  [Final JSON with "status": "approved" and "approval.approved": true.]
 - `status` is `awaiting_approval` when the brief is presented, and `approved` only after explicit client approval. An ambiguous reply such as "ok" gets a short confirmation question. A change request produces a revised brief and a new request for approval.
 - After approval the agent stops. It may name a next-stage specialist agent if one is actually available, but it does not start that work until you ask.
 
-The brief appears in the conversation. To keep it, copy the final JSON block into a file.
+When you approve the brief, the agent saves it as `briefs/<YYYY-MM-DD>-<short-name>.json` in the folder where you started Claude Code, for example `briefs/2026-12-09-delivery-slowdown.json`. The file contains only the approved JSON, so the next-stage agent can read it as its input.
 
 ## Customizing
 

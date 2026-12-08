@@ -1,0 +1,10 @@
+{
+  "name": "problem-formulation-agent",
+  "displayName": "Problem Formulation Agent",
+  "version": "0.1.0",
+  "description": "Principal Data Scientist Debate Agent: reads an approved Screening Agent brief and, through a simulated debate between two Principal Data Scientists, produces a business-to-ML problem formulation in JSON (business success metrics, ML problems, evaluation metrics, business-to-ML mapping, conceptual data requirements and risks). No data access or EDA.",
+  "author": {
+    "name": "Abhinav Kaushik"
+  },
+  "keywords": ["data-science", "machine-learning", "problem-formulation", "metrics", "business-to-ml"]
+}

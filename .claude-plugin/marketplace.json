@@ -11,6 +11,12 @@
       "description": "Interactive screening agent that turns a client's vague data science problem statement into a clear, client-approved JSON brief.",
       "source": "./plugins/problem-screening-agent",
       "category": "productivity"
+    },
+    {
+      "name": "problem-formulation-agent",
+      "description": "Principal Data Scientist Debate Agent that turns an approved screening brief into a business-to-ML problem formulation JSON for the Data Investigation Agent.",
+      "source": "./plugins/problem-formulation-agent",
+      "category": "productivity"
     }
   ]
 }

@@ -5,6 +5,7 @@ A Claude Code plugin marketplace (`datascientist-agents`) for data science engag
 | Plugin | What it does |
 |---|---|
 | [problem-screening-agent](plugins/problem-screening-agent/README.md) | Interactive screening agent. It turns a client's vague problem statement into a clear, client-approved JSON brief. |
+| [problem-formulation-agent](plugins/problem-formulation-agent/README.md) | Principal Data Scientist debate. It turns an approved brief into a business-to-ML problem formulation JSON. |
 
 ## Quick start
 
