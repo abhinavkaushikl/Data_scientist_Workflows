@@ -1,0 +1,17 @@
+{
+  "description": "Read-only guard and audit log for the EDA Investigation Agent. guard.py acts only when the running agent is eda-investigation-agent:eda-investigator and exits silently everywhere else.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Grep|Glob|Write|Edit|MultiEdit|NotebookEdit|mcp__.*",
+        "hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.py\"", "timeout": 10}]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|Read|Write|mcp__.*",
+        "hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.py\"", "timeout": 10}]
+      }
+    ]
+  }
+}

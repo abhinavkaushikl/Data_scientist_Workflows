@@ -112,6 +112,9 @@ done
 
 echo
 echo "Ended: $status after $turn client replies"
+# Record the screener's and the simulated client's token usage in the repo's usage.md.
+python3 "$PLUGIN_DIR/../../tokenomics/token_usage.py" --quiet \
+  --session "$SCREENER_SESSION" --session "$CLIENT_SESSION" || echo "Token usage not recorded."
 python3 - "$RUN_DIR" <<'PY'
 import glob, json, os, re, sys
 

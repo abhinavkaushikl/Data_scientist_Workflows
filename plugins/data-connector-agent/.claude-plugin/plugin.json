@@ -1,0 +1,20 @@
+{
+  "name": "data-connector-agent",
+  "version": "0.2.0",
+  "description": "Interactive Data Connector Agent: finds where a formulation's data lives (local files, SQL databases and warehouses, cloud storage, REST APIs), connects read-only, catalogs what exists and maps it to every data requirement, then saves a client-approved connection map for the Data Investigation Agent.",
+  "author": {
+    "name": "Abhinav Kaushik"
+  },
+  "keywords": [
+    "bigquery",
+    "data-catalog",
+    "data-connector",
+    "data-science",
+    "database-agnostic",
+    "mcp",
+    "read-only",
+    "redshift",
+    "snowflake",
+    "sqlalchemy"
+  ]
+}

@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDA Investigation</title>
+<style>
+/* VOICE   an investigation write-up for data scientists: exact, evidence first, calm
+   IDEA    three scientists walk the reader through what the data actually says, section by section
+   PICTURE three illustrated scientists in each discussion scene; every chart drawn from computed results
+   SYSTEM  Apple-style: system type, white and #f5f5f7 bands, borderless 20px cards, pill buttons,
+           translucent sidebar, quiet motion that respects reduced motion
+   COLOUR  near-black ink on white; scientists A blue, B orange, C purple; chart series use a validated
+           categorical palette (light and dark steps); status colours only on chips
+   LAYOUT  sticky section sidebar beside a 1000px reading column; the sidebar becomes a chip bar under 1000px */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#000000);
+--band:light-dark(#f5f5f7,#0d0d0f);
+--card:light-dark(#f5f5f7,#1c1c1e);
+--inset:light-dark(#ffffff,#2c2c2e);
+--chart:light-dark(#ffffff,#1c1c1e);
+--fill:light-dark(#e8e8ed,#2c2c2e);
+--fill2:light-dark(#dcdce1,#3a3a3c);
+--ink:light-dark(#1d1d1f,#f5f5f7);
+--ink2:light-dark(#6e6e73,#a1a1a6);
+--line:light-dark(#d2d2d7,#38383a);
+--grid:light-dark(#ececef,#303032);
+--axis:light-dark(#c2c2c7,#48484a);
+--a:light-dark(#0071e3,#2997ff);
+--a-soft:light-dark(#e8f1fc,#0d2238);
+--b:light-dark(#bf4800,#e07b2c);
+--b-soft:light-dark(#fdf0e7,#2e1a0c);
+--c:light-dark(#8944ab,#a96fe0);
+--c-soft:light-dark(#f4ecf8,#24162e);
+--ok:light-dark(#007a3d,#30d158);
+--ok-soft:light-dark(#e6f4ec,#0f2a19);
+--warn:light-dark(#9a5b00,#ffd60a);
+--warn-soft:light-dark(#fdf4e3,#2b2408);
+--bad:light-dark(#d70015,#ff6961);
+--bad-soft:light-dark(#fde9eb,#33110f);
+--s1:light-dark(#257de0,#338ced);
+--s2:light-dark(#f47230,#e76624);
+--s3:light-dark(#00b894,#00a888);
+--s4:light-dark(#f2a600,#d28e05);
+--s5:light-dark(#ee7fac,#e24d8b);
+--s6:light-dark(#008a17,#0aac23);
+--s7:light-dark(#6a4ce2,#9887ef);
+--s8:light-dark(#ec4647,#eb6263);
+--lift:0 2px 6px rgba(0,0,0,.06),0 12px 32px rgba(0,0,0,.08);
+--ease:cubic-bezier(.25,.1,.25,1);
+--spring:cubic-bezier(.2,.8,.2,1);
+--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",Helvetica,Arial,sans-serif;
+--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:24px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.47 var(--sans);letter-spacing:-.022em;overflow-x:clip;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+a{color:var(--a);text-decoration:none}
+a:hover{text-decoration:underline}
+h1,h2,h3,h4{margin:0;text-wrap:balance;font-weight:700}
+h1{font-size:clamp(40px,5.4vw,64px);line-height:1.05;letter-spacing:-.035em}
+h2{font-size:clamp(32px,4vw,48px);line-height:1.08;letter-spacing:-.03em}
+h3{font-size:clamp(22px,2.2vw,28px);line-height:1.14;letter-spacing:-.022em;font-weight:650}
+h4{font-size:19px;line-height:1.26;letter-spacing:-.02em;font-weight:650}
+p{margin:0 0 10px}
+p:last-child{margin-bottom:0}
+ul,ol{margin:0;padding-left:20px}
+li{margin:5px 0}
+b,strong{font-weight:650}
+code{font-family:var(--mono);font-size:.86em;background:var(--fill);border-radius:6px;padding:1px 5px;overflow-wrap:anywhere;letter-spacing:0}
+button{font:inherit;font-size:15px;font-weight:500;letter-spacing:-.01em;cursor:pointer;border:0;background:var(--fill);color:var(--ink);border-radius:980px;padding:8px 16px;min-height:36px;transition:background .2s var(--ease),color .2s var(--ease),transform .2s var(--ease)}
+button:hover{background:var(--fill2)}
+button:active{transform:scale(.97)}
+button:focus-visible,a:focus-visible,summary:focus-visible,.term:focus-visible,.scene:focus-visible,.plot:focus-visible{outline:3px solid color-mix(in srgb,var(--a) 55%,transparent);outline-offset:2px}
+.muted{color:var(--ink2)}
+.lab{display:block;font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--ink2);margin-bottom:5px}
+
+/* frame */
+.bar{position:fixed;top:0;left:0;right:0;height:2px;z-index:40;pointer-events:none}
+.bar i{display:block;height:100%;width:0;background:var(--a)}
+.app{display:grid;grid-template-columns:268px minmax(0,1fr)}
+.side{position:sticky;top:0;height:100vh;overflow:auto;border-right:1px solid color-mix(in srgb,var(--line) 60%,transparent);background:color-mix(in srgb,var(--band) 82%,transparent);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);padding:28px 12px 22px;display:flex;flex-direction:column;gap:18px}
+.brand{font-weight:650;font-size:16px;line-height:1.25;padding:0 12px;letter-spacing:-.02em}
+.brand span{display:block;font-weight:400;font-size:12px;letter-spacing:0;color:var(--ink2);margin-top:6px;overflow-wrap:anywhere}
+.toc{list-style:none;margin:0;padding:0;display:grid;gap:1px}
+.toc li{margin:0}
+.toc a{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:center;padding:6px 10px;border-radius:10px;color:var(--ink);text-decoration:none;font-size:14px;line-height:1.3;transition:background .2s var(--ease)}
+.toc a:hover{background:color-mix(in srgb,var(--fill) 70%,transparent);text-decoration:none}
+.toc .n{width:22px;height:22px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font-size:11px;font-weight:650;color:var(--ink2);transition:all .3s var(--ease)}
+.toc a.on{background:var(--inset);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.toc a.on .n{background:var(--a);color:#fff}
+.toc a.seen .n{background:color-mix(in srgb,var(--a) 16%,var(--fill));color:var(--a)}
+.toc a.seen.on .n{background:var(--a);color:#fff}
+.tools{margin-top:auto;display:grid;gap:8px;padding:0 8px}
+.tools .hint{font-size:12px;color:var(--ink2);padding:0 4px;margin:4px 0 0}
+main{min-width:0}
+.inner{max-width:1000px;margin:0 auto;padding:0 clamp(18px,4vw,52px)}
+@media(max-width:1000px){
+.app{grid-template-columns:minmax(0,1fr)}
+.side{position:sticky;top:0;z-index:30;height:auto;flex-direction:row;padding:8px 10px;border-right:0;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent);background:color-mix(in srgb,var(--bg) 78%,transparent)}
+.brand,.tools{display:none}
+.toc{display:flex;overflow-x:auto;gap:4px;scrollbar-width:none}
+.toc li{flex:none}
+.toc a{flex:none;grid-template-columns:20px auto;gap:8px;padding:6px 12px 6px 7px;white-space:nowrap;border-radius:980px}
+.toc .n{width:20px;height:20px}
+html{scroll-padding-top:60px}}
+
+/* quiet entrance motion, driven by scroll position rather than a timer: content is never left hidden */
+@supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){
+.rv{animation:rise-in linear both;animation-timeline:view();animation-range:entry 0% entry 220px}}}
+@keyframes rise-in{from{opacity:0;transform:translateY(36px)}to{opacity:1;transform:none}}
+
+/* hero */
+.hero{padding:clamp(48px,7vw,96px) 0 clamp(40px,5vw,64px)}
+.hero .src{font-size:15px;font-weight:600;color:var(--c);margin-bottom:14px;letter-spacing:-.01em}
+.lede{font-size:clamp(19px,1.9vw,24px);line-height:1.38;letter-spacing:-.022em;color:var(--ink2);margin:20px 0 0;max-width:36em;font-weight:450}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:24px}
+.guides{margin-top:40px}
+.guides>.lab{margin-bottom:10px}
+
+/* KPI tiles */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+.hero .kpis{margin-top:36px}
+.kpi{background:var(--card);border-radius:20px;padding:18px 20px}
+.kpi b{display:block;font-size:clamp(30px,3.4vw,40px);line-height:1.05;letter-spacing:-.035em;font-weight:700}
+.kpi .kl{display:block;font-size:14px;color:var(--ink);font-weight:600;line-height:1.3;margin-top:8px;letter-spacing:-.01em}
+.kpi .kn{display:block;font-size:13px;color:var(--ink2);line-height:1.35;margin-top:4px;letter-spacing:-.005em}
+.kpi.good{box-shadow:inset 0 3px 0 var(--ok)}
+.kpi.warn{box-shadow:inset 0 3px 0 var(--warn)}
+.kpi.bad{box-shadow:inset 0 3px 0 var(--bad)}
+
+/* sections, alternating Apple bands */
+.ch{padding:clamp(64px,8vw,104px) 0}
+main>section.ch:nth-of-type(odd){background:var(--band);--card:light-dark(#ffffff,#1c1c1e);--inset:light-dark(#f5f5f7,#2c2c2e)}
+.chn{display:block;font-size:16px;font-weight:600;color:var(--c);margin-bottom:10px;letter-spacing:-.02em}
+.short{margin:22px 0 0;font-size:clamp(19px,1.9vw,23px);line-height:1.4;letter-spacing:-.022em;color:var(--ink2);max-width:38em}
+.short span{color:var(--ink);font-weight:650}
+.short span::after{content:". "}
+.blk{margin-top:clamp(28px,3.6vw,44px)}
+.blk>h3{margin-bottom:8px}
+.blk>p.intro{color:var(--ink2);margin:0 0 16px;max-width:42em}
+.prose{max-width:44em}
+.prose p{margin:0 0 12px}
+.nextc{margin-top:56px;display:flex;justify-content:flex-end}
+.btn-p{background:var(--a);color:#fff;padding:12px 24px;min-height:46px;font-size:17px;font-weight:500}
+.btn-p:hover{background:color-mix(in srgb,var(--a) 86%,#000)}
+.foot{padding:44px 0 72px;font-size:12px;line-height:1.5;color:var(--ink2);border-top:1px solid var(--line)}
+
+/* chips */
+.tag{display:inline-block;font-size:12px;line-height:1.4;font-weight:600;letter-spacing:0;padding:3px 10px;border-radius:980px;border:1px solid transparent;vertical-align:1px;margin:0 2px;white-space:nowrap}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.bad{background:var(--bad-soft);color:var(--bad)}
+.tag.info{background:var(--a-soft);color:var(--a)}
+.tag.un{border:1px dashed var(--ink2);color:var(--ink2)}
+.tag.ev{background:var(--fill);color:var(--ink)}
+.id{font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:0;color:var(--ink2);background:var(--fill);border-radius:6px;padding:2px 7px;white-space:nowrap}
+
+/* cards, findings, callouts */
+.card{background:var(--card);border-radius:22px;padding:22px 24px;transition:transform .4s var(--spring),box-shadow .4s var(--ease)}
+.g2{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+.g3{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.g2>.card:hover,.g3>.card:hover{transform:translateY(-3px);box-shadow:var(--lift)}
+.card h4{margin-bottom:8px}
+.card .top{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.card p,.card li{font-size:15.5px}
+.find{position:relative;overflow:hidden}
+.find::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--ink2)}
+.find.high::before{background:var(--bad)}
+.find.medium::before{background:var(--warn)}
+.find.low::before{background:var(--a)}
+.find.info::before{background:var(--ink2)}
+.find .ev{margin-top:12px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);font-size:14px;color:var(--ink2)}
+.find .ev ul{padding-left:18px}
+.note{border-radius:20px;padding:18px 22px;background:var(--a-soft);font-size:15.5px}
+.note.warn{background:var(--warn-soft)}
+.note.bad{background:var(--bad-soft)}
+.note.ok{background:var(--ok-soft)}
+.note b.nt{display:block;margin-bottom:4px;font-size:17px}
+ul.checks{list-style:none;padding:0;display:grid;gap:8px}
+ul.checks li{margin:0;padding:12px 16px 12px 44px;border-radius:16px;background:var(--card);font-size:15.5px;position:relative}
+ul.checks li::before{content:"";position:absolute;left:17px;top:17px;width:12px;height:12px;border-radius:50%;border:2px solid var(--a)}
+
+/* tables */
+.scroll{overflow-x:auto;background:var(--card);border-radius:20px;padding:6px 12px}
+table{width:100%;border-collapse:collapse;font-size:14.5px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;vertical-align:top;padding:10px 10px;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+th{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--ink2);white-space:nowrap;vertical-align:bottom}
+tbody tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;white-space:nowrap}
+.tcap{font-size:14px;color:var(--ink2);margin:10px 4px 0}
+
+/* charts */
+.chartbox{background:var(--chart);border-radius:22px;padding:20px 22px 16px;box-shadow:0 0 0 1px color-mix(in srgb,var(--line) 45%,transparent)}
+main>section.ch:nth-of-type(odd) .chartbox{box-shadow:none}
+.chartbox h4{font-size:18px;margin:0}
+.chartbox .sub{font-size:14px;color:var(--ink2);margin:3px 0 0}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 0 0;font-size:13px;color:var(--ink2);list-style:none;padding:0}
+.legend li{margin:0;display:flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:3px}
+.legend i.ln{height:2px;border-radius:2px}
+.legend i.dash{height:0;border-top:2px dashed var(--ink2);background:none!important}
+.plot{position:relative;margin-top:8px;touch-action:pan-y}
+.plot svg{display:block;width:100%;height:auto;overflow:visible}
+.plot text{font-family:var(--sans);letter-spacing:0}
+.plot .tick{font-size:11.5px;fill:var(--ink2);font-variant-numeric:tabular-nums}
+.plot .albl{font-size:12px;fill:var(--ink2);font-weight:500}
+.plot .mlbl{font-size:11.5px;fill:var(--ink);font-weight:500}
+.plot .dlbl{font-size:12px;fill:var(--ink);font-weight:600}
+.plot .clbl{font-size:10.5px;font-variant-numeric:tabular-nums;pointer-events:none}
+.plot .hit{fill:transparent;cursor:crosshair}
+.plot .mk{transition:opacity .15s var(--ease)}
+.plot .mk.dim{opacity:.35}
+.plot .xh{stroke:var(--ink2);stroke-width:1;pointer-events:none}
+.cmeta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px;margin-top:14px;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent);font-size:14.5px}
+.cmeta p{margin:0}
+.cfoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:12px;font-size:12.5px;color:var(--ink2)}
+.cfoot button{font-size:13px;min-height:30px;padding:4px 12px;background:transparent;color:var(--a)}
+.cfoot button:hover{background:var(--a-soft)}
+.dtable{margin-top:10px;max-height:320px;overflow:auto;border-radius:14px;background:var(--card);padding:4px 10px}
+.dtable table{font-size:13px}
+.dtable th,.dtable td{padding:6px 8px}
+@media(max-width:700px){.cmeta{grid-template-columns:minmax(0,1fr)}}
+#tip{position:fixed;z-index:50;max-width:min(320px,calc(100vw - 16px));background:color-mix(in srgb,#1d1d1f 90%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:#f5f5f7;font-size:13px;line-height:1.45;letter-spacing:-.005em;padding:10px 13px;border-radius:13px;box-shadow:0 10px 30px rgba(0,0,0,.2);pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .15s var(--ease),transform .15s var(--ease)}
+#tip.on{opacity:1;transform:none}
+#tip .th{display:block;color:#a1a1a6;font-size:12px;margin-bottom:4px}
+#tip .tr{display:grid;grid-template-columns:14px auto minmax(0,1fr);gap:7px;align-items:center}
+#tip .tr i{display:block;height:2px;border-radius:2px}
+#tip .tr b{font-weight:650;color:#fff;font-variant-numeric:tabular-nums}
+#tip .tr span{color:#c7c7cc}
+
+/* discussion scenes: three illustrated scientists */
+.scene{background:var(--card);border-radius:28px;padding:clamp(18px,3vw,28px) clamp(16px,3vw,28px) 18px;position:relative}
+.scene .cap{font-size:15px;color:var(--ink2);margin:0 0 4px;text-align:center}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:600px;margin:0 auto;gap:clamp(6px,2vw,18px)}
+.actor{margin:0;text-align:center;transition:opacity .5s var(--ease),transform .6s var(--spring);opacity:.72;transform:scale(.92);transform-origin:50% 100%}
+.actor.on{opacity:1;transform:none}
+.actor .fig{width:min(132px,100%);margin:0 auto}
+.actor svg{display:block;width:100%;height:auto;overflow:visible}
+.actor figcaption{margin-top:4px;line-height:1.2}
+.actor figcaption b{display:block;font-size:14px;font-weight:650;transition:color .3s}
+.actor figcaption span{display:block;font-size:12px;color:var(--ink2);letter-spacing:0}
+.actor.a.on figcaption b{color:var(--a)}
+.actor.b.on figcaption b{color:var(--b)}
+.actor.c.on figcaption b{color:var(--c)}
+.lines{display:grid;max-width:600px;margin:16px auto 0;min-height:110px;cursor:pointer;-webkit-user-select:text;user-select:text}
+.bubble{grid-area:1/1;position:relative;background:var(--inset);border-radius:22px;padding:15px 20px 17px;visibility:hidden;opacity:0;box-shadow:0 1px 2px rgba(0,0,0,.05),0 6px 20px rgba(0,0,0,.06);align-self:start}
+.bubble.on{visibility:visible;opacity:1;animation:pop .45s var(--spring) both}
+.bubble::before{content:"";position:absolute;top:-6px;width:16px;height:16px;background:inherit;border-radius:3px;transform:rotate(45deg);margin-left:-8px}
+.bubble.from-a::before{left:16.6%}
+.bubble.from-b::before{left:50%}
+.bubble.from-c::before{left:83.4%}
+.bubble .nm{display:block;font-size:12px;font-weight:650;letter-spacing:.02em;text-transform:uppercase;color:var(--a);margin-bottom:4px}
+.bubble.from-b .nm{color:var(--b)}
+.bubble.from-c .nm{color:var(--c)}
+.bubble p{font-size:clamp(16px,1.6vw,18px);line-height:1.42;letter-spacing:-.018em;margin:0}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+.ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+.rb{width:36px;height:36px;min-height:36px;padding:0;display:grid;place-items:center;background:var(--inset);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.rb:disabled{opacity:.35;cursor:default;transform:none}
+.rb svg,.pl svg{width:14px;height:14px;fill:currentColor}
+.dots{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 4px}
+.dot{width:8px;height:8px;min-height:8px;padding:0;border-radius:50%;background:var(--fill2);transition:all .35s var(--spring)}
+.dot.done{background:color-mix(in srgb,var(--ink2) 55%,transparent)}
+.dot[aria-current=step]{width:22px;border-radius:980px;background:var(--a)}
+.dot.b[aria-current=step]{background:var(--b)}
+.dot.c[aria-current=step]{background:var(--c)}
+.scene .cnt{font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums;letter-spacing:0}
+.ctrl .sp{flex:1}
+.pl{display:inline-flex;align-items:center;gap:7px;background:var(--a);color:#fff;font-size:14px;min-height:34px;padding:6px 16px 6px 13px}
+.pl:hover{background:color-mix(in srgb,var(--a) 86%,#000)}
+.txb{font-size:14px;min-height:34px;padding:6px 14px;background:transparent;color:var(--a)}
+.txb:hover{background:var(--a-soft)}
+.tx{list-style:none;padding:0;margin:16px 0 4px;display:grid;gap:10px}
+.tx li{margin:0;padding:12px 16px;border-radius:16px;background:var(--inset);font-size:15px;border-left:3px solid var(--a)}
+.tx li.b{border-left-color:var(--b)}
+.tx li.c{border-left-color:var(--c)}
+.tx li b{display:block;font-size:12px;font-weight:650;letter-spacing:.02em;text-transform:uppercase;color:var(--a);margin-bottom:2px}
+.tx li.b b{color:var(--b)}
+.tx li.c b{color:var(--c)}
+.decision{margin-top:14px;border-radius:18px;padding:14px 18px;background:var(--ink);color:var(--bg);font-size:15.5px}
+.decision .lab{color:color-mix(in srgb,var(--bg) 65%,transparent);margin-bottom:3px}
+@media(max-width:640px){.ctrl .sp{display:none}.actor figcaption span{display:none}}
+
+/* character animation */
+.actor .torso{transform-box:view-box;transform-origin:70px 170px;animation:breathe 4.6s ease-in-out infinite}
+.actor .head{transform-box:view-box;transform-origin:70px 114px;animation:sway 7s ease-in-out infinite}
+.actor.b .head{animation-delay:-2.3s}
+.actor.c .head{animation-delay:-4.1s;animation-duration:7.8s}
+.actor .eye{transform-box:fill-box;transform-origin:50% 50%;animation:blink 5.2s infinite}
+.actor.b .eye{animation-delay:2.1s;animation-duration:6.1s}
+.actor.c .eye{animation-delay:3.4s;animation-duration:5.7s}
+.actor .mouth{transform-box:view-box;transform-origin:70px 90px;transform:scaleY(0)}
+.actor .brows{transform-box:view-box;transform-origin:70px 62px}
+.actor.talking .head{animation:speak 1.9s ease-in-out infinite}
+.actor.talking .mouth{animation:talk .52s linear infinite}
+.actor.talking .brows{animation:brow 1.9s ease-in-out infinite}
+.actor.talking .torso{animation:breathe 1.9s ease-in-out infinite}
+.actor.listening .head{animation:nod 2.6s ease-in-out infinite}
+.actor.c.listening .head{animation-delay:-.9s}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+@keyframes breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.014)}}
+@keyframes sway{0%,100%{transform:rotate(0)}30%{transform:rotate(1.4deg)}70%{transform:rotate(-1deg)}}
+@keyframes speak{0%,100%{transform:rotate(-1.6deg) translateY(0)}25%{transform:rotate(1.2deg) translateY(-1.2px)}50%{transform:rotate(2.2deg)}75%{transform:rotate(-.6deg) translateY(-1px)}}
+@keyframes nod{0%,55%,100%{transform:rotate(0) translateY(0)}64%{transform:rotate(2.6deg) translateY(1.8px)}72%{transform:rotate(0)}80%{transform:rotate(2deg) translateY(1.2px)}88%{transform:rotate(0)}}
+@keyframes talk{0%{transform:scaleY(.2)}18%{transform:scaleY(.85)}34%{transform:scaleY(.35)}52%{transform:scaleY(1)}70%{transform:scaleY(.25)}86%{transform:scaleY(.7)}100%{transform:scaleY(.2)}}
+@keyframes brow{0%,100%{transform:translateY(0)}20%{transform:translateY(-2.2px)}45%{transform:translateY(0)}}
+
+/* details */
+details{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);margin-top:14px;padding-top:6px}
+summary{cursor:pointer;font-size:15px;font-weight:500;color:var(--a);list-style:none;display:flex;gap:8px;align-items:center;min-height:38px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";flex:none;width:7px;height:7px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .3s var(--spring)}
+details[open]>summary::after{transform:rotate(-135deg) translate(-2px,0)}
+.term{border-bottom:1.5px dotted color-mix(in srgb,var(--a) 70%,transparent);cursor:help}
+.gl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px;margin:0}
+.gl div{border-radius:18px;padding:14px 18px;background:var(--card)}
+.gl dt{font-weight:650}
+.gl dd{margin:4px 0 0;font-size:15px;color:var(--ink2)}
+.err{margin:40px 0;padding:16px;border-radius:14px;background:var(--bad-soft);color:var(--bad)}
+@media print{.side,.bar,.nextc,.ctrl,.trio,.cfoot button{display:none!important}.app{display:block}.tx[hidden]{display:block!important}.lines{display:none}.rv{animation:none!important}.ch{break-before:page;background:none!important}.chartbox{break-inside:avoid}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="bar" aria-hidden="true"><i id="bar"></i></div>
+<div class="app">
+  <aside class="side" aria-label="Sections"></aside>
+  <main id="main"><noscript><div class="inner"><p class="err">This report needs JavaScript to display. The content is in the report-data block of this file.</p></div></noscript></main>
+</div>
+<div id="tip" role="tooltip"></div>
+<!-- REPORT-DATA:START -->
+<script type="application/json" id="report-data">
+{"meta":{"title":"EDA investigation","footer":["Build this report with scripts/build_report.py."]},"hero":{"headline":"Report content goes here"},"sections":[]}
+</script>
+<!-- REPORT-DATA:END -->
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const main = $('#main');
+let D;
+try { D = JSON.parse($('#report-data').textContent); } catch (e) {
+  main.innerHTML = '<div class="inner"><p class="err">The report data could not be read.</p></div>'; throw e;
+}
+const meta = D.meta || {};
+const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ESC[c]);
+const gloss = new Map((D.glossary || []).map(g => [String(g.term).toLowerCase(), g.definition]));
+const TONE = { ok: 'ok', good: 'ok', safe: 'ok', warn: 'warn', risky: 'warn', bad: 'bad', leak: 'bad', leakage: 'bad', info: 'info', un: 'un', unknown: 'un', ev: 'ev' };
+const md = s => esc(s)
+  .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+  .replace(/`([^`]+)`/g, '<code>$1</code>')
+  .replace(/\[\[(\w+):([^\]]+)\]\]/g, (m, k, l) => `<span class="tag ${TONE[k.toLowerCase()] || 'ev'}">${l}</span>`)
+  .replace(/\{\{([^}]+)\}\}/g, (m, t) => {
+    const d = gloss.get(t.toLowerCase().replace(/&amp;/g, '&').replace(/&#39;/g, "'"));
+    return d != null ? `<span class="term" tabindex="0" data-tip="${esc(d)}">${t}</span>` : t;
+  });
+const p = s => (s ? `<p>${md(s)}</p>` : '');
+const ul = (a, cls = '') => (a && a.length ? `<ul${cls ? ` class="${cls}"` : ''}>${a.map(x => `<li>${md(x)}</li>`).join('')}</ul>` : '');
+const ol = a => (a && a.length ? `<ol>${a.map(x => `<li>${md(x)}</li>`).join('')}</ol>` : '');
+let uid = 0;
+const nid = x => x + (++uid);
+const ICON = {
+  prev: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 2.4 5 8l5.6 5.6-1.2 1.2L2.6 8l6.8-6.8z"/></svg>',
+  next: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.4 2.4 11 8l-5.6 5.6 1.2 1.2L13.4 8 6.6 1.2z"/></svg>',
+  play: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.2v11.6c0 .5.6.8 1 .5l9-5.8c.4-.3.4-.8 0-1.1L5 1.7c-.4-.3-1 0-1 .5z"/></svg>',
+  pause: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="2" width="3" height="12" rx="1"/><rect x="9.5" y="2" width="3" height="12" rx="1"/></svg>'
+};
+
+/* ------------------------------------------------------------------ the three scientists (original flat SVG) */
+const LOOK = {
+  a: { skin: '#9c6644', shade: '#7f5136', hair: '#231915', cheek: '#e07a5f', top: '#2856c8', trim: '#1f46a8', eyes: 1.6 },
+  b: { skin: '#f2c9a8', shade: '#dba886', hair: '#5b3a24', cheek: '#f08a7a', top: '#e8763a', trim: '#c95f27', eyes: -1.6 },
+  c: { skin: '#d9a07a', shade: '#bf845f', hair: '#3a2418', cheek: '#e8806e', top: '#7b4fc4', trim: '#5f3aa3', eyes: 0 }
+};
+const circles = (list, fill) => list.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`).join('');
+const person = w => {
+  const L = LOOK[w];
+  const A = w === 'a', B = w === 'b', C = w === 'c';
+  const backHair = A ? circles([[44, 64, 13], [47, 47, 14], [58, 36, 15], [70, 32, 15], [82, 36, 15], [93, 47, 14], [96, 64, 13], [41, 80, 9], [99, 80, 9]], L.hair)
+    : C ? `<circle cx="70" cy="27" r="13" fill="${L.hair}"/><path d="M41 82 C36 52 50 36 70 36 C90 36 104 52 99 82 C97 96 92 104 88 108 L52 108 C48 104 43 96 41 82 Z" fill="${L.hair}"/>` : '';
+  const frontHair = A ? circles([[50, 52, 9], [60, 45, 10], [70, 43, 10], [80, 45, 10], [90, 52, 9]], L.hair)
+    : B ? `<path d="M42 74 C37 44 56 30 73 31 C93 32 105 47 98 74 C96 62 92 55 86 52 C78 56 64 55 55 50 C49 56 45 64 42 74 Z" fill="${L.hair}"/>`
+    : `<path d="M43 70 C42 50 55 41 70 41 C86 41 98 50 97 70 C93 60 86 54 76 52 C70 58 58 62 46 64 C45 66 44 68 43 70 Z" fill="${L.hair}"/>`;
+  const clothes = A
+    ? `<path d="M57 121 L70 144 L83 121 Z" fill="#ffffff"/><path d="M55 121 L70 150 L61 157 L45 127 Z" fill="${L.trim}"/><path d="M85 121 L70 150 L79 157 L95 127 Z" fill="${L.trim}"/>`
+    : B ? `<path d="M55 121 Q70 133 85 121" fill="none" stroke="${L.trim}" stroke-width="4" stroke-linecap="round"/><path d="M58 121 L65 131 L70 123 L75 131 L82 121 Q70 127 58 121 Z" fill="#cfe0ff"/>`
+    : `<path d="M56 117 Q70 127 84 117 L84 125 Q70 135 56 125 Z" fill="${L.trim}"/><circle cx="70" cy="146" r="3.2" fill="#f5d77a"/><path d="M70 131 L70 143" stroke="#f5d77a" stroke-width="1.4"/>`;
+  const ears = `<ellipse cx="43" cy="77" rx="5.5" ry="7.5" fill="${L.skin}"/><ellipse cx="97" cy="77" rx="5.5" ry="7.5" fill="${L.skin}"/>` +
+    (A ? `<circle cx="42.5" cy="88" r="2.6" fill="#e9b949"/><circle cx="97.5" cy="88" r="2.6" fill="#e9b949"/>` : C ? `<circle cx="42.5" cy="87" r="2" fill="#cfd8e3"/><circle cx="97.5" cy="87" r="2" fill="#cfd8e3"/>` : '');
+  const beard = B ? `<path d="M43 78 C45 101 58 108 70 108 C82 108 95 101 97 78 C93 91 85 97 70 97 C55 97 47 91 43 78 Z" fill="${L.hair}"/>` : '';
+  const stache = B ? `<path d="M60 88.5 Q65 84.5 70 87 Q75 84.5 80 88.5 Q75 87.6 70 89 Q65 87.6 60 88.5 Z" fill="${L.hair}"/>` : '';
+  const glasses = B ? `<g fill="none" stroke="#1d1d1f" stroke-width="1.9"><rect x="51" y="65" width="17" height="13" rx="4.5" fill="rgba(255,255,255,.18)"/><rect x="72" y="65" width="17" height="13" rx="4.5" fill="rgba(255,255,255,.18)"/><path d="M68 70.5 Q70 68.6 72 70.5"/><path d="M51 70 L44 69"/><path d="M89 70 L96 69"/></g>`
+    : C ? `<g fill="none" stroke="#3a2418" stroke-width="1.6"><circle cx="60" cy="72" r="7.2" fill="rgba(255,255,255,.14)"/><circle cx="80" cy="72" r="7.2" fill="rgba(255,255,255,.14)"/><path d="M67.2 71 Q70 69.2 72.8 71"/></g>` : '';
+  const browW = A ? 2.6 : B ? 3.2 : 2.4;
+  return `<svg viewBox="0 0 140 170" aria-hidden="true" focusable="false">
+<ellipse cx="70" cy="167" rx="46" ry="3.5" fill="currentColor" opacity=".08"/>
+<g class="torso"><path d="M22 170 C22 136 40 120 70 120 C100 120 118 136 118 170 Z" fill="${L.top}"/>${clothes}<path d="M61 96 h18 v25 q-9 7 -18 0 Z" fill="${L.shade}"/></g>
+<g class="head">${backHair}${ears}<ellipse cx="70" cy="74" rx="27" ry="31" fill="${L.skin}"/>${frontHair}
+<g class="brows" fill="none" stroke="${L.hair}" stroke-width="${browW}" stroke-linecap="round"><path d="M53 62 Q59 57.5 66 60.5"/><path d="M74 60.5 Q81 57.5 87 62"/></g>
+<g transform="translate(${L.eyes} 0)"><g class="eye"><ellipse cx="60" cy="72" rx="3" ry="3.7" fill="#1d1d1f"/><circle cx="61" cy="70.7" r="1" fill="#fff"/></g><g class="eye"><ellipse cx="80" cy="72" rx="3" ry="3.7" fill="#1d1d1f"/><circle cx="81" cy="70.7" r="1" fill="#fff"/></g></g>
+${glasses}<path d="M70 74 Q66.5 81 69.5 83 Q71.5 83.8 73 82.4" fill="none" stroke="${L.shade}" stroke-width="1.8" stroke-linecap="round"/>
+<circle cx="54" cy="84" r="4.5" fill="${L.cheek}" opacity=".22"/><circle cx="86" cy="84" r="4.5" fill="${L.cheek}" opacity=".22"/>${beard}
+<path d="M62 90 Q70 95.5 78 90" fill="none" stroke="#5a2620" stroke-width="2" stroke-linecap="round"/>
+<g class="mouth"><path d="M62 90 Q70 92.5 78 90 Q76.5 101 70 101 Q63.5 101 62 90 Z" fill="#3b1414"/><ellipse cx="70" cy="97.6" rx="4.6" ry="2.3" fill="#d9616a"/></g>${stache}</g>
+</svg>`;
+};
+
+/* ------------------------------------------------------------------ discussion scenes */
+const WHO = {
+  a: ['Senior Data Scientist', 'Data exploration', 'Senior DS'],
+  b: ['Principal Data Scientist', 'Scientific validation', 'Principal DS'],
+  c: ['Business-to-ML Expert', 'Business relevance', 'Business-to-ML']
+};
+const whoOf = x => { const w = String(x.who || '').toLowerCase(); return w === 'b' || w === 'c' ? w : 'a'; };
+const actor = w => `<figure class="actor ${w}" data-who="${w}"><div class="fig">${person(w)}</div><figcaption><b>${WHO[w][0]}</b><span>${WHO[w][1]}</span></figcaption></figure>`;
+const scene = (turns, caption, decision) => {
+  const t = turns || [];
+  if (!t.length) return '';
+  return `<div class="scene" data-scene data-i="0" tabindex="0" role="group" aria-label="Discussion between three scientists, ${t.length} lines. Use the left and right arrow keys to move through it.">${caption ? `<p class="cap">${md(caption)}</p>` : ''}<div class="trio">${actor('a')}${actor('b')}${actor('c')}</div><div class="lines" aria-live="polite" title="Next line">${t.map((x, i) => {
+    const w = whoOf(x);
+    return `<div class="bubble from-${w}${i ? '' : ' on'}" data-who="${w}"><span class="nm">${WHO[w][2]}</span><p>${md(x.text)}</p></div>`;
+  }).join('')}</div><div class="ctrl"><button type="button" class="rb" data-sc="-1" aria-label="Previous line">${ICON.prev}</button><div class="dots">${t.map((x, i) => `<button type="button" class="dot ${whoOf(x)}" data-to="${i}" aria-label="Line ${i + 1}, ${WHO[whoOf(x)][0]}"></button>`).join('')}</div><button type="button" class="rb" data-sc="1" aria-label="Next line">${ICON.next}</button><span class="cnt">1 / ${t.length}</span><span class="sp"></span><button type="button" class="pl" data-play aria-pressed="false">${ICON.play}<span>Play</span></button><button type="button" class="txb" data-tx aria-expanded="false">Transcript</button></div><ol class="tx" hidden>${t.map(x => {
+    const w = whoOf(x);
+    return `<li class="${w}"><b>${WHO[w][0]} · ${WHO[w][1]}</b>${md(x.text)}</li>`;
+  }).join('')}</ol>${decision ? `<div class="decision"><span class="lab">Final decision</span>${md(decision)}</div>` : ''}</div>`;
+};
+
+/* ------------------------------------------------------------------ number formatting */
+const isNum = v => typeof v === 'number' && isFinite(v);
+const fmtNum = (v, f) => {
+  if (!isNum(v)) return v == null ? '–' : String(v);
+  const loc = (x, d) => x.toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
+  switch (f) {
+    case 'int': return loc(Math.round(v), 0);
+    case 'num0': return loc(v, 0);
+    case 'num1': return loc(v, 1);
+    case 'num2': return loc(v, 2);
+    case 'num3': return loc(v, 3);
+    case 'pct0': return loc(v * 100, 0) + '%';
+    case 'pct1': return loc(v * 100, 1) + '%';
+    case 'pct2': return loc(v * 100, 2) + '%';
+    case 'pctv0': return loc(v, 0) + '%';
+    case 'pctv1': return loc(v, 1) + '%';
+    case 'compact': return Math.abs(v) >= 1e6 ? loc(v / 1e6, 1) + 'M' : Math.abs(v) >= 1e4 ? loc(v / 1e3, 0) + 'K' : loc(v, Math.abs(v) < 10 && v % 1 ? 1 : 0);
+    default: { const a = Math.abs(v); return a >= 1000 ? loc(v, 0) : a >= 100 ? loc(v, 0) : a >= 10 ? loc(v, 1) : a >= 1 ? loc(v, 2) : a === 0 ? '0' : String(+v.toPrecision(3)); }
+  }
+};
+const withUnit = (s, u) => (u ? (u === '%' || u === 'pp' ? `${s}${u === 'pp' ? ' pp' : ''}` : `${s} ${u}`) : s);
+
+/* ------------------------------------------------------------------ charts */
+const SER = ['--s1', '--s2', '--s3', '--s4', '--s5', '--s6', '--s7', '--s8'];
+const sc = i => `var(${SER[i % SER.length]})`;
+const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+const RAMP = {
+  seq: { light: ['#f1f6fd', '#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac', '#0e3d7e'], dark: ['#1d2633', '#0e3d7e', '#1757ac', '#2370cd', '#338ced', '#6aabf1', '#9dc8f7', '#cce3fd'] },
+  div: { light: ['#1757ac', '#338ced', '#9dc8f7', '#efefef', '#f6a7a7', '#ec4647', '#b5292a'], dark: ['#6aabf1', '#2370cd', '#1a3a63', '#383838', '#6e2223', '#d63c3d', '#f08a8a'] }
+};
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => { const x = hex(a), y = hex(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+const rampAt = (r, t) => { t = Math.max(0, Math.min(1, t)); const k = t * (r.length - 1); const i = Math.min(r.length - 2, Math.floor(k)); return mix(r[i], r[i + 1], k - i); };
+const lum = h => { const [r, g, b] = hex(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+const niceStep = (span, n) => { const raw = span / Math.max(1, n); const p = 10 ** Math.floor(Math.log10(raw)); const f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; };
+const niceTicks = (lo, hi, n = 5) => {
+  if (!(hi > lo)) { hi = lo + 1; }
+  const s = niceStep(hi - lo, n); const a = Math.floor(lo / s + 1e-9) * s; const b = Math.ceil(hi / s - 1e-9) * s; const out = [];
+  for (let v = a; v <= b + s / 2; v += s) out.push(+v.toFixed(10));
+  return out;
+};
+const isDate = v => typeof v === 'string' && /^\d{4}-\d{2}(-\d{2})?/.test(v);
+const dms = v => Date.parse(v.length === 7 ? v + '-01T00:00:00Z' : v.slice(0, 10) + 'T00:00:00Z');
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dateLabel = (ms, withDay) => { const d = new Date(ms); return withDay ? `${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}` : `${MON[d.getUTCMonth()]}${d.getUTCMonth() === 0 ? ' ' + d.getUTCFullYear() : ''}`; };
+const dateTicks = (lo, hi, width) => {
+  const months = (new Date(hi).getUTCFullYear() - new Date(lo).getUTCFullYear()) * 12 + new Date(hi).getUTCMonth() - new Date(lo).getUTCMonth();
+  const step = [1, 2, 3, 6, 12].find(s => months / s <= Math.max(3, width / 70)) || 12;
+  const out = []; const d = new Date(lo); d.setUTCDate(1); d.setUTCHours(0, 0, 0, 0);
+  if (d.getTime() < lo) d.setUTCMonth(d.getUTCMonth() + 1);
+  while (d.getTime() <= hi) { if (d.getUTCMonth() % step === 0 || step === 1) out.push(d.getTime()); d.setUTCMonth(d.getUTCMonth() + 1); }
+  return out;
+};
+const axisTitle = a => (a ? `${a.label || ''}${a.unit ? ` (${a.unit})` : ''}` : '');
+const textW = (s, px = 11.5) => String(s).length * px * 0.56;
+
+const tip = $('#tip');
+const showTipAt = (x, y) => {
+  tip.classList.add('on');
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let L = x + 14, T = y - h - 12;
+  if (L + w > innerWidth - 8) L = x - w - 14;
+  if (T < 8) T = y + 16;
+  tip.style.left = Math.max(8, L) + 'px'; tip.style.top = Math.max(8, T) + 'px';
+};
+const tipContent = (head, rows) => {
+  tip.textContent = '';
+  if (head != null) { const h = document.createElement('span'); h.className = 'th'; h.textContent = head; tip.appendChild(h); }
+  rows.forEach(r => {
+    const d = document.createElement('div'); d.className = 'tr';
+    const i = document.createElement('i'); i.style.background = r.color || 'transparent';
+    const b = document.createElement('b'); b.textContent = r.value;
+    const s = document.createElement('span'); s.textContent = r.label || '';
+    d.append(i, b, s); tip.appendChild(d);
+  });
+};
+const hideTip = () => tip.classList.remove('on');
+
+const frame = (W, H, m, xTitle, yTitle) => ({ W, H, m, iw: W - m.l - m.r, ih: H - m.t - m.b, xTitle, yTitle });
+const svgOpen = (f, label) => `<svg viewBox="0 0 ${f.W} ${f.H}" width="${f.W}" height="${f.H}" role="img" aria-label="${esc(label)}">`;
+const yAxis = (f, ticks, y, fmt) => ticks.map(t => `<line x1="${f.m.l}" x2="${f.W - f.m.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)" stroke-width="1"/><text class="tick" x="${f.m.l - 8}" y="${y(t) + 4}" text-anchor="end">${esc(fmt(t))}</text>`).join('') +
+  (f.yTitle ? `<text class="albl" transform="translate(14 ${f.m.t + f.ih / 2}) rotate(-90)" text-anchor="middle">${esc(f.yTitle)}</text>` : '');
+const xTitleSvg = f => (f.xTitle ? `<text class="albl" x="${f.m.l + f.iw / 2}" y="${f.H - 6}" text-anchor="middle">${esc(f.xTitle)}</text>` : '');
+const baseline = (f, yv) => `<line x1="${f.m.l}" x2="${f.W - f.m.r}" y1="${yv}" y2="${yv}" stroke="var(--axis)" stroke-width="1"/>`;
+const barPath = (x, y0, w, y1) => { // rounded 4px data end, square at the baseline (vertical bars)
+  const h = y0 - y1; const up = h >= 0; const r = Math.min(4, Math.abs(h), w / 2);
+  if (Math.abs(h) < 0.5) return '';
+  return up ? `M${x},${y0}V${y1 + r}Q${x},${y1} ${x + r},${y1}H${x + w - r}Q${x + w},${y1} ${x + w},${y1 + r}V${y0}Z`
+    : `M${x},${y0}V${y1 - r}Q${x},${y1} ${x + r},${y1}H${x + w - r}Q${x + w},${y1} ${x + w},${y1 - r}V${y0}Z`;
+};
+const hbarPath = (x0, y, h, x1) => { const w = x1 - x0; const r = Math.min(4, Math.abs(w), h / 2); if (Math.abs(w) < 0.5) return ''; return w >= 0 ? `M${x0},${y}H${x1 - r}Q${x1},${y} ${x1},${y + r}V${y + h - r}Q${x1},${y + h} ${x1 - r},${y + h}H${x0}Z` : `M${x0},${y}H${x1 + r}Q${x1},${y} ${x1},${y + r}V${y + h - r}Q${x1},${y + h} ${x1 + r},${y + h}H${x0}Z`; };
+
+function markersV(f, spec, xOf, top) { // vertical event markers, labels staggered on rows
+  const ms = (spec.markers || []).map(m => ({ ...m, px: xOf(m.x) })).filter(m => isFinite(m.px) && m.px >= f.m.l - 1 && m.px <= f.W - f.m.r + 1).sort((a, b) => a.px - b.px);
+  const rows = []; let out = '';
+  ms.forEach(m => {
+    const w = textW(m.label || '') + 10; let r = 0;
+    while (rows[r] != null && rows[r] > m.px - 4) r++;
+    rows[r] = m.px + w;
+    const ty = top - 6 - r * 15;
+    out += `<line x1="${m.px}" x2="${m.px}" y1="${ty + 4}" y2="${f.m.t + f.ih}" stroke="var(--ink2)" stroke-width="1" stroke-dasharray="3 3" opacity=".8"/>${m.label ? `<text class="mlbl" x="${m.px + 4}" y="${ty}">${esc(m.label)}</text>` : ''}`;
+  });
+  return { svg: out, rows: rows.length };
+}
+const hlines = (f, spec, y, fmt) => (spec.hlines || []).map(h => {
+  const yy = y(h.y); if (!isFinite(yy) || yy < f.m.t - 1 || yy > f.m.t + f.ih + 1) return '';
+  return `<line x1="${f.m.l}" x2="${f.W - f.m.r}" y1="${yy}" y2="${yy}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="5 4" opacity=".55"/><text class="mlbl" x="${f.W - f.m.r}" y="${yy - 5}" text-anchor="end">${esc(h.label || fmt(h.y))}</text>`;
+}).join('');
+
+const CH = {};
+CH.line = (el, spec, W) => {
+  const d = spec.data; const xs = d.x || []; const S = d.series || [];
+  const dateX = xs.length && isDate(xs[0]);
+  const xv = xs.map((v, i) => (dateX ? dms(v) : isNum(v) ? v : i));
+  const yfmt = v => fmtNum(v, spec.y?.format);
+  let lo = Infinity, hi = -Infinity;
+  S.forEach(s => (s.values || []).forEach((v, i) => { if (isNum(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } [s.lo?.[i], s.hi?.[i]].forEach(b => { if (isNum(b)) { lo = Math.min(lo, b); hi = Math.max(hi, b); } }); }));
+  (spec.hlines || []).forEach(h => { lo = Math.min(lo, h.y); hi = Math.max(hi, h.y); });
+  if (spec.y?.zero !== false && lo > 0) lo = 0;
+  if (spec.y?.min != null) lo = spec.y.min; if (spec.y?.max != null) hi = spec.y.max;
+  const ticks = niceTicks(lo, hi, 5);
+  const nMark = (spec.markers || []).length;
+  const direct = S.length > 1 && S.length <= 4;
+  const labW = direct ? Math.min(120, Math.max(...S.map(s => textW(s.name, 12))) + 14) : 16;
+  const m = { l: Math.max(44, textW(yfmt(ticks[ticks.length - 1])) + 26), r: labW, t: 14 + Math.min(nMark, 3) * 15 + (nMark ? 8 : 0), b: 46 };
+  const f = frame(W, spec.height || 300, m, axisTitle(spec.x), axisTitle(spec.y));
+  const x0 = Math.min(...xv), x1 = Math.max(...xv);
+  const X = v => f.m.l + (x1 > x0 ? (v - x0) / (x1 - x0) : 0.5) * f.iw;
+  const Y = v => f.m.t + f.ih - (v - ticks[0]) / (ticks[ticks.length - 1] - ticks[0]) * f.ih;
+  let svg = svgOpen(f, spec.title) + yAxis(f, ticks, Y, yfmt);
+  const xt = dateX ? dateTicks(x0, x1, f.iw) : niceTicks(x0, x1, Math.max(3, Math.floor(f.iw / 80)));
+  svg += xt.filter(t => t >= x0 && t <= x1).map(t => `<text class="tick" x="${X(t)}" y="${f.m.t + f.ih + 18}" text-anchor="middle">${esc(dateX ? dateLabel(t) : fmtNum(t, spec.x?.format))}</text>`).join('');
+  svg += baseline(f, Y(Math.max(ticks[0], Math.min(0, ticks[ticks.length - 1])))) + xTitleSvg(f);
+  const mk = markersV(f, spec, v => X(dateX ? dms(String(v)) : v), f.m.t);
+  svg += mk.svg + hlines(f, spec, Y, yfmt);
+  S.forEach((s, k) => {
+    const col = s.color ? `var(--${s.color})` : sc(s.slot ?? k);
+    if (s.lo && s.hi) {
+      let up = '', dn = '';
+      xv.forEach((v, i) => { if (isNum(s.lo[i]) && isNum(s.hi[i])) { up += `${up ? 'L' : 'M'}${X(v).toFixed(1)},${Y(s.hi[i]).toFixed(1)}`; } });
+      for (let i = xv.length - 1; i >= 0; i--) if (isNum(s.lo[i]) && isNum(s.hi[i])) dn += `L${X(xv[i]).toFixed(1)},${Y(s.lo[i]).toFixed(1)}`;
+      if (up) svg += `<path d="${up}${dn}Z" style="fill:${col}" opacity=".12"/>`;
+    }
+    let path = '', pen = false;
+    s.values.forEach((v, i) => { if (isNum(v)) { path += `${pen ? 'L' : 'M'}${X(xv[i]).toFixed(1)},${Y(v).toFixed(1)}`; pen = true; } else pen = false; });
+    svg += `<path class="mk" data-k="${k}" d="${path}" fill="none" style="stroke:${col}" stroke-width="${s.thin ? 1.25 : 2}" stroke-linejoin="round" stroke-linecap="round"${s.dash ? ' stroke-dasharray="4 4"' : ''} opacity="${s.thin ? .65 : 1}"/>`;
+    let li = s.values.length - 1; while (li >= 0 && !isNum(s.values[li])) li--;
+    if (li >= 0 && !s.thin) {
+      svg += `<circle cx="${X(xv[li])}" cy="${Y(s.values[li])}" r="4" style="fill:${col}" stroke="var(--chart)" stroke-width="2"/>`;
+      if (direct) svg += `<text class="dlbl" x="${X(xv[li]) + 8}" y="${Y(s.values[li]) + 4}">${esc(s.name)}</text>`;
+    }
+  });
+  svg += `<line class="xh" x1="0" x2="0" y1="${f.m.t}" y2="${f.m.t + f.ih}" visibility="hidden"/><g class="hdots"></g><rect class="hit" x="${f.m.l}" y="${f.m.t}" width="${f.iw}" height="${f.ih}"/></svg>`;
+  el.innerHTML = svg;
+  const svgEl = $('svg', el), xh = $('.xh', el), hd = $('.hdots', el);
+  const move = ev => {
+    const r = svgEl.getBoundingClientRect(); const px = (ev.clientX - r.left) * (f.W / r.width);
+    let best = 0, bd = Infinity; xv.forEach((v, i) => { const dd = Math.abs(X(v) - px); if (dd < bd) { bd = dd; best = i; } });
+    const cx = X(xv[best]); xh.setAttribute('x1', cx); xh.setAttribute('x2', cx); xh.setAttribute('visibility', 'visible');
+    hd.innerHTML = S.map((s, k) => isNum(s.values[best]) ? `<circle cx="${cx}" cy="${Y(s.values[best])}" r="4" style="fill:${s.color ? `var(--${s.color})` : sc(s.slot ?? k)}" stroke="var(--chart)" stroke-width="2"/>` : '').join('');
+    tipContent(dateX ? dateLabel(xv[best], true) + (spec.x?.period ? ` · ${spec.x.period}` : '') : `${spec.x?.label || 'x'} ${fmtNum(xs[best], spec.x?.format)}`,
+      S.map((s, k) => ({ color: s.color ? `var(--${s.color})` : sc(s.slot ?? k), value: withUnit(yfmt(s.values[best]), spec.y?.unit) + (s.lo && isNum(s.lo[best]) ? ` (${yfmt(s.lo[best])}–${yfmt(s.hi[best])})` : '') + (d.n && d.n[best] != null && S.length === 1 ? `  n=${fmtNum(d.n[best], 'int')}` : ''), label: s.name })));
+    showTipAt(ev.clientX, ev.clientY);
+  };
+  const leave = () => { xh.setAttribute('visibility', 'hidden'); hd.innerHTML = ''; hideTip(); };
+  const hit = $('.hit', el); hit.addEventListener('pointermove', move); hit.addEventListener('pointerleave', leave);
+};
+
+CH.bar = (el, spec, W, horizontal) => {
+  const d = spec.data; const cats = d.categories || []; const S = d.series || [];
+  const vfmt = v => fmtNum(v, spec.y?.format);
+  let lo = 0, hi = 0;
+  S.forEach(s => s.values.forEach((v, i) => { if (isNum(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } if (s.hi && isNum(s.hi[i])) hi = Math.max(hi, s.hi[i]); if (s.lo && isNum(s.lo[i])) lo = Math.min(lo, s.lo[i]); }));
+  (spec.hlines || []).forEach(h => { hi = Math.max(hi, h.y); });
+  if (spec.y?.max != null) hi = spec.y.max;
+  const ticks = niceTicks(lo, hi, 5);
+  const nS = S.length;
+  if (horizontal || spec.kind === 'hbar') {
+    const catW = Math.min(220, Math.max(...cats.map(c => textW(c, 12.5))) + 16);
+    const bandH = Math.max(26, nS * 16 + 12);
+    const m = { l: catW, r: 56, t: 8, b: 44 };
+    const f = frame(W, cats.length * bandH + m.t + m.b, m, axisTitle(spec.y), '');
+    const X = v => f.m.l + (v - ticks[0]) / (ticks[ticks.length - 1] - ticks[0]) * f.iw;
+    let svg = svgOpen(f, spec.title) + ticks.map(t => `<line x1="${X(t)}" x2="${X(t)}" y1="${f.m.t}" y2="${f.m.t + f.ih}" stroke="var(--grid)"/><text class="tick" x="${X(t)}" y="${f.m.t + f.ih + 18}" text-anchor="middle">${esc(vfmt(t))}</text>`).join('');
+    svg += `<text class="albl" x="${f.m.l + f.iw / 2}" y="${f.H - 6}" text-anchor="middle">${esc(axisTitle(spec.y))}</text>`;
+    const bh = Math.min(20, (bandH - 10) / nS - 2);
+    cats.forEach((c, i) => {
+      const y0 = f.m.t + i * bandH + (bandH - nS * (bh + 2)) / 2;
+      svg += `<text class="tick" x="${f.m.l - 10}" y="${f.m.t + i * bandH + bandH / 2 + 4}" text-anchor="end" style="font-size:12.5px;fill:var(--ink)">${esc(c)}</text>`;
+      S.forEach((s, k) => {
+        const v = s.values[i]; if (!isNum(v)) return;
+        const col = s.color ? `var(--${s.color})` : sc(s.slot ?? k);
+        const yy = y0 + k * (bh + 2);
+        svg += `<path class="mk" data-i="${i}" data-k="${k}" d="${hbarPath(X(0), yy, bh, X(v))}" style="fill:${col}"/>`;
+        if (s.lo && s.hi && isNum(s.lo[i])) svg += `<line x1="${X(s.lo[i])}" x2="${X(s.hi[i])}" y1="${yy + bh / 2}" y2="${yy + bh / 2}" stroke="var(--ink)" stroke-width="1.2" opacity=".7"/>`;
+        if (nS === 1) svg += `<text class="clbl" x="${X(Math.max(v, s.hi?.[i] ?? v)) + 6}" y="${yy + bh / 2 + 4}" style="fill:var(--ink);font-size:11.5px">${esc(vfmt(v))}</text>`;
+        svg += `<rect class="hit" data-i="${i}" data-k="${k}" x="${f.m.l - catW + 4}" y="${yy - 1}" width="${f.iw + catW}" height="${bh + 2}"/>`;
+      });
+    });
+    svg += `<line x1="${X(0)}" x2="${X(0)}" y1="${f.m.t}" y2="${f.m.t + f.ih}" stroke="var(--axis)"/>`;
+    el.innerHTML = svg + '</svg>';
+  } else {
+    const yfmt = vfmt;
+    const nMark = 0;
+    const m = { l: Math.max(44, textW(yfmt(ticks[ticks.length - 1])) + 26), r: 12, t: 16 + nMark, b: 0 };
+    const rot = cats.some(c => String(c).length > 9) && cats.length > 5;
+    m.b = rot ? 30 + Math.min(80, Math.max(...cats.map(c => textW(c))) * 0.7) : 46;
+    const f = frame(W, spec.height || 300, m, axisTitle(spec.x), axisTitle(spec.y));
+    const Y = v => f.m.t + f.ih - (v - ticks[0]) / (ticks[ticks.length - 1] - ticks[0]) * f.ih;
+    const band = f.iw / Math.max(1, cats.length);
+    const bw = Math.min(24, (band * 0.72 - (nS - 1) * 2) / nS);
+    let svg = svgOpen(f, spec.title) + yAxis(f, ticks, Y, yfmt);
+    cats.forEach((c, i) => {
+      const cx = f.m.l + band * (i + 0.5); const gx = cx - (nS * bw + (nS - 1) * 2) / 2;
+      S.forEach((s, k) => {
+        const v = s.values[i]; if (!isNum(v)) return;
+        const col = s.color ? `var(--${s.color})` : sc(s.slot ?? k);
+        svg += `<path class="mk" data-i="${i}" data-k="${k}" d="${barPath(gx + k * (bw + 2), Y(0), bw, Y(v))}" style="fill:${col}"/>`;
+        if (s.lo && s.hi && isNum(s.lo[i])) { const ex = gx + k * (bw + 2) + bw / 2; svg += `<line x1="${ex}" x2="${ex}" y1="${Y(s.lo[i])}" y2="${Y(s.hi[i])}" stroke="var(--ink)" stroke-width="1.2" opacity=".7"/><line x1="${ex - 3}" x2="${ex + 3}" y1="${Y(s.hi[i])}" y2="${Y(s.hi[i])}" stroke="var(--ink)" stroke-width="1.2" opacity=".7"/><line x1="${ex - 3}" x2="${ex + 3}" y1="${Y(s.lo[i])}" y2="${Y(s.lo[i])}" stroke="var(--ink)" stroke-width="1.2" opacity=".7"/>`; }
+        if (nS === 1 && cats.length <= 12 && band > 34) svg += `<text class="clbl" x="${gx + bw / 2}" y="${Y(Math.max(v, s.hi?.[i] ?? v)) - 6}" text-anchor="middle" style="fill:var(--ink);font-size:11px">${esc(yfmt(v))}</text>`;
+      });
+      svg += rot ? `<text class="tick" transform="translate(${cx + 4} ${f.m.t + f.ih + 14}) rotate(-35)" text-anchor="end">${esc(c)}</text>` : `<text class="tick" x="${cx}" y="${f.m.t + f.ih + 18}" text-anchor="middle">${esc(c)}</text>`;
+      svg += `<rect class="hit" data-i="${i}" x="${cx - band / 2}" y="${f.m.t}" width="${band}" height="${f.ih}"/>`;
+    });
+    svg += baseline(f, Y(0)) + hlines(f, spec, Y, yfmt) + (rot ? '' : xTitleSvg(f));
+    el.innerHTML = svg + '</svg>';
+  }
+  $$('.hit', el).forEach(h => {
+    h.addEventListener('pointermove', ev => {
+      const i = +h.dataset.i;
+      $$('.mk', el).forEach(m => m.classList.toggle('dim', +m.dataset.i !== i));
+      tipContent(cats[i], S.map((s, k) => ({ color: s.color ? `var(--${s.color})` : sc(s.slot ?? k), value: withUnit(vfmt(s.values[i]), spec.y?.unit) + (s.lo && isNum(s.lo[i]) ? ` (${vfmt(s.lo[i])}–${vfmt(s.hi[i])})` : '') + (s.n && s.n[i] != null ? `  n=${fmtNum(s.n[i], 'int')}` : ''), label: s.name })));
+      showTipAt(ev.clientX, ev.clientY);
+    });
+    h.addEventListener('pointerleave', () => { $$('.mk', el).forEach(m => m.classList.remove('dim')); hideTip(); });
+  });
+};
+CH.hbar = (el, spec, W) => CH.bar(el, spec, W, true);
+
+CH.hist = (el, spec, W) => {
+  const d = spec.data; const e = d.bins || []; const c = d.counts || [];
+  const total = c.reduce((a, b) => a + b, 0) + (d.above || 0) + (d.below || 0);
+  const share = spec.y?.format === 'pct1' || spec.y?.format === 'pct0';
+  const vals = share ? c.map(v => v / Math.max(1, total)) : c;
+  const yfmt = v => fmtNum(v, spec.y?.format || 'compact');
+  const ticks = niceTicks(0, Math.max(...vals, 1e-9), 5);
+  const nMark = (spec.markers || []).length;
+  const m = { l: Math.max(44, textW(yfmt(ticks[ticks.length - 1])) + 26), r: 14, t: 14 + Math.min(nMark, 3) * 15 + (nMark ? 8 : 0), b: 46 };
+  const f = frame(W, spec.height || 280, m, axisTitle(spec.x), axisTitle(spec.y));
+  const x0 = e[0], x1 = e[e.length - 1];
+  const X = v => f.m.l + (v - x0) / (x1 - x0) * f.iw;
+  const Y = v => f.m.t + f.ih - v / ticks[ticks.length - 1] * f.ih;
+  let svg = svgOpen(f, spec.title) + yAxis(f, ticks, Y, yfmt);
+  svg += niceTicks(x0, x1, Math.max(3, Math.floor(f.iw / 70))).filter(t => t >= x0 && t <= x1).map(t => `<text class="tick" x="${X(t)}" y="${f.m.t + f.ih + 18}" text-anchor="middle">${esc(fmtNum(t, spec.x?.format))}</text>`).join('');
+  vals.forEach((v, i) => {
+    const a = X(e[i]) + 1, b = X(e[i + 1]) - 1;
+    svg += `<path class="mk" data-i="${i}" d="${barPath(a, Y(0), Math.max(0.5, b - a), Y(v))}" style="fill:${sc(spec.slot ?? 0)}"/><rect class="hit" data-i="${i}" x="${X(e[i])}" y="${f.m.t}" width="${X(e[i + 1]) - X(e[i])}" height="${f.ih}"/>`;
+  });
+  svg += baseline(f, Y(0)) + xTitleSvg(f) + markersV(f, spec, X, f.m.t).svg;
+  if (d.above || d.below) svg += `<text class="tick" x="${f.W - f.m.r}" y="${f.m.t + 10}" text-anchor="end">${d.above ? `${fmtNum(d.above, 'int')} above ${fmtNum(x1)}` : ''}${d.above && d.below ? ' · ' : ''}${d.below ? `${fmtNum(d.below, 'int')} below ${fmtNum(x0)}` : ''} not shown</text>`;
+  el.innerHTML = svg + '</svg>';
+  $$('.hit', el).forEach(h => {
+    h.addEventListener('pointermove', ev => {
+      const i = +h.dataset.i; $$('.mk', el).forEach(m => m.classList.toggle('dim', +m.dataset.i !== i));
+      tipContent(`${fmtNum(e[i], spec.x?.format)} to ${fmtNum(e[i + 1], spec.x?.format)}${spec.x?.unit ? ' ' + spec.x.unit : ''}`, [{ color: sc(spec.slot ?? 0), value: fmtNum(c[i], 'int'), label: `rows · ${fmtNum(c[i] / Math.max(1, total), 'pct1')} of all` }]);
+      showTipAt(ev.clientX, ev.clientY);
+    });
+    h.addEventListener('pointerleave', () => { $$('.mk', el).forEach(m => m.classList.remove('dim')); hideTip(); });
+  });
+};
+
+CH.box = (el, spec, W) => {
+  const G = spec.data.groups || [];
+  const yfmt = v => fmtNum(v, spec.y?.format);
+  let hi = -Infinity, lo = Infinity;
+  G.forEach(g => { hi = Math.max(hi, g.whisker_hi, g.mean ?? -Infinity); lo = Math.min(lo, g.whisker_lo); });
+  (spec.hlines || []).forEach(h => { hi = Math.max(hi, h.y); lo = Math.min(lo, h.y); });
+  if (spec.y?.zero !== false) lo = Math.min(0, lo);
+  const ticks = niceTicks(lo, hi, 5);
+  const m = { l: Math.max(44, textW(yfmt(ticks[ticks.length - 1])) + 26), r: 14, t: 16, b: 46 };
+  const f = frame(W, spec.height || 300, m, axisTitle(spec.x), axisTitle(spec.y));
+  const Y = v => f.m.t + f.ih - (v - ticks[0]) / (ticks[ticks.length - 1] - ticks[0]) * f.ih;
+  const band = f.iw / Math.max(1, G.length); const bw = Math.min(44, band * 0.5);
+  let svg = svgOpen(f, spec.title) + yAxis(f, ticks, Y, yfmt);
+  G.forEach((g, i) => {
+    const cx = f.m.l + band * (i + 0.5); const col = sc(spec.slot ?? 0);
+    svg += `<g class="mk" data-i="${i}"><line x1="${cx}" x2="${cx}" y1="${Y(g.whisker_lo)}" y2="${Y(g.q1)}" stroke="var(--ink2)" stroke-width="1.3"/><line x1="${cx}" x2="${cx}" y1="${Y(g.q3)}" y2="${Y(g.whisker_hi)}" stroke="var(--ink2)" stroke-width="1.3"/>
+<line x1="${cx - bw / 4}" x2="${cx + bw / 4}" y1="${Y(g.whisker_lo)}" y2="${Y(g.whisker_lo)}" stroke="var(--ink2)" stroke-width="1.3"/><line x1="${cx - bw / 4}" x2="${cx + bw / 4}" y1="${Y(g.whisker_hi)}" y2="${Y(g.whisker_hi)}" stroke="var(--ink2)" stroke-width="1.3"/>
+<rect x="${cx - bw / 2}" y="${Y(g.q3)}" width="${bw}" height="${Math.max(1, Y(g.q1) - Y(g.q3))}" rx="4" style="fill:${col}" opacity=".22"/><rect x="${cx - bw / 2}" y="${Y(g.q3)}" width="${bw}" height="${Math.max(1, Y(g.q1) - Y(g.q3))}" rx="4" fill="none" style="stroke:${col}" stroke-width="1.5"/>
+<line x1="${cx - bw / 2}" x2="${cx + bw / 2}" y1="${Y(g.median)}" y2="${Y(g.median)}" style="stroke:${col}" stroke-width="2.5"/>${isNum(g.mean) ? `<circle cx="${cx}" cy="${Y(g.mean)}" r="3.5" fill="var(--chart)" style="stroke:${col}" stroke-width="2"/>` : ''}</g>
+<text class="tick" x="${cx}" y="${f.m.t + f.ih + 18}" text-anchor="middle" style="fill:var(--ink)">${esc(g.name)}</text>${g.n_out_hi ? `<text class="tick" x="${cx}" y="${Y(g.whisker_hi) - 6}" text-anchor="middle">+${fmtNum(g.n_out_hi, 'int')}</text>` : ''}<rect class="hit" data-i="${i}" x="${cx - band / 2}" y="${f.m.t}" width="${band}" height="${f.ih}"/>`;
+  });
+  svg += hlines(f, spec, Y, yfmt) + xTitleSvg(f);
+  el.innerHTML = svg + '</svg>';
+  $$('.hit', el).forEach(h => {
+    h.addEventListener('pointermove', ev => {
+      const g = G[+h.dataset.i]; const u = spec.y?.unit;
+      tipContent(`${g.name} · n=${fmtNum(g.n, 'int')}`, [['median', g.median], ['P25 to P75', null], ['mean', g.mean], ['whiskers', null], ['beyond the upper whisker', g.n_out_hi]].map(([l, v]) =>
+        ({ color: 'transparent', label: l, value: l === 'P25 to P75' ? `${yfmt(g.q1)}–${withUnit(yfmt(g.q3), u)}` : l === 'whiskers' ? `${yfmt(g.whisker_lo)}–${withUnit(yfmt(g.whisker_hi), u)}` : l === 'beyond the upper whisker' ? fmtNum(v, 'int') : withUnit(yfmt(v), u) })));
+      showTipAt(ev.clientX, ev.clientY);
+    });
+    h.addEventListener('pointerleave', hideTip);
+  });
+};
+
+CH.stem = (el, spec, W) => {
+  const d = spec.data; const L = d.lags || []; const V = d.values || [];
+  const band = d.band; const lo = Math.min(-0.2, ...V, band ? -band : 0); const hi = Math.max(1, ...V);
+  const ticks = niceTicks(lo, hi, 5);
+  const m = { l: 50, r: 14, t: 14, b: 46 };
+  const f = frame(W, spec.height || 240, m, axisTitle(spec.x || { label: 'Lag' }), axisTitle(spec.y || { label: 'Correlation' }));
+  const X = v => f.m.l + (v - L[0]) / Math.max(1, L[L.length - 1] - L[0]) * f.iw;
+  const Y = v => f.m.t + f.ih - (v - ticks[0]) / (ticks[ticks.length - 1] - ticks[0]) * f.ih;
+  let svg = svgOpen(f, spec.title) + yAxis(f, ticks, Y, v => fmtNum(v, 'num1'));
+  if (band) svg += `<rect x="${f.m.l}" y="${Y(band)}" width="${f.iw}" height="${Y(-band) - Y(band)}" fill="var(--ink2)" opacity=".1"/><text class="tick" x="${f.W - f.m.r}" y="${Y(band) - 5}" text-anchor="end">95% band if no autocorrelation</text>`;
+  svg += baseline(f, Y(0));
+  const step = Math.max(1, Math.ceil(L.length / Math.max(4, f.iw / 40)));
+  L.forEach((l, i) => {
+    const out = band && Math.abs(V[i]) > band && l > 0;
+    const col = out ? sc(0) : 'var(--ink2)';
+    svg += `<g class="mk" data-i="${i}"><line x1="${X(l)}" x2="${X(l)}" y1="${Y(0)}" y2="${Y(V[i])}" style="stroke:${col}" stroke-width="2"/><circle cx="${X(l)}" cy="${Y(V[i])}" r="${out ? 4 : 3}" style="fill:${col}" stroke="var(--chart)" stroke-width="2"/></g>`;
+    if (i % step === 0) svg += `<text class="tick" x="${X(l)}" y="${f.m.t + f.ih + 18}" text-anchor="middle">${l}</text>`;
+    svg += `<rect class="hit" data-i="${i}" x="${X(l) - f.iw / L.length / 2}" y="${f.m.t}" width="${f.iw / L.length}" height="${f.ih}"/>`;
+  });
+  el.innerHTML = svg + xTitleSvg(f) + '</svg>';
+  $$('.hit', el).forEach(h => {
+    h.addEventListener('pointermove', ev => { const i = +h.dataset.i; tipContent(`Lag ${L[i]}${spec.x?.unit ? ' ' + spec.x.unit : ''}`, [{ color: sc(0), value: fmtNum(V[i], 'num3'), label: band && Math.abs(V[i]) > band && L[i] > 0 ? 'outside the band' : 'inside the band' }]); showTipAt(ev.clientX, ev.clientY); });
+    h.addEventListener('pointerleave', hideTip);
+  });
+};
+
+CH.heatmap = (el, spec, W) => {
+  const d = spec.data; const R = d.rows || [], C = d.cols || [], V = d.values || [];
+  const div = (spec.scale || d.scale) === 'diverging';
+  const flat = V.flat().filter(isNum);
+  const dom = spec.domain || d.domain || (div ? [-Math.max(...flat.map(Math.abs)), Math.max(...flat.map(Math.abs))] : [Math.min(0, ...flat), Math.max(...flat)]);
+  const ramp = RAMP[div ? 'div' : 'seq'][dark() ? 'dark' : 'light'];
+  const fmt = v => fmtNum(v, spec.format || (div ? 'num2' : 'compact'));
+  const rowW = Math.min(200, Math.max(...R.map(r => textW(r, 12))) + 12);
+  const dateCols = C.length && isDate(C[0]);
+  const m = { l: rowW, r: 10, t: 8, b: dateCols || C.some(c => String(c).length > 4) ? 64 : 34 };
+  const cw = Math.max(6, (W - m.l - m.r) / Math.max(1, C.length));
+  const ch = Math.max(18, Math.min(34, cw));
+  const f = frame(W, R.length * ch + m.t + m.b, m, axisTitle(spec.x), '');
+  let svg = svgOpen(f, spec.title);
+  const showVals = cw >= 34 && !spec.hide_values;
+  const step = Math.max(1, Math.ceil(C.length / Math.max(2, f.iw / 46)));
+  R.forEach((r, i) => {
+    svg += `<text class="tick" x="${m.l - 8}" y="${m.t + i * ch + ch / 2 + 4}" text-anchor="end" style="fill:var(--ink)">${esc(r)}</text>`;
+    C.forEach((c, j) => {
+      const v = V[i]?.[j];
+      const col = isNum(v) ? rampAt(ramp, (v - dom[0]) / ((dom[1] - dom[0]) || 1)) : 'transparent';
+      svg += `<rect class="mk" data-i="${i}" data-j="${j}" x="${m.l + j * cw + 1}" y="${m.t + i * ch + 1}" width="${Math.max(1, cw - 2)}" height="${ch - 2}" rx="3" fill="${col}"${isNum(v) ? '' : ' stroke="var(--line)" stroke-dasharray="2 2"'}/>`;
+      if (showVals && isNum(v)) svg += `<text class="clbl" x="${m.l + j * cw + cw / 2}" y="${m.t + i * ch + ch / 2 + 4}" text-anchor="middle" fill="${lum(col) > .36 ? '#1d1d1f' : '#ffffff'}">${esc(fmt(v))}</text>`;
+    });
+  });
+  C.forEach((c, j) => { if (j % step === 0) { const lbl = dateCols ? String(c).slice(0, 7) : c; svg += `<text class="tick" transform="translate(${m.l + j * cw + cw / 2 + 4} ${m.t + R.length * ch + 12}) rotate(${f.m.b > 40 ? -40 : 0})" text-anchor="${f.m.b > 40 ? 'end' : 'middle'}">${esc(lbl)}</text>`; } });
+  el.innerHTML = svg + xTitleSvg(f) + '</svg>';
+  const lg = document.createElement('div'); lg.className = 'legend';
+  lg.innerHTML = `<span style="display:flex;align-items:center;gap:8px">${esc(fmt(dom[0]))}<i style="width:120px;height:8px;border-radius:4px;background:linear-gradient(90deg,${ramp.join(',')})"></i>${esc(fmt(dom[1]))}${spec.unit || d.unit ? ` · ${esc(spec.unit || d.unit)}` : ''}</span>`;
+  el.appendChild(lg);
+  $$('.mk', el).forEach(h => {
+    h.addEventListener('pointermove', ev => { const i = +h.dataset.i, j = +h.dataset.j; const v = V[i]?.[j]; tipContent(`${R[i]} · ${C[j]}`, [{ color: 'transparent', value: isNum(v) ? fmt(v) + (spec.unit || d.unit ? ' ' + (spec.unit || d.unit) : '') : 'no data', label: '' }]); h.setAttribute('stroke', 'var(--ink)'); showTipAt(ev.clientX, ev.clientY); });
+    h.addEventListener('pointerleave', () => { if (isNum(V[+h.dataset.i]?.[+h.dataset.j])) h.removeAttribute('stroke'); hideTip(); });
+  });
+};
+
+CH.scatter = (el, spec, W) => {
+  const S = spec.data.series || [];
+  const xf = v => fmtNum(v, spec.x?.format), yf = v => fmtNum(v, spec.y?.format);
+  const pts = S.flatMap(s => s.points);
+  const xt = niceTicks(Math.min(...pts.map(p => p[0])), Math.max(...pts.map(p => p[0])), 5);
+  const yt = niceTicks(Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[1])), 5);
+  const m = { l: Math.max(44, textW(yf(yt[yt.length - 1])) + 26), r: 14, t: 14, b: 46 };
+  const f = frame(W, spec.height || 300, m, axisTitle(spec.x), axisTitle(spec.y));
+  const X = v => f.m.l + (v - xt[0]) / (xt[xt.length - 1] - xt[0]) * f.iw;
+  const Y = v => f.m.t + f.ih - (v - yt[0]) / (yt[yt.length - 1] - yt[0]) * f.ih;
+  let svg = svgOpen(f, spec.title) + yAxis(f, yt, Y, yf) + xt.map(t => `<text class="tick" x="${X(t)}" y="${f.m.t + f.ih + 18}" text-anchor="middle">${esc(xf(t))}</text>`).join('') + baseline(f, f.m.t + f.ih) + xTitleSvg(f) + hlines(f, spec, Y, yf);
+  S.forEach((s, k) => s.points.forEach(p => { svg += `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${pts.length > 600 ? 2.2 : 4}" style="fill:${sc(s.slot ?? k)}" opacity="${pts.length > 600 ? .45 : .8}" stroke="var(--chart)" stroke-width="${pts.length > 600 ? 0 : 1.5}"/>`; }));
+  svg += `<circle class="hl" r="6" fill="none" stroke="var(--ink)" stroke-width="2" visibility="hidden"/><rect class="hit" x="${f.m.l}" y="${f.m.t}" width="${f.iw}" height="${f.ih}"/>`;
+  el.innerHTML = svg + '</svg>';
+  const svgEl = $('svg', el), hl = $('.hl', el);
+  $('.hit', el).addEventListener('pointermove', ev => {
+    const r = svgEl.getBoundingClientRect(); const px = (ev.clientX - r.left) * f.W / r.width, py = (ev.clientY - r.top) * f.H / r.height;
+    let best = null, bd = Infinity, bk = 0;
+    S.forEach((s, k) => s.points.forEach(p => { const dd = (X(p[0]) - px) ** 2 + (Y(p[1]) - py) ** 2; if (dd < bd) { bd = dd; best = p; bk = k; } }));
+    if (!best || bd > 900) { hl.setAttribute('visibility', 'hidden'); hideTip(); return; }
+    hl.setAttribute('cx', X(best[0])); hl.setAttribute('cy', Y(best[1])); hl.setAttribute('visibility', 'visible');
+    tipContent(S[bk].name || null, [{ color: sc(S[bk].slot ?? bk), value: withUnit(yf(best[1]), spec.y?.unit), label: `${spec.y?.label || 'y'}` }, { color: 'transparent', value: withUnit(xf(best[0]), spec.x?.unit), label: `${spec.x?.label || 'x'}` }].concat(best[2] != null ? [{ color: 'transparent', value: String(best[2]), label: '' }] : []));
+    showTipAt(ev.clientX, ev.clientY);
+  });
+  $('.hit', el).addEventListener('pointerleave', () => { hl.setAttribute('visibility', 'hidden'); hideTip(); });
+};
+
+const dataTable = spec => { // the table view: every value reachable without hovering
+  const d = spec.data; const k = spec.kind; let head = [], rows = [];
+  const yf = v => fmtNum(v, spec.y?.format);
+  if (k === 'line') { head = [spec.x?.label || 'x', ...d.series.map(s => s.name)]; rows = d.x.map((x, i) => [x, ...d.series.map(s => yf(s.values[i]))]); }
+  else if (k === 'bar' || k === 'hbar') { head = [spec.x?.label || 'Category', ...d.series.map(s => s.name)]; rows = d.categories.map((c, i) => [c, ...d.series.map(s => yf(s.values[i]) + (s.lo && isNum(s.lo[i]) ? ` (${yf(s.lo[i])}–${yf(s.hi[i])})` : ''))]); }
+  else if (k === 'hist') { head = ['From', 'To', 'Rows']; rows = d.counts.map((c, i) => [fmtNum(d.bins[i]), fmtNum(d.bins[i + 1]), fmtNum(c, 'int')]); if (d.above) rows.push([`> ${fmtNum(d.bins[d.bins.length - 1])}`, '', fmtNum(d.above, 'int')]); }
+  else if (k === 'box') { head = ['Group', 'n', 'Whisker low', 'P25', 'Median', 'P75', 'Whisker high', 'Mean', 'Beyond upper whisker']; rows = d.groups.map(g => [g.name, fmtNum(g.n, 'int'), yf(g.whisker_lo), yf(g.q1), yf(g.median), yf(g.q3), yf(g.whisker_hi), yf(g.mean), fmtNum(g.n_out_hi, 'int')]); }
+  else if (k === 'stem') { head = ['Lag', 'Value']; rows = d.lags.map((l, i) => [l, fmtNum(d.values[i], 'num3')]); }
+  else if (k === 'heatmap') { head = ['', ...d.cols]; rows = d.rows.map((r, i) => [r, ...d.cols.map((c, j) => fmtNum(d.values[i][j], spec.format || 'num2'))]); }
+  else if (k === 'scatter') { head = ['Series', spec.x?.label || 'x', spec.y?.label || 'y']; rows = d.series.flatMap(s => s.points.slice(0, 500).map(p => [s.name || '', fmtNum(p[0]), fmtNum(p[1])])); }
+  return `<table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, j) => `<td${j ? ' class="num"' : ''}>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+};
+const charts = [];
+const chart = b => {
+  const id = nid('ch');
+  charts.push({ id, spec: b });
+  const S = b.data?.series || [];
+  const legend = (b.kind === 'line' || b.kind === 'bar' || b.kind === 'hbar') && S.length > 1
+    ? `<ul class="legend">${S.map((s, k) => `<li><i class="${b.kind === 'line' ? 'ln' : ''}" style="background:${s.color ? `var(--${s.color})` : sc(s.slot ?? k)}"></i>${esc(s.name)}</li>`).join('')}${(b.markers || []).length ? '<li><i class="dash"></i>dated event</li>' : ''}</ul>` : '';
+  return `<figure class="chartbox" style="margin:0"><h4>${esc(b.title)}</h4>${b.subtitle ? `<p class="sub">${md(b.subtitle)}</p>` : ''}${legend}<div class="plot" id="${id}" tabindex="0" aria-label="${esc(b.title)}. Use Show data for the values."></div>
+<div class="cmeta"><div><span class="lab">What it shows</span>${p(b.interpretation)}</div><div><span class="lab">Why it matters</span>${p(b.why_it_matters)}</div></div>
+<div class="cfoot"><span>${b.source ? `Source: ${esc(b.source)}` : ''}${b.data_ref ? `${b.source ? ' · ' : ''}Result: <code>${esc([].concat(b.data_ref).join(', '))}</code>` : ''}</span><button type="button" data-table="${id}" aria-expanded="false">Show data</button></div><div class="dtable" id="${id}-t" hidden>${dataTable(b)}</div></figure>`;
+};
+const drawAll = () => charts.forEach(c => {
+  const el = document.getElementById(c.id); if (!el) return;
+  const W = Math.max(300, Math.round(el.clientWidth || 600));
+  if (el._w === W && el._dark === dark()) return;
+  el._w = W; el._dark = dark();
+  try { (CH[c.spec.kind] || CH.line)(el, c.spec, W); } catch (err) { el.innerHTML = `<p class="err">This chart could not be drawn: ${esc(err.message)}</p>`; }
+});
+
+/* ------------------------------------------------------------------ blocks */
+const cellHtml = (v, fmt) => (v != null && typeof v === 'object' ? md(v.text ?? '') : isNum(v) ? esc(fmtNum(v, fmt)) : md(v ?? ''));
+const BLK = {
+  text: b => `<div class="prose">${(Array.isArray(b.text) ? b.text : [b.text]).map(p).join('')}</div>`,
+  list: b => (b.style === 'numbers' ? ol(b.items) : ul(b.items, b.style === 'checks' ? 'checks' : '')),
+  kpis: b => `<div class="kpis">${(b.items || []).map(k => `<div class="kpi ${esc(k.tone || '')}"><b>${esc(k.value)}</b><span class="kl">${md(k.label)}</span>${k.note ? `<span class="kn">${md(k.note)}</span>` : ''}</div>`).join('')}</div>`,
+  chart: b => chart(b),
+  table: b => {
+    const cols = b.columns || [];
+    return `<div class="scroll"><table><thead><tr>${cols.map(c => `<th${c.num ? ' class="num"' : ''}>${esc(c.label ?? c)}</th>`).join('')}</tr></thead><tbody>${(b.rows || []).map(r => `<tr>${r.map((v, j) => `<td${cols[j]?.num ? ' class="num"' : ''}>${cellHtml(v, cols[j]?.format)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${b.caption ? `<p class="tcap">${md(b.caption)}</p>` : ''}`;
+  },
+  finding: b => `<article class="card find ${esc(b.severity || 'info')}"><div class="top">${b.id ? `<span class="id">${esc(b.id)}</span>` : ''}<span class="tag ${{ high: 'bad', medium: 'warn', low: 'info' }[b.severity] || 'un'}">${esc((b.severity || 'info').replace(/^./, c => c.toUpperCase()))}${b.severity && b.severity !== 'info' ? ' impact' : ''}</span>${b.confidence ? `<span class="tag ev">Confidence: ${esc(b.confidence)}</span>` : ''}</div><h4>${md(b.title)}</h4>${p(b.text)}${(b.evidence || []).length ? `<div class="ev"><span class="lab">Evidence</span>${ul(b.evidence)}</div>` : ''}</article>`,
+  findings: b => `<div class="g2">${(b.items || []).map(x => BLK.finding(x)).join('')}</div>`,
+  cards: b => `<div class="${(b.items || []).length > 2 ? 'g3' : 'g2'}">${(b.items || []).map(c => `<article class="card">${c.tag || c.id ? `<div class="top">${c.id ? `<span class="id">${esc(c.id)}</span>` : ''}${c.tag ? md(c.tag) : ''}</div>` : ''}<h4>${md(c.title)}</h4>${p(c.text)}${ul(c.items)}</article>`).join('')}</div>`,
+  callout: b => `<div class="note ${esc(b.tone || '')}">${b.title ? `<b class="nt">${md(b.title)}</b>` : ''}${p(b.text)}${ul(b.items)}</div>`,
+  scene: b => scene(b.turns, b.caption, b.decision),
+  details: b => `<details><summary>${esc(b.summary || 'More detail')}</summary>${(b.blocks || []).map(blk).join('')}</details>`
+};
+const blk = b => {
+  const f = BLK[b.type];
+  if (!f) return '';
+  return `<div class="blk rv">${b.heading ? `<h3>${md(b.heading)}</h3>` : ''}${b.intro ? `<p class="intro">${md(b.intro)}</p>` : ''}${f(b)}</div>`;
+};
+
+/* ------------------------------------------------------------------ page */
+const H = D.hero || {};
+const secs = D.sections || [];
+const intro = (H.intro && H.intro.length) ? H.intro : [
+  { who: 'A', text: "I'm the Senior Data Scientist. I'll keep asking what the actual data tells us, with numbers from the data, not from expectations." },
+  { who: 'B', text: "I'm the Principal Data Scientist. I'll keep asking whether each conclusion is statistically valid, free of leakage and robust." },
+  { who: 'C', text: "I'm the Business-to-ML Expert. I'll keep asking whether each finding matters for the business problem and the ML formulation." }
+];
+const chips = (meta.chips || ['Read-only investigation', 'No models trained']).map(c => `<span class="tag ev">${md(c)}</span>`).join('');
+const hero = `<header class="hero" id="top"><div class="inner">${meta.kicker ? `<p class="src rv">${md(meta.kicker)}</p>` : ''}<h1 class="rv">${esc(H.headline || meta.title)}</h1>${H.lede ? `<p class="lede rv">${md(H.lede)}</p>` : ''}<div class="chips rv">${chips}</div>${(H.kpis || []).length ? `<div class="rv">${BLK.kpis({ items: H.kpis })}</div>` : ''}<div class="guides rv"><span class="lab">${esc(H.intro_title || 'Meet your investigators')}</span>${scene(intro)}</div></div></header>`;
+const body = secs.map((c, i) => `<section class="ch" id="${esc(c.id)}"><div class="inner"><header class="rv"><span class="chn">Section ${i + 1} of ${secs.length}</span><h2>${esc(c.title)}</h2>${c.takeaway ? `<p class="short"><span>In short</span>${md(c.takeaway)}</p>` : ''}</header>${(c.blocks || []).map(blk).join('')}${secs[i + 1] ? `<div class="nextc"><button type="button" class="btn-p" data-go="${esc(secs[i + 1].id)}">Next: ${esc(secs[i + 1].nav || secs[i + 1].title)} <span aria-hidden="true">→</span></button></div>` : ''}</div></section>`).join('');
+const glossary = (D.glossary || []).length ? `<section class="ch" id="glossary"><div class="inner"><header class="rv"><h2>Glossary</h2></header><div class="blk"><dl class="gl">${D.glossary.map(g => `<div><dt>${esc(g.term)}</dt><dd>${md(g.definition)}</dd></div>`).join('')}</dl></div></div></section>` : '';
+const foot = (meta.footer || []).length ? `<footer class="foot"><div class="inner">${meta.footer.map(p).join('')}</div></footer>` : '';
+main.innerHTML = hero + body + glossary + foot;
+$('.side').innerHTML = `<div class="brand">${esc(meta.title || '')}${meta.source ? `<span>${esc(meta.source)}</span>` : ''}</div><ol class="toc">${secs.map((c, i) => `<li><a href="#${esc(c.id)}"><span class="n">${i + 1}</span><span>${esc(c.nav || c.title)}</span></a></li>`).join('')}</ol><div class="tools"><button type="button" id="expand">Expand transcripts</button><button type="button" data-go="top">Back to top</button><p class="hint">Hover a chart for values, or use Show data. Click a speech bubble for the next line.</p></div>`;
+drawAll();
+if ('ResizeObserver' in window) { let rt; const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(drawAll, 120); }); ro.observe(main); }
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', drawAll);
+
+/* ------------------------------------------------------------------ scenes: who is speaking, autoplay */
+const motionOK = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const st = s => s._st || (s._st = { playing: false, talkT: 0, playT: 0 });
+const setPlay = (s, on) => {
+  const x = st(s); x.playing = on;
+  const b = $('[data-play]', s); b.setAttribute('aria-pressed', on);
+  b.innerHTML = `${on ? ICON.pause : ICON.play}<span>${on ? 'Pause' : 'Play'}</span>`;
+  if (!on) clearTimeout(x.playT);
+};
+const say = (s, i, talk = true) => {
+  const lines = $$('.bubble', s); const n = lines.length; if (!n) return;
+  i = Math.max(0, Math.min(n - 1, i)); s.dataset.i = i;
+  const x = st(s);
+  lines.forEach((l, j) => l.classList.toggle('on', j === i));
+  $$('.dot', s).forEach((d, j) => { d.setAttribute('aria-current', j === i ? 'step' : 'false'); d.classList.toggle('done', j < i); });
+  $('.cnt', s).textContent = `${i + 1} / ${n}`;
+  $('[data-sc="-1"]', s).disabled = i === 0; $('[data-sc="1"]', s).disabled = i === n - 1;
+  const w = lines[i].dataset.who; const len = lines[i].textContent.length;
+  $$('.actor', s).forEach(a => { const me = a.dataset.who === w; a.classList.toggle('on', me); a.classList.toggle('talking', me && talk); a.classList.toggle('listening', !me && talk); });
+  clearTimeout(x.talkT); clearTimeout(x.playT);
+  if (talk) x.talkT = setTimeout(() => $$('.actor', s).forEach(a => a.classList.remove('talking', 'listening')), Math.max(1300, Math.min(6500, len * 42)));
+  if (x.playing) x.playT = setTimeout(() => { if (i < n - 1) say(s, i + 1); else setPlay(s, false); }, Math.max(2600, Math.min(11000, len * 62)));
+};
+const scenes = $$('[data-scene]');
+scenes.forEach(s => say(s, 0, false));
+if ('IntersectionObserver' in window) {
+  const so = new IntersectionObserver(es => es.forEach(en => {
+    const s = en.target;
+    if (en.isIntersecting && !s._seen) { s._seen = true; say(s, +s.dataset.i, true); }
+    if (!en.isIntersecting && st(s).playing) setPlay(s, false);
+  }), { threshold: 0.45 });
+  scenes.forEach(s => so.observe(s));
+}
+const toggleTx = (s, open) => {
+  const tx = $('.tx', s); const b = $('[data-tx]', s);
+  open = open ?? tx.hidden; tx.hidden = !open;
+  b.setAttribute('aria-expanded', open); b.textContent = open ? 'Hide transcript' : 'Transcript';
+};
+
+document.addEventListener('click', e => {
+  const t = e.target;
+  const s = t.closest('[data-scene]');
+  if (s) {
+    const n = $$('.bubble', s).length; const i = +s.dataset.i;
+    const stp = t.closest('[data-sc]'); if (stp) { say(s, i + +stp.dataset.sc); return; }
+    const to = t.closest('[data-to]'); if (to) { say(s, +to.dataset.to); return; }
+    if (t.closest('[data-play]')) { const on = !st(s).playing; setPlay(s, on); if (on) say(s, i >= n - 1 ? 0 : i + (s._played ? 1 : 0)); s._played = true; return; }
+    if (t.closest('[data-tx]')) { toggleTx(s); return; }
+    if (t.closest('.lines') && !t.closest('.term') && !getSelection().toString()) { if (i < n - 1) say(s, i + 1); return; }
+  }
+  const tb = t.closest('[data-table]');
+  if (tb) { const box = document.getElementById(tb.dataset.table + '-t'); box.hidden = !box.hidden; tb.setAttribute('aria-expanded', !box.hidden); tb.textContent = box.hidden ? 'Show data' : 'Hide data'; return; }
+  const go = t.closest('[data-go]');
+  if (go) { const el = document.getElementById(go.dataset.go); if (el) { el.scrollIntoView({ behavior: motionOK ? 'smooth' : 'instant' }); history.replaceState(null, '', '#' + go.dataset.go); } return; }
+  if (t.id === 'expand') {
+    const open = t.dataset.open !== '1';
+    scenes.forEach(x => toggleTx(x, open)); $$('details').forEach(d => { d.open = open; });
+    t.dataset.open = open ? '1' : '0'; t.textContent = open ? 'Collapse transcripts' : 'Expand transcripts';
+  }
+});
+document.addEventListener('keydown', e => {
+  const el = e.target; if (!el.closest) return;
+  const s = el.closest('[data-scene]');
+  if (s && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); say(s, +s.dataset.i + (e.key === 'ArrowRight' ? 1 : -1)); }
+});
+
+/* glossary tooltip */
+const showTerm = el => { tipContent(null, []); tip.textContent = el.dataset.tip; const r = el.getBoundingClientRect(); showTipAt(r.left, r.top); };
+document.addEventListener('pointerover', e => { const t = e.target.closest && e.target.closest('.term'); if (t) showTerm(t); });
+document.addEventListener('pointerout', e => { if (e.target.closest && e.target.closest('.term')) hideTip(); });
+document.addEventListener('focusin', e => { const t = e.target.closest && e.target.closest('.term'); if (t) showTerm(t); });
+addEventListener('scroll', hideTip, { passive: true });
+
+/* progress, active section */
+const bar = $('#bar'); const links = $$('.toc a'); const toc = $('.toc');
+const onScroll = () => { const h = document.documentElement; const max = h.scrollHeight - h.clientHeight; bar.style.width = (max > 0 ? h.scrollTop / max * 100 : 0) + '%'; };
+addEventListener('scroll', onScroll, { passive: true }); onScroll();
+const secEls = secs.map(c => document.getElementById(c.id)).filter(Boolean);
+if ('IntersectionObserver' in window && secEls.length) {
+  const co = new IntersectionObserver(es => es.forEach(en => {
+    if (!en.isIntersecting) return;
+    const k = secEls.indexOf(en.target);
+    links.forEach((a, j) => { a.classList.toggle('on', j === k); if (j < k) a.classList.add('seen'); });
+    const a = links[k]; if (a && toc.scrollWidth > toc.clientWidth) toc.scrollTo({ left: a.offsetLeft - 24, behavior: 'smooth' });
+  }), { rootMargin: '-30% 0px -65% 0px' });
+  secEls.forEach(s => co.observe(s));
+}
+if (location.hash) { const el = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (el) requestAnimationFrame(() => el.scrollIntoView({ behavior: 'instant' })); }
+}
+</script>
+</body>
+</html>

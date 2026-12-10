@@ -1,0 +1,576 @@
+{
+ "sessions": {
+  "58d04d8a-6e4c-4d54-a365-e37a2e105dc0": {
+   "key": "58d04d8a-6e4c-4d54-a365-e37a2e105dc0",
+   "session": "58d04d8a",
+   "subagent": null,
+   "kind": "development",
+   "agent": null,
+   "completed": true,
+   "where": "repo root",
+   "start": "2026-12-06T18:05:59.294Z",
+   "end": "2026-12-07T18:22:53.283Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 82,
+     "output": 28778,
+     "cache_read": 3270658,
+     "cache_write_5m": 0,
+     "cache_write_1h": 89764,
+     "api_calls": 38
+    }
+   },
+   "cost_usd": 1.948132
+  },
+  "58d04d8a-6e4c-4d54-a365-e37a2e105dc0/agent-a34bb8912864b62fc": {
+   "key": "58d04d8a-6e4c-4d54-a365-e37a2e105dc0/agent-a34bb8912864b62fc",
+   "session": "58d04d8a",
+   "subagent": "web-fetch",
+   "kind": "development",
+   "agent": "web-fetch",
+   "completed": false,
+   "where": "repo root",
+   "start": "2026-12-06T18:10:26.271Z",
+   "end": "2026-12-06T18:11:06.511Z",
+   "models": {
+    "claude-haiku-5-5": {
+     "input": 6,
+     "output": 3933,
+     "cache_read": 27130,
+     "cache_write_5m": 41053,
+     "cache_write_1h": 0,
+     "api_calls": 3
+    }
+   },
+   "cost_usd": 0.00737
+  },
+  "58d04d8a-6e4c-4d54-a365-e37a2e105dc0/agent-a00b61dfe02256ee0": {
+   "key": "58d04d8a-6e4c-4d54-a365-e37a2e105dc0/agent-a00b61dfe02256ee0",
+   "session": "58d04d8a",
+   "subagent": "web-fetch",
+   "kind": "development",
+   "agent": "web-fetch",
+   "completed": false,
+   "where": "repo root",
+   "start": "2026-12-06T18:10:30.644Z",
+   "end": "2026-12-06T18:11:11.120Z",
+   "models": {
+    "claude-haiku-5-5": {
+     "input": 8,
+     "output": 5262,
+     "cache_read": 86648,
+     "cache_write_5m": 91594,
+     "cache_write_1h": 0,
+     "api_calls": 4
+    }
+   },
+   "cost_usd": 0.014948
+  },
+  "dc246864-72a1-405f-995b-6a09e87f43f6": {
+   "key": "dc246864-72a1-405f-995b-6a09e87f43f6",
+   "session": "dc246864",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "problem-screening-agent:problem-screener",
+   "completed": false,
+   "where": "outside this repo",
+   "start": "2026-12-06T18:13:16.200Z",
+   "end": "2026-12-06T18:13:22.070Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 2,
+     "output": 253,
+     "cache_read": 0,
+     "cache_write_5m": 0,
+     "cache_write_1h": 5680,
+     "api_calls": 1
+    }
+   },
+   "cost_usd": 0.050508
+  },
+  "f90484eb-0f0a-4cef-a87d-64442708042e": {
+   "key": "f90484eb-0f0a-4cef-a87d-64442708042e",
+   "session": "f90484eb",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "problem-screening-agent:problem-screener",
+   "completed": false,
+   "where": "outside this repo",
+   "start": "2026-12-06T18:13:29.116Z",
+   "end": "2026-12-06T18:13:34.756Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 2,
+     "output": 198,
+     "cache_read": 3450,
+     "cache_write_5m": 0,
+     "cache_write_1h": 2195,
+     "api_calls": 1
+    }
+   },
+   "cost_usd": 0.022218
+  },
+  "18de6212-3331-493c-b5d5-bc0898b9a334": {
+   "key": "18de6212-3331-493c-b5d5-bc0898b9a334",
+   "session": "18de6212",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "problem-screening-agent:problem-screener",
+   "completed": true,
+   "where": "outside this repo",
+   "start": "2026-12-06T18:13:56.711Z",
+   "end": "2026-12-06T18:16:17.855Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 26,
+     "output": 9050,
+     "cache_read": 49616,
+     "cache_write_5m": 0,
+     "cache_write_1h": 9495,
+     "api_calls": 7
+    }
+   },
+   "cost_usd": 0.266987
+  },
+  "063aba96-d7c3-41c1-ad92-74e3d73ba2a8": {
+   "key": "063aba96-d7c3-41c1-ad92-74e3d73ba2a8",
+   "session": "063aba96",
+   "subagent": null,
+   "kind": "development",
+   "agent": null,
+   "completed": true,
+   "where": "repo root",
+   "start": "2026-12-07T18:22:53.299Z",
+   "end": "2026-12-08T20:25:11.881Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 152,
+     "output": 59588,
+     "cache_read": 5829328,
+     "cache_write_5m": 0,
+     "cache_write_1h": 195163,
+     "api_calls": 61
+    }
+   },
+   "cost_usd": 3.919538
+  },
+  "b8933348-26b7-4b25-b415-30e097546b5c": {
+   "key": "b8933348-26b7-4b25-b415-30e097546b5c",
+   "session": "b8933348",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "problem-screening-agent:problem-screener",
+   "completed": false,
+   "where": "problem-screening-agent test (no run folder)",
+   "start": "2026-12-08T18:48:17.578Z",
+   "end": "2026-12-08T18:53:38.496Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 74,
+     "output": 10841,
+     "cache_read": 218661,
+     "cache_write_5m": 0,
+     "cache_write_1h": 14606,
+     "api_calls": 21
+    }
+   },
+   "cost_usd": 0.377696
+  },
+  "5531a972-6142-404a-a483-eee5cffa25c5": {
+   "key": "5531a972-6142-404a-a483-eee5cffa25c5",
+   "session": "5531a972",
+   "subagent": null,
+   "kind": "test-harness",
+   "agent": null,
+   "completed": false,
+   "where": "problem-screening-agent test (no run folder)",
+   "start": "2026-12-08T18:48:36.605Z",
+   "end": "2026-12-08T18:53:04.039Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 72,
+     "output": 766,
+     "cache_read": 5667384,
+     "cache_write_5m": 0,
+     "cache_write_1h": 368542,
+     "api_calls": 20
+    }
+   },
+   "cost_usd": 4.097421
+  },
+  "fa77e52d-d2f6-4eef-b17c-973d67e5df62": {
+   "key": "fa77e52d-d2f6-4eef-b17c-973d67e5df62",
+   "session": "fa77e52d",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "problem-screening-agent:problem-screener",
+   "completed": true,
+   "where": "problem-screening-agent test (no run folder)",
+   "start": "2026-12-08T18:53:50.583Z",
+   "end": "2026-12-08T18:59:40.797Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 72,
+     "output": 12655,
+     "cache_read": 253579,
+     "cache_write_5m": 0,
+     "cache_write_1h": 14253,
+     "api_calls": 22
+    }
+   },
+   "cost_usd": 0.418128
+  },
+  "04b44d7e-df8d-466c-86c5-c01f443fc31a": {
+   "key": "04b44d7e-df8d-466c-86c5-c01f443fc31a",
+   "session": "04b44d7e",
+   "subagent": null,
+   "kind": "test-harness",
+   "agent": null,
+   "completed": false,
+   "where": "problem-screening-agent test (no run folder)",
+   "start": "2026-12-08T18:54:12.419Z",
+   "end": "2026-12-08T18:59:23.219Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 76,
+     "output": 366,
+     "cache_read": 5969098,
+     "cache_write_5m": 0,
+     "cache_write_1h": 165943,
+     "api_calls": 21
+    }
+   },
+   "cost_usd": 2.528988
+  },
+  "1b3b2fae-f7e8-4ef8-b1fb-fdc6263f5ffb": {
+   "key": "1b3b2fae-f7e8-4ef8-b1fb-fdc6263f5ffb",
+   "session": "1b3b2fae",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "problem-screening-agent:problem-screener",
+   "completed": true,
+   "where": "problem-screening-agent test run 20261209-010324",
+   "start": "2026-12-08T19:33:28.609Z",
+   "end": "2026-12-08T19:40:16.365Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 80,
+     "output": 13271,
+     "cache_read": 263765,
+     "cache_write_5m": 0,
+     "cache_write_1h": 20860,
+     "api_calls": 23
+    }
+   },
+   "cost_usd": 0.485373
+  },
+  "83ec4d7b-edcb-47b4-a676-6f479a44c584": {
+   "key": "83ec4d7b-edcb-47b4-a676-6f479a44c584",
+   "session": "83ec4d7b",
+   "subagent": null,
+   "kind": "test-harness",
+   "agent": null,
+   "completed": false,
+   "where": "problem-screening-agent test (no run folder)",
+   "start": "2026-12-08T19:33:43.264Z",
+   "end": "2026-12-08T19:39:41.843Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 82,
+     "output": 712,
+     "cache_read": 5672692,
+     "cache_write_5m": 0,
+     "cache_write_1h": 290223,
+     "api_calls": 21
+    }
+   },
+   "cost_usd": 3.47089
+  },
+  "6f1d0f22-767e-4076-a4e5-7d8654a3eaa4": {
+   "key": "6f1d0f22-767e-4076-a4e5-7d8654a3eaa4",
+   "session": "6f1d0f22",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "problem-screening-agent:problem-screener",
+   "completed": true,
+   "where": "problem-screening-agent test run 20261209-011041",
+   "start": "2026-12-08T19:40:41.772Z",
+   "end": "2026-12-08T19:45:01.459Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 74,
+     "output": 11440,
+     "cache_read": 250315,
+     "cache_write_5m": 0,
+     "cache_write_1h": 13923,
+     "api_calls": 22
+    }
+   },
+   "cost_usd": 0.390543
+  },
+  "a4f6c03c-474b-4b3c-8751-84a727604b6b": {
+   "key": "a4f6c03c-474b-4b3c-8751-84a727604b6b",
+   "session": "a4f6c03c",
+   "subagent": null,
+   "kind": "test-harness",
+   "agent": null,
+   "completed": false,
+   "where": "problem-screening-agent test (no run folder)",
+   "start": "2026-12-08T19:40:55.467Z",
+   "end": "2026-12-08T19:44:32.853Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 62,
+     "output": 584,
+     "cache_read": 6398304,
+     "cache_write_5m": 0,
+     "cache_write_1h": 440631,
+     "api_calls": 20
+    }
+   },
+   "cost_usd": 4.816637
+  },
+  "c1521335-a490-4317-952a-4ed096dff1bb": {
+   "key": "c1521335-a490-4317-952a-4ed096dff1bb",
+   "session": "c1521335",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "problem-formulation-agent:formulation-debate",
+   "completed": true,
+   "where": "problem-formulation-agent test run 20261209-012128",
+   "start": "2026-12-08T19:51:29.447Z",
+   "end": "2026-12-08T20:01:19.082Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 8,
+     "output": 68680,
+     "cache_read": 51831,
+     "cache_write_5m": 0,
+     "cache_write_1h": 77576,
+     "api_calls": 4
+    }
+   },
+   "cost_usd": 2.004606
+  },
+  "4cde0982-7a7c-469c-8854-7021ef226112": {
+   "key": "4cde0982-7a7c-469c-8854-7021ef226112",
+   "session": "4cde0982",
+   "subagent": null,
+   "kind": "development",
+   "agent": null,
+   "completed": true,
+   "where": "repo root",
+   "start": "2026-12-08T20:44:18.869Z",
+   "end": "2026-12-10T21:07:23.670Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 348,
+     "output": 399071,
+     "cache_read": 36333924,
+     "cache_write_5m": 0,
+     "cache_write_1h": 1120384,
+     "api_calls": 161
+    }
+   },
+   "cost_usd": 24.212669
+  },
+  "af339721-80b6-463d-b53a-7b0454eb5a8b": {
+   "key": "af339721-80b6-463d-b53a-7b0454eb5a8b",
+   "session": "af339721",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "formulation-explainer-agent:formulation-explainer",
+   "completed": false,
+   "where": "formulation-explainer-agent test run 20261209-022656",
+   "start": "2026-12-08T20:56:57.612Z",
+   "end": "2026-12-08T20:57:06.827Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 4,
+     "output": 414,
+     "cache_read": 11664,
+     "cache_write_5m": 0,
+     "cache_write_1h": 41742,
+     "api_calls": 2
+    }
+   },
+   "cost_usd": 0.344565
+  },
+  "04804ba7-6c3a-4298-9215-ce3ebd4d2467": {
+   "key": "04804ba7-6c3a-4298-9215-ce3ebd4d2467",
+   "session": "04804ba7",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "formulation-explainer-agent:formulation-explainer",
+   "completed": true,
+   "where": "formulation-explainer-agent test run 20261209-024723",
+   "start": "2026-12-08T21:17:24.326Z",
+   "end": "2026-12-08T21:27:32.491Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 10,
+     "output": 85552,
+     "cache_read": 234002,
+     "cache_write_5m": 0,
+     "cache_write_1h": 152979,
+     "api_calls": 5
+    }
+   },
+   "cost_usd": 2.981712
+  },
+  "b7ebec9c-a1d4-4724-bd5a-a179f8a420d4": {
+   "key": "b7ebec9c-a1d4-4724-bd5a-a179f8a420d4",
+   "session": "b7ebec9c",
+   "subagent": null,
+   "kind": "development",
+   "agent": null,
+   "completed": true,
+   "where": "repo root",
+   "start": "2026-12-10T19:40:12.776Z",
+   "end": "2026-12-10T21:07:54.581Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 182,
+     "output": 191143,
+     "cache_read": 15719087,
+     "cache_write_5m": 0,
+     "cache_write_1h": 302147,
+     "api_calls": 84
+    }
+   },
+   "cost_usd": 9.384581
+  },
+  "5fde3914-5b48-4a52-af45-34da298959e2": {
+   "key": "5fde3914-5b48-4a52-af45-34da298959e2",
+   "session": "5fde3914",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "data-connector-agent:data-connector",
+   "completed": false,
+   "where": "outside this repo",
+   "start": "2026-12-10T19:57:07.591Z",
+   "end": "2026-12-10T19:57:11.964Z",
+   "models": {
+    "claude-haiku-5-5": {
+     "input": 4,
+     "output": 230,
+     "cache_read": 52377,
+     "cache_write_5m": 0,
+     "cache_write_1h": 52551,
+     "api_calls": 2
+    }
+   },
+   "cost_usd": 0.011149
+  },
+  "925ad704-6316-4107-b81c-3c85a5a09013": {
+   "key": "925ad704-6316-4107-b81c-3c85a5a09013",
+   "session": "925ad704",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "data-connector-agent:data-connector",
+   "completed": true,
+   "where": "data-connector-agent test run 20261211-012916",
+   "start": "2026-12-10T19:59:17.515Z",
+   "end": "2026-12-10T20:08:34.898Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 76,
+     "output": 55795,
+     "cache_read": 2356403,
+     "cache_write_5m": 0,
+     "cache_write_1h": 150633,
+     "api_calls": 24
+    }
+   },
+   "cost_usd": 2.792549
+  },
+  "6ef17dba-1a4f-441b-bff1-d497cc67d371": {
+   "key": "6ef17dba-1a4f-441b-bff1-d497cc67d371",
+   "session": "6ef17dba",
+   "subagent": null,
+   "kind": "test-harness",
+   "agent": null,
+   "completed": false,
+   "where": "data-connector-agent test (no run folder)",
+   "start": "2026-12-10T20:00:01.765Z",
+   "end": "2026-12-10T20:06:40.392Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 54,
+     "output": 1069,
+     "cache_read": 94821,
+     "cache_write_5m": 0,
+     "cache_write_1h": 24270,
+     "api_calls": 14
+    }
+   },
+   "cost_usd": 0.23472
+  },
+  "552dac70-465f-441b-ac7f-144e39b60603": {
+   "key": "552dac70-465f-441b-ac7f-144e39b60603",
+   "session": "552dac70",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "data-connector-agent:data-connector",
+   "completed": true,
+   "where": "data-connector-agent test run 20261211-013922",
+   "start": "2026-12-10T20:09:22.991Z",
+   "end": "2026-12-10T20:18:50.507Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 78,
+     "output": 58597,
+     "cache_read": 2124239,
+     "cache_write_5m": 0,
+     "cache_write_1h": 121449,
+     "api_calls": 24
+    }
+   },
+   "cost_usd": 2.568692
+  },
+  "a63e41c5-f7f2-4ed6-ab76-d800f9213a0d": {
+   "key": "a63e41c5-f7f2-4ed6-ab76-d800f9213a0d",
+   "session": "a63e41c5",
+   "subagent": null,
+   "kind": "test-harness",
+   "agent": null,
+   "completed": false,
+   "where": "data-connector-agent test (no run folder)",
+   "start": "2026-12-10T20:10:01.594Z",
+   "end": "2026-12-10T20:16:51.545Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 58,
+     "output": 959,
+     "cache_read": 104076,
+     "cache_write_5m": 0,
+     "cache_write_1h": 26709,
+     "api_calls": 15
+    }
+   },
+   "cost_usd": 0.253899
+  },
+  "6032f75e-59ee-4374-b3b3-00f9c14d343f": {
+   "key": "6032f75e-59ee-4374-b3b3-00f9c14d343f",
+   "session": "6032f75e",
+   "subagent": null,
+   "kind": "development",
+   "agent": null,
+   "completed": false,
+   "where": "repo root",
+   "start": "2026-12-10T21:07:06.756Z",
+   "end": "2026-12-10T21:07:42.535Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 6,
+     "output": 3407,
+     "cache_read": 122473,
+     "cache_write_5m": 0,
+     "cache_write_1h": 37020,
+     "api_calls": 3
+    }
+   },
+   "cost_usd": 0.388819
+  }
+ }
+}

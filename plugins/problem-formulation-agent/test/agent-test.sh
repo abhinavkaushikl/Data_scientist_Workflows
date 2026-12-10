@@ -42,6 +42,8 @@ echo "Run $RUN_ID on $(basename "$BRIEF")"
   --allowedTools Read Glob Write -- \
   "Formulate the ML problem from briefs/$(basename "$BRIEF")." < /dev/null) > "$RUN_DIR/reply.md"
 echo "Reply saved to $RUN_DIR/reply.md"
+# Record this run's token usage in the repo's usage.md (tokenomics/token_usage.py).
+python3 "$REPO_DIR/tokenomics/token_usage.py" --quiet --run-dir "$RUN_DIR" || echo "Token usage not recorded."
 echo
 
 python3 - "$RUN_DIR" "$(basename "$BRIEF" .json)" <<'PY'

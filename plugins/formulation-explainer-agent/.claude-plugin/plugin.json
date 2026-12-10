@@ -1,0 +1,10 @@
+{
+  "name": "formulation-explainer-agent",
+  "displayName": "Formulation Explainer Agent",
+  "version": "0.2.0",
+  "description": "Business-to-ML Conversational Explainer: reads the Principal Data Scientist Debate Agent's formulation JSON and produces a self-contained, conversational HTML report in which two Principal Data Scientists explain the business problem, success metrics, ML problems, evaluation metrics, business-to-ML mapping, risks and agreement. Leaves the JSON unchanged for downstream agents. No data access.",
+  "author": {
+    "name": "Abhinav Kaushik"
+  },
+  "keywords": ["data-science", "machine-learning", "explainer", "html-report", "business-to-ml", "stakeholder-communication"]
+}

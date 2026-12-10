@@ -17,6 +17,18 @@
       "description": "Principal Data Scientist Debate Agent that turns an approved screening brief into a business-to-ML problem formulation JSON for the Data Investigation Agent.",
       "source": "./plugins/problem-formulation-agent",
       "category": "productivity"
+    },
+    {
+      "name": "formulation-explainer-agent",
+      "description": "Business-to-ML Conversational Explainer that turns a formulation JSON into a self-contained HTML report in which two Principal Data Scientists explain the problem, metrics, ML formulation and business-to-ML mapping.",
+      "source": "./plugins/formulation-explainer-agent",
+      "category": "productivity"
+    },
+    {
+      "name": "data-connector-agent",
+      "description": "Interactive Data Connector Agent that finds where a formulation's data lives (local files, SQL databases and warehouses, cloud storage, REST APIs), connects read-only behind a guard hook, maps every data requirement to real sources and saves a client-approved connection map for the Data Investigation Agent.",
+      "source": "./plugins/data-connector-agent",
+      "category": "productivity"
     }
   ]
 }
