@@ -1,0 +1,16 @@
+{
+  "name": "results-tracker",
+  "version": "0.1.0",
+  "description": "Results repository for the pipeline: after every agent turn it records each new or changed brief, formulation, explainer report, connection map and EDA result in results/<problem>/, keeps every version as a read-only copy with its lineage and change history, and writes a per-problem summary for the modelling stage.",
+  "author": {
+    "name": "Abhinav Kaushik"
+  },
+  "keywords": [
+    "data-science",
+    "lineage",
+    "provenance",
+    "reproducibility",
+    "results",
+    "versioning"
+  ]
+}

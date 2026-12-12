@@ -1,0 +1,28 @@
+{
+ "training": {
+  "pr_auc": 0.5678,
+  "roc_auc": 0.9027,
+  "brier": 0.0589,
+  "log_loss": 0.2014,
+  "ece": 0.0166,
+  "recall_at_10pct_budget": 0.5549,
+  "precision_at_10pct_budget": 0.5227,
+  "prevalence": 0.0942,
+  "n": 37522
+ },
+ "validation": {
+  "pr_auc": 0.5872,
+  "roc_auc": 0.859,
+  "brier": 0.1122,
+  "log_loss": 0.3538,
+  "ece": 0.0549,
+  "recall_at_10pct_budget": 0.3562,
+  "precision_at_10pct_budget": 0.653,
+  "prevalence": 0.1834,
+  "n": 6827
+ },
+ "validation_primary_metric_by_period": {
+  "2026-09": 0.4422,
+  "2026-10": 0.6545
+ }
+}

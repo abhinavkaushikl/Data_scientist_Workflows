@@ -13,6 +13,9 @@
 # the agent saves formulations/<name>.json and <name>.debate.md next to it.
 
 set -euo pipefail
+# The results-tracker plugin, if installed, would copy outputs into results/ after each turn.
+# These checks require that nothing appears outside the agent's own output folder, so switch it off.
+export RESULTS_TRACKER=off
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_DIR="$(dirname "$SCRIPT_DIR")"

@@ -43,6 +43,11 @@ FIELDS = ("input", "output", "cache_read", "cache_write_5m", "cache_write_1h")
 # versions before 0.3.0, which had no tools, showed the client-approved brief in chat.
 APPROVED = re.compile(r'"status"\s*:\s*"approved"')
 
+# Pipeline stage of each plugin's agent, as in CLAUDE.md. Stage 6, the ML Solution Agent, isn't built yet,
+# so numbering by marketplace position would be wrong. A plugin missing here shows no stage number.
+STAGE = {"problem-screening-agent": 1, "problem-formulation-agent": 2, "formulation-explainer-agent": 3,
+         "data-connector-agent": 4, "eda-investigation-agent": 5, "experimentation-dag-agent": 7}
+
 
 # --- reading transcripts --------------------------------------------------------
 
@@ -263,7 +268,8 @@ def render(ledger, agents):
         "|---|---|--:|--:|--:|--:|--:|--:|--:|--:|",
     ]
     pipeline, missing = 0.0, []
-    for i, a in enumerate(agents, 1):
+    for a in agents:
+        i = STAGE.get(a.split(":")[0], "")
         done = [e for e in runs[a] if e.get("completed", True)]
         all_costs = [e["cost_usd"] for e in runs[a]]
         total = "" if not runs[a] else "unpriced" if None in all_costs else usd(sum(all_costs))

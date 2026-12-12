@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__DAG_TITLE__</title>
+<!-- Fixed renderer for experimentation_dag.json. build_dag.py injects the data below; nothing here is
+     written by an agent. It draws only what the data contains: no value is computed except layout. -->
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f5f7; --surface: #ffffff; --surface-2: #f1f3f5; --surface-3: #e8ebef;
+  --ink: #191919; --ink-2: #666666; --ink-3: #8a8f96;
+  --line: #d5d9df; --grid: #eceef1; --edge: #a3a9b1; --hi: #191919;
+  --fam-1: #257de0; --fam-2: #f47230; --fam-3: #00b894; --fam-4: #f2a600; --fam-5: #ee7fac; --fam-6: #008a17; --fam-7: #6a4ce2; --fam-8: #ec4647;
+  --s1: #257de0; --s2: #f47230;
+  --good: #0aac23; --good-ink: #006c10; --warn: #fbb315; --warn-ink: #8a5a00; --bad: #dc3c3d; --bad-ink: #b42324;
+  --seq-1: #cce3fd; --seq-2: #9dc8f7; --seq-3: #6aabf1; --seq-4: #338ced;
+  --start: #1f2329; --start-ink: #ffffff;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --bg: #111214; --surface: #191919; --surface-2: #212225; --surface-3: #2a2c30;
+    --ink: #efefef; --ink-2: #9c9c9c; --ink-3: #7b7f86;
+    --line: #34373c; --grid: #26282c; --edge: #5d636b; --hi: #efefef;
+    --fam-1: #338ced; --fam-2: #e76624; --fam-3: #00a888; --fam-4: #d28e05; --fam-5: #e24d8b; --fam-6: #0aac23; --fam-7: #9887ef; --fam-8: #eb6263;
+    --s1: #338ced; --s2: #e76624;
+    --good-ink: #39c94f; --warn-ink: #fbb315; --bad-ink: #eb6263;
+    --seq-1: #0e3d7e; --seq-2: #1757ac; --seq-3: #1b64be; --seq-4: #2370cd;
+    --start: #efefef; --start-ink: #191919;
+  }
+}
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #111214; --surface: #191919; --surface-2: #212225; --surface-3: #2a2c30;
+    --ink: #efefef; --ink-2: #9c9c9c; --ink-3: #7b7f86;
+    --line: #34373c; --grid: #26282c; --edge: #5d636b; --hi: #efefef;
+    --fam-1: #338ced; --fam-2: #e76624; --fam-3: #00a888; --fam-4: #d28e05; --fam-5: #e24d8b; --fam-6: #0aac23; --fam-7: #9887ef; --fam-8: #eb6263;
+    --s1: #338ced; --s2: #e76624;
+    --good-ink: #39c94f; --warn-ink: #fbb315; --bad-ink: #eb6263;
+    --seq-1: #0e3d7e; --seq-2: #1757ac; --seq-3: #1b64be; --seq-4: #2370cd;
+    --start: #efefef; --start-ink: #191919;
+  }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font: 13px/1.45 var(--sans); color: var(--ink); background: var(--bg); display: flex; flex-direction: column; overflow: hidden; }
+button { font: inherit; color: inherit; }
+/* ---------- top bar */
+.bar { display: flex; align-items: center; gap: 18px; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--line); flex: none; }
+.ttl { min-width: 0; flex: 1; }
+.eyebrow { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.ttl h1 { font-size: 15px; margin: 1px 0 0; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ttl .sub { font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.controls { display: flex; align-items: center; gap: 10px; flex: none; }
+.grp { display: flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+.grp button { border: 0; background: var(--surface); padding: 5px 10px; cursor: pointer; font-size: 12px; white-space: nowrap; }
+.grp button + button { border-left: 1px solid var(--line); }
+.grp button:hover { background: var(--surface-2); }
+.grp button[aria-pressed="true"] { background: var(--hi); color: var(--surface); }
+.search { position: relative; }
+.search input { width: 230px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink); font: inherit; font-size: 12px; }
+.search input:focus { outline: 2px solid var(--s1); outline-offset: -1px; }
+.results { position: absolute; top: 32px; left: 0; width: 300px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.12); z-index: 20; display: none; max-height: 320px; overflow: auto; }
+.results button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 7px 10px; cursor: pointer; }
+.results button:hover, .results button.on { background: var(--surface-2); }
+.results .rid { font-family: var(--mono); font-size: 11.5px; }
+.results .rsub { color: var(--ink-2); font-size: 11.5px; }
+/* ---------- canvas */
+main { flex: 1; display: flex; min-height: 0; }
+#canvas { flex: 1; position: relative; min-width: 0; background: var(--bg); }
+#svg { width: 100%; height: 100%; display: block; cursor: grab; user-select: none; touch-action: none; }
+#svg.panning { cursor: grabbing; }
+.band-sep { stroke: var(--line); stroke-width: 1; }
+.band-l { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; fill: var(--ink-2); font-weight: 600; }
+.band-k { font-size: 22px; font-weight: 700; fill: var(--ink-3); }
+.edge path.vis { fill: none; stroke: var(--edge); stroke-width: 1.6; }
+.edge path.hit { fill: none; stroke: transparent; stroke-width: 16; cursor: pointer; }
+.edge.via path.vis { stroke-dasharray: 5 4; }
+.edge:hover path.vis, .edge.sel path.vis { stroke: var(--hi); stroke-width: 2.4; }
+.edge.hl path.vis { stroke: var(--hi); stroke-width: 2.6; }
+.chip rect { fill: var(--surface); stroke: var(--line); }
+.chip text { font-size: 10.5px; fill: var(--ink-2); }
+.chip .d-good { fill: var(--good-ink); font-weight: 650; }
+.chip .d-bad { fill: var(--bad-ink); font-weight: 650; }
+.chip .d-flat { fill: var(--ink-2); font-weight: 650; }
+.node { cursor: pointer; }
+.node .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+.node:hover .box { stroke: var(--ink-3); }
+.node:focus { outline: none; }
+.node:focus-visible .box, .node.sel .box { stroke: var(--hi); stroke-width: 2.4; }
+.node .tag { font-size: 10px; letter-spacing: .07em; text-transform: uppercase; fill: var(--ink-2); font-weight: 600; }
+.node .ttl { font-size: 13px; font-weight: 650; fill: var(--ink); }
+.node .met { font-size: 11.5px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+.node .met tspan.v { fill: var(--ink); font-weight: 600; }
+.t-business_problem .box { fill: var(--start); stroke: var(--start); }
+.t-business_problem .tag, .t-business_problem .met { fill: var(--start-ink); opacity: .78; }
+.t-business_problem .ttl { fill: var(--start-ink); }
+.t-modelling_plan .box { stroke: var(--ink-3); }
+.t-baseline .box { fill: var(--surface-2); stroke: var(--ink-3); }
+.t-model_comparison .box { fill: var(--surface-2); stroke: var(--ink-3); }
+.t-rejected_model { opacity: .72; }
+.t-rejected_model .box { fill: var(--surface-2); stroke-dasharray: 4 3; }
+.t-rejected_model .ttl { fill: var(--ink-2); }
+.t-final_model .box { stroke: var(--hi); stroke-width: 2.6; }
+.t-no_model_approved .box { stroke: var(--bad); stroke-width: 2; }
+.t-artifacts .box { fill: var(--surface-2); }
+.st-failed .box { stroke: var(--bad); fill: color-mix(in srgb, var(--bad) 6%, var(--surface)); }
+.st-improved .box { stroke: var(--good); }
+.badge rect { stroke: none; }
+.badge text { font-size: 10px; font-weight: 650; }
+.b-good rect { fill: color-mix(in srgb, var(--good) 14%, var(--surface)); } .b-good text { fill: var(--good-ink); }
+.b-warn rect { fill: color-mix(in srgb, var(--warn) 22%, var(--surface)); } .b-warn text { fill: var(--warn-ink); }
+.b-bad rect { fill: color-mix(in srgb, var(--bad) 13%, var(--surface)); } .b-bad text { fill: var(--bad-ink); }
+.b-sel rect { fill: var(--hi); } .b-sel text { fill: var(--surface); }
+.b-mute rect { fill: var(--surface-3); } .b-mute text { fill: var(--ink-2); }
+.tog rect { fill: var(--surface); stroke: var(--line); }
+.tog:hover rect { stroke: var(--hi); }
+.tog text { font-size: 13px; font-weight: 700; fill: var(--ink); }
+.dim { opacity: .18; transition: opacity .15s; }
+.ring { fill: none; stroke: var(--s1); stroke-width: 3; opacity: 0; }
+.ring.flash { animation: flash 1.2s ease-out; }
+@keyframes flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+.legend { position: absolute; left: 12px; bottom: 12px; background: color-mix(in srgb, var(--surface) 94%, transparent); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 11.5px; color: var(--ink-2); display: grid; grid-template-columns: auto auto; gap: 3px 14px; max-width: 420px; }
+.legend .k { display: inline-block; width: 18px; height: 11px; border-radius: 3px; border: 1.4px solid var(--line); vertical-align: -1px; margin-right: 6px; background: var(--surface); }
+.zoomlvl { position: absolute; right: 12px; bottom: 12px; font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+/* ---------- inspector */
+#panel { width: 440px; flex: none; background: var(--surface); border-left: 1px solid var(--line); overflow-y: auto; }
+#panel .ph { position: sticky; top: 0; background: var(--surface); padding: 14px 18px 10px; border-bottom: 1px solid var(--line); z-index: 2; }
+#panel .ptag { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); font-weight: 600; }
+#panel h2 { font-size: 17px; margin: 2px 0 2px; line-height: 1.25; }
+#panel .psub { color: var(--ink-2); font-size: 12px; }
+#panel .pact { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+#panel .pact button, .lnk { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 3px 8px; font-size: 11.5px; cursor: pointer; }
+#panel .pact button:hover, .lnk:hover { border-color: var(--hi); }
+.lnk { font-family: var(--mono); padding: 1px 6px; font-size: 11px; }
+#panel .pb { padding: 6px 18px 28px; }
+#panel h3 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); margin: 18px 0 6px; font-weight: 650; }
+#panel p { margin: 4px 0 8px; }
+.kv { display: grid; grid-template-columns: 150px 1fr; gap: 3px 12px; margin: 2px 0 6px; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; overflow-wrap: anywhere; }
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); font-size: 11.5px; }
+.null { color: var(--ink-3); font-style: italic; }
+table.t { border-collapse: collapse; width: 100%; font-size: 12px; margin: 4px 0 8px; }
+table.t th, table.t td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+table.t th { color: var(--ink-2); font-weight: 600; font-size: 11px; }
+table.t td.n, table.t th.n { text-align: right; font-variant-numeric: tabular-nums; }
+table.t tr.chg td { background: color-mix(in srgb, var(--warn) 12%, transparent); }
+table.t tr.click { cursor: pointer; } table.t tr.click:hover td { background: var(--surface-2); }
+.wide { overflow-x: auto; margin: 0 -18px; padding: 0 18px; }
+.wide table.t { width: max-content; min-width: 100%; }
+ul.l { margin: 4px 0 8px; padding-left: 18px; } ul.l li { margin: 2px 0; }
+ul.l.plain { list-style: none; padding-left: 0; }
+.note { background: var(--surface-2); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+.st { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 650; border-radius: 5px; padding: 1px 7px; }
+.st.good { background: color-mix(in srgb, var(--good) 14%, var(--surface)); color: var(--good-ink); }
+.st.warn { background: color-mix(in srgb, var(--warn) 22%, var(--surface)); color: var(--warn-ink); }
+.st.bad { background: color-mix(in srgb, var(--bad) 13%, var(--surface)); color: var(--bad-ink); }
+.st.mute { background: var(--surface-3); color: var(--ink-2); }
+.chart { margin: 6px 0 4px; position: relative; }
+.chart .ct { font-size: 12px; font-weight: 600; margin: 12px 0 2px; }
+.chart .cs { font-size: 11px; color: var(--ink-2); margin-bottom: 2px; }
+.chart svg { display: block; overflow: visible; }
+.chart .ax text { font-size: 10px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+.chart .ax line, .chart .ax path { stroke: var(--line); }
+.chart .gr line { stroke: var(--grid); }
+.chart .ref { stroke: var(--ink-3); stroke-width: 1; }
+.chart .reft { font-size: 10px; fill: var(--ink-2); }
+.chart .dl { font-size: 10.5px; fill: var(--ink); font-weight: 600; }
+.chart .xh { stroke: var(--ink-3); stroke-width: 1; }
+.chart .lg { display: flex; gap: 12px; font-size: 11px; color: var(--ink-2); margin: 2px 0; }
+.chart .lg i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: 3px; margin-right: 5px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; font-size: 11px; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; z-index: 5; display: none; font-variant-numeric: tabular-nums; }
+details.vals summary { cursor: pointer; font-size: 11px; color: var(--ink-2); margin: 2px 0; }
+details.vals .wrap { max-height: 220px; overflow: auto; }
+.cm { border-collapse: separate; border-spacing: 2px; font-size: 12px; margin: 4px 0; }
+.cm th { font-size: 11px; color: var(--ink-2); font-weight: 600; padding: 3px 6px; text-align: left; }
+.cm td { width: 112px; height: 46px; text-align: center; border-radius: 4px; font-variant-numeric: tabular-nums; font-weight: 650; color: #191919; }
+.cm td small { display: block; font-weight: 400; font-size: 10px; color: #3d3d3d; }
+.path { font-family: var(--mono); font-size: 11.5px; overflow-wrap: anywhere; }
+.path a { color: var(--ink); }
+.exists { font-size: 10.5px; font-weight: 650; margin-left: 4px; }
+@media (max-width: 980px) { #panel { width: 360px; } .search input { width: 160px; } .legend { display: none; } }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="ttl">
+    <div class="eyebrow">Experimentation DAG · the history of how the model was developed</div>
+    <h1 id="h-title"></h1>
+    <div class="sub" id="h-sub"></div>
+  </div>
+  <div class="controls">
+    <div class="search">
+      <input id="q" type="search" placeholder="Search model or experiment ID" aria-label="Search by model name or experiment ID" autocomplete="off">
+      <div class="results" id="q-res" role="listbox"></div>
+    </div>
+    <div class="grp">
+      <button id="b-lineage" aria-pressed="false" title="Highlight every experiment in the selected model's lineage">Selected lineage</button>
+      <button id="b-path" aria-pressed="false" title="Highlight the path from the problem to the final model and its artifacts">Final path</button>
+    </div>
+    <div class="grp">
+      <button id="b-expand" title="Show every experiment">Expand all</button>
+      <button id="b-collapse" title="Collapse every model branch">Collapse all</button>
+    </div>
+    <div class="grp">
+      <button id="b-out" aria-label="Zoom out" title="Zoom out">−</button>
+      <button id="b-in" aria-label="Zoom in" title="Zoom in">+</button>
+      <button id="b-fit" title="Fit the graph to the screen">Fit</button>
+      <button id="b-reset" title="Expand all, clear highlights and fit">Reset</button>
+    </div>
+  </div>
+</header>
+<main>
+  <section id="canvas" aria-label="Experimentation DAG">
+    <svg id="svg" role="group" aria-label="Directed acyclic graph of the modelling and experimentation history">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--edge)"/></marker>
+        <marker id="arr-hi" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--hi)"/></marker>
+      </defs>
+      <g id="vp"><g id="g-bands"></g><g id="g-edges"></g><g id="g-nodes"></g></g>
+    </svg>
+    <div class="legend" id="legend"></div>
+    <div class="zoomlvl" id="zoomlvl"></div>
+  </section>
+  <aside id="panel" aria-live="polite"></aside>
+</main>
+<script type="application/json" id="dag-data">/*__DAG_DATA__*/</script>
+<script>
+(function () {
+"use strict";
+const DAG = JSON.parse(document.getElementById("dag-data").textContent);
+const M = DAG.dag_metadata || {};
+const NODES = DAG.nodes || [], EDGES = DAG.edges || [];
+const byId = {}; NODES.forEach(n => { byId[n.node_id] = n; });
+const outE = {}, inE = {};
+EDGES.forEach(e => { (outE[e.source_node] = outE[e.source_node] || []).push(e); (inE[e.target_node] = inE[e.target_node] || []).push(e); });
+const FAMS = NODES.filter(n => n.node_type === "algorithm_family");
+const famIdx = {}; FAMS.forEach((f, i) => { famIdx[f.family] = i; });
+const famColor = fam => famIdx[fam] === undefined ? "var(--ink-3)" : `var(--fam-${(famIdx[fam] % 8) + 1})`;
+const PM = M.primary_metric;
+const plan = (byId.MODELLING_PLAN || {}).details || {};
+const BASE = NODES.find(n => n.node_type === "baseline");
+const FINAL = byId.FINAL_MODEL;
+const SEL = NODES.find(n => n.is_selected);
+const W = 240, H = 74, GX = 40, GY = 54, PX = W + GX, PY = H + GY;
+const SVGNS = "http://www.w3.org/2000/svg";
+
+// ------------------------------------------------------------------ helpers
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") el.className = v; else if (k.startsWith("on")) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v === true ? "" : v);
+  }
+  kids.flat().forEach(c => { if (c === null || c === undefined || c === false) return; el.append(c instanceof Node ? c : String(c)); });
+  return el;
+}
+function s(tag, attrs, ...kids) {
+  const el = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "style") el.style.cssText += ";" + v;                                                    // merge, never replace
+    else if ((k === "fill" || k === "stroke") && String(v).includes("var(")) el.style.setProperty(k, v);   // CSS variables only resolve in style
+    else el.setAttribute(k, v);
+  }
+  kids.flat().forEach(c => { if (c === null || c === undefined) return; el.append(c instanceof Node ? c : document.createTextNode(String(c))); });
+  return el;
+}
+const isNum = v => typeof v === "number" && isFinite(v);
+function fmt(v) {
+  if (v === null || v === undefined) return h("span", { class: "null", title: "not recorded" }, "not recorded");
+  if (typeof v === "boolean") return v ? "yes" : "no";
+  if (isNum(v)) return h("span", { class: "num" }, String(v));
+  if (Array.isArray(v)) return v.length ? v.map(x => typeof x === "object" ? JSON.stringify(x) : String(x)).join(", ") : h("span", { class: "null" }, "none");
+  if (typeof v === "object") return h("span", { class: "mono" }, JSON.stringify(v));
+  return String(v);
+}
+function bytes(b) {
+  if (!isNum(b)) return fmt(b);
+  if (b >= 1e6) return `${(b / 1e6).toFixed(2)} MB`;
+  if (b >= 1e3) return `${(b / 1e3).toFixed(1)} KB`;
+  return `${b} B`;
+}
+const MET = { pr_auc: "PR-AUC", roc_auc: "ROC-AUC", brier: "Brier score", log_loss: "Log loss", ece: "Expected calibration error",
+  accuracy: "Accuracy", f1: "F1", precision: "Precision", recall: "Recall", rmse: "RMSE", mae: "MAE", mape: "MAPE", r2: "R²",
+  prevalence: "Prevalence", n: "Rows" };
+function metName(k) {
+  if (MET[k]) return MET[k];
+  return String(k).replace(/(\d+)pct/g, "$1%").replace(/_/g, " ").replace(/^./, c => c.toUpperCase());
+}
+const ctx = document.createElement("canvas").getContext("2d");
+function fit(text, px, weight, size) {
+  text = String(text === null || text === undefined ? "" : text);
+  ctx.font = `${weight || 400} ${size || 12}px ${getComputedStyle(document.body).fontFamily}`;
+  if (ctx.measureText(text).width <= px) return text;
+  let lo = 0, hi = text.length;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (ctx.measureText(text.slice(0, mid) + "…").width <= px) lo = mid; else hi = mid - 1; }
+  return text.slice(0, lo) + "…";
+}
+const pmOf = n => n && n.primary_metric && isNum(n.primary_metric.value) ? n.primary_metric.value : null;
+const stageName = { A: "Modelling strategy", B: "Baseline", C: "Algorithm family", D: "Experiment", E: "Transition", F: "Comparison and selection", G: "Final model" };
+const typeName = { business_problem: "Business & ML problem", modelling_plan: "Modelling plan", baseline: "Baseline", algorithm_family: "Algorithm family",
+  experiment: "Experiment", model_comparison: "Model comparison", rejected_model: "Rejected model", final_model: "Final model",
+  no_model_approved: "No model approved", artifacts: "Saved artifacts" };
+const relName = { framed_as: "framed as", establishes_baseline: "establishes the baseline", shortlisted_family: "shortlisted family",
+  first_experiment: "first experiment", next_experiment: "next experiment", retry_after_failure: "retry after failure",
+  best_in_family: "best in family, sent to comparison", candidate_family: "candidate, no best run recorded", rejected: "rejected", selected: "selected", no_model_approved: "no model approved",
+  saved_artifacts: "saved artifacts" };
+const outcomeBadge = { improved: ["good", "▲ improved"], declined: ["bad", "▼ declined"], no_meaningful_change: ["mute", "≈ no meaningful change"],
+  failed: ["bad", "✕ run failed"], recovered: ["good", "✓ completed after the failure"], not_comparable: ["mute", "not comparable"], first_run: ["mute", "first run"] };
+
+// ------------------------------------------------------------------ state
+const collapsed = new Set();
+let selected = null;           // {kind: "node"|"edge", id}
+let mode = null;               // "lineage" | "path" | "focus"
+let hiNodes = null, hiEdges = null;
+let view = { x: 0, y: 0, k: 1 };
+let POS = {}, VIS = new Set(), VEDGES = [], ROWS = {};
+
+// ------------------------------------------------------------------ layout
+function layout() {
+  POS = {}; VIS = new Set();
+  let col = 0, maxDepth = 0;
+  const famStart = {};
+  for (const f of FAMS) {
+    const runs = NODES.filter(n => n.node_type === "experiment" && n.family === f.family);
+    const kids = {};
+    runs.forEach(r => {
+      const p = r.parent_experiment_id && byId[r.parent_experiment_id] && byId[r.parent_experiment_id].family === f.family ? r.parent_experiment_id : "__root";
+      (kids[p] = kids[p] || []).push(r);
+    });
+    const start = col;
+    let width = 1;
+    if (!collapsed.has(f.node_id) && runs.length) {
+      const place = (n, depth, c) => {
+        POS[n.node_id] = { col: c, row: 2 + depth }; VIS.add(n.node_id); maxDepth = Math.max(maxDepth, depth + 1);
+        let w = 0; for (const k of (kids[n.node_id] || [])) w += place(k, depth + 1, c + w);
+        return Math.max(1, w);
+      };
+      let c = start; for (const r of (kids.__root || [])) c += place(r, 0, c);
+      width = Math.max(1, c - start);
+    }
+    famStart[f.family] = start;
+    POS[f.node_id] = { col: start, row: 1 }; VIS.add(f.node_id);
+    col = start + width;
+  }
+  const total = Math.max(col, 3);
+  const r0 = ["BUSINESS_PROBLEM", "MODELLING_PLAN", BASE && BASE.node_id].filter(id => id && byId[id]);
+  r0.forEach((id, i) => { POS[id] = { col: (total - r0.length) / 2 + i, row: 0 }; VIS.add(id); });
+  const cmp = 2 + maxDepth;
+  if (byId.MODEL_COMPARISON) { POS.MODEL_COMPARISON = { col: (total - 1) / 2, row: cmp }; VIS.add("MODEL_COMPARISON"); }
+  NODES.filter(n => n.node_type === "rejected_model").forEach((n, i) => {
+    POS[n.node_id] = { col: famStart[n.family] !== undefined ? famStart[n.family] : i, row: cmp + 1 }; VIS.add(n.node_id);
+  });
+  if (FINAL) {
+    if (FINAL.node_type === "final_model" && famStart[FINAL.family] !== undefined) POS.FINAL_MODEL = { col: famStart[FINAL.family], row: cmp + 1 };
+    else POS.FINAL_MODEL = { col: (total - 1) / 2, row: cmp + 2 };
+    VIS.add("FINAL_MODEL");
+    if (byId.ARTIFACTS) { POS.ARTIFACTS = { col: POS.FINAL_MODEL.col, row: POS.FINAL_MODEL.row + 1 }; VIS.add("ARTIFACTS"); }
+  }
+  // any node not placed (should not happen) goes below everything
+  let extra = 0; const last = Math.max(...Object.values(POS).map(p => p.row)) + 1;
+  NODES.forEach(n => { if (!POS[n.node_id] && !(n.node_type === "experiment" && collapsed.has("FAMILY_" + n.family))) { POS[n.node_id] = { col: extra++, row: last }; VIS.add(n.node_id); } });
+  Object.values(POS).forEach(p => { p.x = p.col * PX; p.y = p.row * PY; });
+  ROWS = { cmp, maxDepth, total, last: Math.max(...Object.values(POS).map(p => p.row)) };
+  // visible edges: an edge touching a hidden run is drawn from its (collapsed) family instead
+  const seen = new Set(); VEDGES = [];
+  EDGES.forEach(e => {
+    const map = id => VIS.has(id) ? id : (byId[id] && byId[id].family && VIS.has("FAMILY_" + byId[id].family) ? "FAMILY_" + byId[id].family : null);
+    const a = map(e.source_node), b = map(e.target_node);
+    if (!a || !b || a === b) return;
+    const key = a + ">" + b; if (seen.has(key)) return; seen.add(key);
+    VEDGES.push({ e, a, b, via: a !== e.source_node || b !== e.target_node });
+  });
+}
+
+// ------------------------------------------------------------------ drawing
+function edgeGeom(a, b) {
+  const A = POS[a], B = POS[b];
+  if (A.row === B.row) {
+    const right = B.x > A.x;
+    const sx = right ? A.x + W : A.x, sy = A.y + H / 2, tx = right ? B.x : B.x + W, ty = B.y + H / 2;
+    return { d: `M${sx},${sy} L${tx},${ty}`, mx: (sx + tx) / 2, my: sy };
+  }
+  const sx = A.x + W / 2, sy = A.y + H, tx = B.x + W / 2, ty = B.y;
+  const blocked = Object.entries(POS).some(([id, p]) => VIS.has(id) && id !== a && id !== b && Math.abs(p.col - A.col) < 0.5 && p.row > A.row && p.row < B.row);
+  if (blocked) {
+    const gx = A.x + W + GX / 2, y0 = A.y + H / 2, y1 = B.y - GY / 2;
+    return { d: `M${A.x + W},${y0} H${gx - 10} Q${gx},${y0} ${gx},${y0 + 10} V${y1} C${gx},${y1 + GY * 0.35} ${tx},${ty - GY * 0.4} ${tx},${ty}`, mx: gx, my: (y0 + y1) / 2 };
+  }
+  const my = (sy + ty) / 2;
+  return { d: `M${sx},${sy} C${sx},${my} ${tx},${my} ${tx},${ty}`, mx: (sx + tx) / 2, my };
+}
+function changeText(e) {
+  const ch = e.changes_introduced || [];
+  if (!ch.length) return "";
+  const val = v => v === null || v === undefined ? "null" : typeof v === "object" ? JSON.stringify(v) : String(v);
+  const one = c => `${c.parameter} ${c.added ? "not set" : val(c.from)}→${c.removed ? "not set" : val(c.to)}`;
+  if (ch.length === 1) return one(ch[0]);
+  if (ch.length === 2) return `${ch[0].parameter}, ${ch[1].parameter}`;
+  return `${ch.length} changes`;
+}
+function draw() {
+  layout();
+  const gB = document.getElementById("g-bands"), gE = document.getElementById("g-edges"), gN = document.getElementById("g-nodes");
+  gB.textContent = ""; gE.textContent = ""; gN.textContent = "";
+  // stage bands
+  const right = ROWS.total * PX - GX + 30, left = -220;
+  const bands = [[0, 0, "A–B", "Problem, plan, baseline"], [1, 1, "C", "Algorithm families"]];
+  if (ROWS.maxDepth > 0) bands.push([2, 1 + ROWS.maxDepth, "D–E", "Experiments and why each led to the next"]);
+  bands.push([ROWS.cmp, ROWS.cmp, "F", "Comparison"], [ROWS.cmp + 1, ROWS.last, "F–G", "Decisions, final model, artifacts"]);
+  bands.forEach(([r0, r1, k, label], i) => {
+    const y0 = r0 * PY - GY / 2, y1 = r1 * PY + H + GY / 2;
+    if (i > 0) gB.append(s("line", { class: "band-sep", x1: left, x2: right, y1: y0, y2: y0 }));
+    gB.append(s("text", { class: "band-k", x: left, y: y0 + GY / 2 + 22 }, k));
+    const words = label.split(" "); let line = "", lines = [];
+    words.forEach(w => { if ((line + " " + w).trim().length > 20) { lines.push(line.trim()); line = w; } else line += " " + w; }); lines.push(line.trim());
+    lines.forEach((ln, j) => gB.append(s("text", { class: "band-l", x: left, y: y0 + GY / 2 + 40 + j * 14 }, ln)));
+  });
+  // edges
+  VEDGES.forEach(ve => {
+    const g = edgeGeom(ve.a, ve.b);
+    const grp = s("g", { class: "edge" + (ve.via ? " via" : ""), "data-edge": ve.e.edge_id, tabindex: 0, role: "button",
+      "aria-label": `${ve.e.source_node} to ${ve.e.target_node}: ${relName[ve.e.relationship] || ve.e.relationship}` });
+    grp.append(s("path", { class: "vis", d: g.d, "marker-end": "url(#arr)" }), s("path", { class: "hit", d: g.d }));
+    const isStep = ["next_experiment", "retry_after_failure"].includes(ve.e.relationship) && !ve.via;
+    if (isStep) {
+      const tgt = byId[ve.e.target_node] || {};
+      const imp = tgt.improvement_vs_parent;
+      let dTxt = "", dCls = "d-flat";
+      if (ve.e.outcome === "failed") { dTxt = "✕ failed"; dCls = "d-bad"; }
+      else if (ve.e.outcome === "recovered") { dTxt = "✓ completed"; dCls = "d-good"; }
+      else if (imp && isNum(imp.delta)) { dTxt = `${imp.improved ? "▲" : imp.delta < 0 ? "▼" : "≈"} ${imp.delta > 0 ? "+" : ""}${imp.delta}`; dCls = imp.improved ? "d-good" : imp.delta < 0 ? "d-bad" : "d-flat"; }
+      const ct = fit(changeText(ve.e), 150, 400, 10.5);
+      ctx.font = `650 10.5px ${getComputedStyle(document.body).fontFamily}`; const w1 = dTxt ? ctx.measureText(dTxt).width + 8 : 0;
+      ctx.font = `400 10.5px ${getComputedStyle(document.body).fontFamily}`; const w2 = ct ? ctx.measureText(ct).width : 0;
+      const cw = w1 + w2 + 14, x0 = g.mx - cw / 2, y0 = g.my - 10;
+      const chip = s("g", { class: "chip" });
+      chip.append(s("rect", { x: x0, y: y0, width: cw, height: 20, rx: 10 }));
+      const t = s("text", { x: x0 + 7, y: y0 + 14 });
+      if (dTxt) t.append(s("tspan", { class: dCls }, dTxt + (ct ? "  " : "")));
+      if (ct) t.append(s("tspan", {}, ct));
+      chip.append(t); grp.append(chip);
+    }
+    grp.addEventListener("click", ev => { ev.stopPropagation(); selectEdge(ve.e.edge_id); });
+    grp.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); selectEdge(ve.e.edge_id); } });
+    gE.append(grp);
+  });
+  // nodes
+  NODES.forEach(n => { if (VIS.has(n.node_id)) gN.append(nodeEl(n)); });
+  applyHighlight();
+}
+function nodeContent(n) {
+  // [tag, title, metric line parts, badges]
+  const pm = pmOf(n), pmN = metName(PM);
+  const badges = [];
+  switch (n.node_type) {
+    case "business_problem": {
+      const d = n.details || {};
+      return [`A · Start`, d.ml_problem_id ? `${d.ml_problem_id} · ${d.ml_problem_type || ""}` : "Business & ML problem", [[d.project || "", ""]], badges];
+    }
+    case "modelling_plan": {
+      const d = n.details || {};
+      return ["A · Modelling plan", "Modelling plan", [[`${(d.candidate_algorithms || []).length} families · max `, d.max_model_families], [" · budget ", d.experiment_budget ? d.experiment_budget.total : null]], badges];
+    }
+    case "baseline":
+      return [`B · Baseline · ${n.experiment_id}`, n.model_name, [[`${pmN} `, pm]], badges];
+    case "algorithm_family": {
+      const h = n.experiment_history || [];
+      const failed = h.filter(x => x.status === "failed").length;
+      return ["C · Algorithm family", n.model_name, [[`${h.length} runs`, null], [failed ? ` · ${failed} failed` : "", null], [n.best_experiment_id ? ` · best ${n.best_experiment_id}` : "", null]], badges];
+    }
+    case "experiment": {
+      if (n.status === "failed") badges.push(["b-bad", "✕ failed"]);
+      else if (n.overfitting && n.overfitting.flagged) badges.push(["b-warn", "⚠ overfit"]);
+      if (n.improvement_vs_parent && n.improvement_vs_parent.improved) badges.push(["b-good", "▲ improved"]);
+      if (n.is_selected) badges.push(["b-sel", "★ selected"]);
+      const line = n.status === "failed" ? [[`Failed · ${n.error ? n.error.type : "no result"}`, null]]
+        : [[`${pmN} `, pm], [" · gap ", n.overfitting ? n.overfitting.train_minus_validation : null]];
+      return [`D · ${n.experiment_id}`, n.model_name, line, badges];
+    }
+    case "model_comparison": {
+      const rows = (n.details || {}).comparison || [];
+      return ["F · Comparison", "Model comparison", [[rows.length ? `${rows.length - 1} families + baseline` : "selection not recorded", null]], badges];
+    }
+    case "rejected_model": {
+      const d = n.details || {};
+      return [`F · Rejected · ${d.best_experiment_id || ""}`, n.model_name, [[String(d.category || "reason not recorded").replace(/_/g, " "), null]], [["b-mute", "rejected"]]];
+    }
+    case "final_model": {
+      const d = n.details || {};
+      return [`G · Final model · ${d.experiment_id}`, d.model_name, [[`test ${pmN} `, d.test_metrics ? d.test_metrics[PM] : null]], [["b-sel", "★ final"]]];
+    }
+    case "no_model_approved":
+      return ["G · Final model", "No model approved", [["see the reason", null]], [["b-bad", "✕ none"]]];
+    case "artifacts":
+      return ["G · Saved artifacts", "Weights and records", [[n.sublabel || "", null]], badges];
+    default:
+      return [n.node_type, n.label || n.node_id, [], badges];
+  }
+}
+function nodeEl(n) {
+  const p = POS[n.node_id];
+  const [tag, title, met, badges] = nodeContent(n);
+  const st = n.node_type === "experiment" ? (n.status === "failed" ? " st-failed" : (n.improvement_vs_parent && n.improvement_vs_parent.improved ? " st-improved" : "")) : "";
+  const g = s("g", { class: `node t-${n.node_type}${st}`, transform: `translate(${p.x},${p.y})`, tabindex: 0, role: "button", "data-node": n.node_id,
+    "aria-label": `${typeName[n.node_type] || n.node_type}: ${n.label || n.node_id}` });
+  g.append(s("rect", { class: "ring", x: -5, y: -5, width: W + 10, height: H + 10, rx: 12 }));
+  g.append(s("rect", { class: "box", width: W, height: H, rx: 8 }));
+  const fam = n.family;
+  if (fam && famIdx[fam] !== undefined && n.node_type !== "business_problem") {
+    g.append(s("rect", { x: 0, y: 0, width: 5, height: H, rx: 2, fill: famColor(fam), opacity: n.node_type === "rejected_model" ? 0.5 : 1 }));
+  }
+  // badges: right-aligned in the tag row
+  let bx = W - 8;
+  const bEls = [];
+  badges.slice().reverse().forEach(([cls, txt]) => {
+    ctx.font = `650 10px ${getComputedStyle(document.body).fontFamily}`; const bw = ctx.measureText(txt).width + 10;
+    bx -= bw; bEls.push(s("g", { class: `badge ${cls}` }, s("rect", { x: bx, y: 8, width: bw, height: 16, rx: 4 }), s("text", { x: bx + 5, y: 20 }, txt)));
+    bx -= 4;
+  });
+  const tagX = 14;
+  g.append(s("text", { class: "tag", x: tagX, y: 20 }, fit(tag, bx - tagX - 4, 600, 10)));
+  bEls.forEach(b => g.append(b));
+  const togW = n.node_type === "algorithm_family" && (n.experiment_history || []).length ? 28 : 0;
+  g.append(s("text", { class: "ttl", x: 14, y: 44 }, fit(title, W - 26 - togW, 650, 13)));
+  const mt = s("text", { class: "met", x: 14, y: 64 });
+  let used = 0;
+  met.forEach(([label, v]) => {
+    if (label) { const t = fit(label, W - 28 - used, 400, 11.5); mt.append(s("tspan", {}, t)); ctx.font = `400 11.5px ${getComputedStyle(document.body).fontFamily}`; used += ctx.measureText(t).width; }
+    if (v !== null && v !== undefined) { mt.append(s("tspan", { class: "v" }, String(v))); ctx.font = `600 11.5px ${getComputedStyle(document.body).fontFamily}`; used += ctx.measureText(String(v)).width; }
+    else if (label.endsWith(" ") && v === null && n.node_type !== "algorithm_family") mt.append(s("tspan", { class: "v" }, "—"));
+  });
+  g.append(mt);
+  if (togW) {
+    const open = !collapsed.has(n.node_id);
+    const tog = s("g", { class: "tog", role: "button", tabindex: 0, "aria-label": `${open ? "Collapse" : "Expand"} ${n.model_name} branch` },
+      s("rect", { x: W - 34, y: 32, width: 24, height: 22, rx: 5 }), s("text", { x: W - 22, y: 48, "text-anchor": "middle" }, open ? "−" : "+"));
+    const act = ev => { ev.stopPropagation(); toggle(n.node_id); };
+    tog.addEventListener("click", act);
+    tog.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); act(ev); } });
+    g.append(tog);
+  }
+  g.addEventListener("click", ev => { ev.stopPropagation(); selectNode(n.node_id); });
+  g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); selectNode(n.node_id); } });
+  return g;
+}
+
+// ------------------------------------------------------------------ highlight
+function ancestors(id, acc) { acc = acc || new Set(); (inE[id] || []).forEach(e => { if (!acc.has(e.source_node)) { acc.add(e.source_node); ancestors(e.source_node, acc); } }); return acc; }
+function descendants(id, acc) { acc = acc || new Set(); (outE[id] || []).forEach(e => { if (!acc.has(e.target_node)) { acc.add(e.target_node); descendants(e.target_node, acc); } }); return acc; }
+function famChain(id) {   // a run's ancestors within its family, up to the start: the experiment lineage
+  const out = new Set([id]); let cur = byId[id];
+  while (cur && cur.parent_experiment_id) { out.add(cur.parent_experiment_id); cur = byId[cur.parent_experiment_id]; }
+  if (cur && cur.family) { out.add("FAMILY_" + cur.family); }
+  if (BASE) out.add(BASE.node_id); out.add("MODELLING_PLAN"); out.add("BUSINESS_PROBLEM");
+  return out;
+}
+function setMode(m) {
+  mode = m;
+  hiNodes = null; hiEdges = null;
+  if (m === "path" && SEL) {
+    hiNodes = famChain(SEL.node_id); ["MODEL_COMPARISON", "FINAL_MODEL", "ARTIFACTS"].forEach(x => byId[x] && hiNodes.add(x));
+  } else if (m === "lineage" && SEL) {
+    hiNodes = famChain(SEL.node_id);
+    NODES.filter(n => n.node_type === "experiment" && n.family === SEL.family).forEach(n => hiNodes.add(n.node_id));
+    hiNodes.add("FINAL_MODEL");
+  } else if (m === "focus" && selected) {
+    if (selected.kind === "node") { hiNodes = new Set([selected.id, ...ancestors(selected.id), ...descendants(selected.id)]); }
+    else { const e = EDGES.find(x => x.edge_id === selected.id); hiNodes = new Set([e.source_node, e.target_node]); hiEdges = new Set([e.edge_id]); }
+  }
+  if (hiNodes && !hiEdges) hiEdges = new Set(EDGES.filter(e => hiNodes.has(e.source_node) && hiNodes.has(e.target_node)).map(e => e.edge_id));
+  if (hiNodes && (m === "path" || m === "lineage")) {
+    // expand branches the highlight needs
+    let changed = false;
+    hiNodes.forEach(id => { const n = byId[id]; if (n && n.node_type === "experiment" && collapsed.has("FAMILY_" + n.family)) { collapsed.delete("FAMILY_" + n.family); changed = true; } });
+    if (changed) draw();
+  }
+  document.getElementById("b-lineage").setAttribute("aria-pressed", m === "lineage");
+  document.getElementById("b-path").setAttribute("aria-pressed", m === "path");
+  applyHighlight();
+}
+function applyHighlight() {
+  document.querySelectorAll("#g-nodes .node").forEach(el => {
+    const id = el.getAttribute("data-node");
+    el.classList.toggle("dim", !!hiNodes && !hiNodes.has(id));
+    el.classList.toggle("sel", !!selected && selected.kind === "node" && selected.id === id);
+  });
+  document.querySelectorAll("#g-edges .edge").forEach(el => {
+    const id = el.getAttribute("data-edge"); const on = !!hiEdges && hiEdges.has(id);
+    el.classList.toggle("dim", !!hiNodes && !on);
+    el.classList.toggle("hl", on && (mode === "path" || mode === "lineage"));
+    el.classList.toggle("sel", !!selected && selected.kind === "edge" && selected.id === id);
+    el.querySelector("path.vis").setAttribute("marker-end", on || (selected && selected.id === id) ? "url(#arr-hi)" : "url(#arr)");
+  });
+}
+
+// ------------------------------------------------------------------ view
+const svg = document.getElementById("svg"), vp = document.getElementById("vp");
+function applyView() { vp.setAttribute("transform", `translate(${view.x},${view.y}) scale(${view.k})`); document.getElementById("zoomlvl").textContent = `${Math.round(view.k * 100)}%`; }
+function bbox() {
+  const ps = [...VIS].map(id => POS[id]).filter(Boolean);
+  const x0 = Math.min(-230, ...ps.map(p => p.x)), x1 = Math.max(...ps.map(p => p.x + W)), y0 = Math.min(...ps.map(p => p.y)), y1 = Math.max(...ps.map(p => p.y + H));
+  return { x0, x1, y0, y1 };
+}
+function fitView() {
+  const r = svg.getBoundingClientRect(), b = bbox(), pad = 36;
+  const k = Math.min((r.width - 2 * pad) / (b.x1 - b.x0), (r.height - 2 * pad) / (b.y1 - b.y0), 1.15);
+  view.k = Math.max(0.15, k);
+  view.x = (r.width - (b.x1 - b.x0) * view.k) / 2 - b.x0 * view.k;
+  view.y = Math.max(pad, (r.height - (b.y1 - b.y0) * view.k) / 2) - b.y0 * view.k;
+  applyView();
+}
+function zoomAt(f, cx, cy) {
+  const k = Math.min(3, Math.max(0.12, view.k * f)); const r = k / view.k;
+  view.x = cx - (cx - view.x) * r; view.y = cy - (cy - view.y) * r; view.k = k; applyView();
+}
+function centerOn(id) {
+  const p = POS[id]; if (!p) return; const r = svg.getBoundingClientRect();
+  if (view.k < 0.7) view.k = 0.85;
+  view.x = r.width / 2 - (p.x + W / 2) * view.k; view.y = r.height / 2 - (p.y + H / 2) * view.k; applyView();
+}
+svg.addEventListener("wheel", ev => { ev.preventDefault(); const r = svg.getBoundingClientRect(); zoomAt(Math.exp(-ev.deltaY * (ev.ctrlKey ? 0.01 : 0.0022)), ev.clientX - r.left, ev.clientY - r.top); }, { passive: false });
+let drag = null;
+svg.addEventListener("pointerdown", ev => { if (ev.target.closest(".node, .edge")) return; drag = { x: ev.clientX, y: ev.clientY, vx: view.x, vy: view.y, moved: false }; svg.setPointerCapture(ev.pointerId); svg.classList.add("panning"); });
+svg.addEventListener("pointermove", ev => { if (!drag) return; const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true; view.x = drag.vx + dx; view.y = drag.vy + dy; applyView(); });
+svg.addEventListener("pointerup", () => { if (drag && !drag.moved) { selected = null; setMode(null); showOverview(); } drag = null; svg.classList.remove("panning"); });
+function toggle(id) { if (collapsed.has(id)) collapsed.delete(id); else collapsed.add(id); draw(); }
+document.getElementById("b-in").onclick = () => { const r = svg.getBoundingClientRect(); zoomAt(1.25, r.width / 2, r.height / 2); };
+document.getElementById("b-out").onclick = () => { const r = svg.getBoundingClientRect(); zoomAt(0.8, r.width / 2, r.height / 2); };
+document.getElementById("b-fit").onclick = fitView;
+document.getElementById("b-reset").onclick = () => { collapsed.clear(); selected = null; document.getElementById("q").value = ""; closeResults(); draw(); setMode(null); showOverview(); fitView(); };
+document.getElementById("b-expand").onclick = () => { collapsed.clear(); draw(); };
+document.getElementById("b-collapse").onclick = () => { FAMS.forEach(f => collapsed.add(f.node_id)); if (selected && selected.kind === "node" && byId[selected.id] && byId[selected.id].node_type === "experiment") selected = null; draw(); };
+document.getElementById("b-lineage").onclick = () => { if (!SEL) return; setMode(mode === "lineage" ? null : "lineage"); if (mode) openNode(SEL.node_id); };
+document.getElementById("b-path").onclick = () => { if (!SEL) return; setMode(mode === "path" ? null : "path"); if (mode) openNode("FINAL_MODEL"); };
+if (!SEL) { ["b-lineage", "b-path"].forEach(id => { const b = document.getElementById(id); b.disabled = true; b.title = "No model was approved, so there is no selected lineage"; }); }
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") { selected = null; setMode(null); showOverview(); closeResults(); } });
+window.addEventListener("resize", () => applyView());
+
+// ------------------------------------------------------------------ search
+const q = document.getElementById("q"), qr = document.getElementById("q-res");
+let hits = [], hitI = 0;
+function closeResults() { qr.style.display = "none"; }
+q.addEventListener("input", () => {
+  const t = q.value.trim().toLowerCase(); qr.textContent = ""; hits = [];
+  if (!t) return closeResults();
+  hits = NODES.filter(n => [n.node_id, n.experiment_id, n.model_name, n.label, n.family].some(v => v && String(v).toLowerCase().includes(t))).slice(0, 12);
+  if (!hits.length) { qr.append(h("div", { class: "rsub", style: "padding:8px 10px" }, "No node matches.")); }
+  hits.forEach((n, i) => qr.append(h("button", { class: i === 0 ? "on" : "", role: "option", onclick: () => go(n.node_id) },
+    h("div", { class: "rid" }, n.experiment_id || n.node_id), h("div", { class: "rsub" }, `${typeName[n.node_type] || n.node_type} · ${n.model_name || n.label || ""}`))));
+  hitI = 0; qr.style.display = "block";
+});
+q.addEventListener("keydown", ev => {
+  const bs = [...qr.querySelectorAll("button")];
+  if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); if (!bs.length) return; bs[hitI] && bs[hitI].classList.remove("on"); hitI = (hitI + (ev.key === "ArrowDown" ? 1 : bs.length - 1)) % bs.length; bs[hitI].classList.add("on"); }
+  if (ev.key === "Enter" && hits[hitI]) { ev.preventDefault(); go(hits[hitI].node_id); }
+});
+document.addEventListener("click", ev => { if (!ev.target.closest(".search")) closeResults(); });
+function go(id) {
+  closeResults();
+  const n = byId[id];
+  if (n && n.node_type === "experiment" && collapsed.has("FAMILY_" + n.family)) { collapsed.delete("FAMILY_" + n.family); draw(); }
+  selectNode(id); centerOn(id);
+  const ring = document.querySelector(`#g-nodes .node[data-node="${CSS.escape(id)}"] .ring`);
+  if (ring) { ring.classList.remove("flash"); void ring.getBBox(); ring.classList.add("flash"); }
+}
+
+// ------------------------------------------------------------------ inspector
+const panel = document.getElementById("panel");
+function selectNode(id) { selected = { kind: "node", id }; setMode("focus"); openNode(id); }
+function selectEdge(id) { selected = { kind: "edge", id }; setMode("focus"); openEdge(id); }
+const nodeLink = id => byId[id] ? h("button", { class: "lnk", onclick: () => go(id), title: `Go to ${id}` }, id) : h("span", { class: "mono" }, String(id));
+function head(tag, title, sub, actions) {
+  return h("div", { class: "ph" }, h("div", { class: "ptag" }, tag), h("h2", {}, title), sub ? h("div", { class: "psub" }, sub) : null,
+    actions && actions.length ? h("div", { class: "pact" }, actions) : null);
+}
+function sec(title, ...kids) { const k = kids.flat().filter(x => x !== null && x !== undefined && x !== false); return k.length ? [h("h3", {}, title), ...k] : []; }
+function kv(pairs) { const dl = h("dl", { class: "kv" }); pairs.forEach(([k, v]) => { if (v === undefined) return; dl.append(h("dt", {}, k), h("dd", {}, v instanceof Node ? v : fmt(v))); }); return dl; }
+function para(t) { return t === null || t === undefined || t === "" ? h("p", { class: "null" }, "Not recorded.") : h("p", {}, String(t)); }
+function list(items, empty, plain) { if (!items || !items.length) return empty === undefined ? null : h("p", { class: "null" }, empty); return h("ul", { class: plain ? "l plain" : "l" }, items.map(x => h("li", {}, typeof x === "object" ? JSON.stringify(x) : String(x)))); }
+function stBadge(kind, text) { return h("span", { class: `st ${kind}` }, text); }
+function render(head_, body) { panel.textContent = ""; panel.append(head_, h("div", { class: "pb" }, body.flat())); panel.scrollTop = 0; }
+function hpTable(hp, changes) {
+  if (!hp) return para(null);
+  const changed = new Set((changes || []).map(c => c.parameter));
+  return h("table", { class: "t" }, h("tr", {}, h("th", {}, "Hyperparameter"), h("th", {}, "Value")),
+    Object.entries(hp).map(([k, v]) => h("tr", { class: changed.has(k) ? "chg" : "" }, h("td", { class: "mono" }, k), h("td", { class: "mono" }, v === null ? "null" : JSON.stringify(v)))));
+}
+function changesTable(ch) {
+  if (!ch || !ch.length) return h("p", { class: "null" }, "No parameter changes recorded (a family's first run, or a change of inputs only).");
+  return h("table", { class: "t" }, h("tr", {}, h("th", {}, "Changed"), h("th", {}, "From"), h("th", {}, "To")),
+    ch.map(c => h("tr", {}, h("td", { class: "mono" }, c.parameter),
+      h("td", { class: "mono" }, c.added ? h("span", { class: "null" }, "not set (default)") : JSON.stringify(c.from === undefined ? null : c.from)),
+      h("td", { class: "mono" }, c.removed ? h("span", { class: "null" }, "not set (default)") : JSON.stringify(c.to === undefined ? null : c.to)))));
+}
+function metricsTable(cols) {   // cols: [[name, metricsObj], ...]
+  const keys = [];
+  const order = [PM, ...(plan.secondary_metrics || []), ...((plan.business_metrics || []).map(b => b.name || b))];
+  cols.forEach(([, m]) => Object.keys(m || {}).forEach(k => { if (!keys.includes(k)) keys.push(k); }));
+  keys.sort((a, b) => (order.indexOf(a) === -1 ? 99 : order.indexOf(a)) - (order.indexOf(b) === -1 ? 99 : order.indexOf(b)));
+  if (!keys.length) return para(null);
+  const role = k => k === PM ? "primary" : (plan.secondary_metrics || []).includes(k) ? "secondary" : (plan.business_metrics || []).some(b => (b.name || b) === k) ? "business" : "";
+  return h("table", { class: "t" }, h("tr", {}, h("th", {}, "Metric"), cols.map(([n]) => h("th", { class: "n" }, n))),
+    keys.map(k => h("tr", {}, h("td", {}, metName(k), role(k) ? h("span", { class: "null", style: "font-style:normal" }, ` · ${role(k)}`) : null),
+      cols.map(([, m]) => h("td", { class: "n" }, m && k in m ? fmt(m[k]) : fmt(null))))));
+}
+function artifactList(arts, rootName) {
+  if (!arts || !arts.length) return h("p", { class: "null" }, "No artifacts recorded.");
+  return h("table", { class: "t" }, arts.map(a => h("tr", {},
+    h("td", {}, String(a.kind || "").replace(/_/g, " ")),
+    h("td", { class: "path" }, a.path ? h("a", { href: "../" + a.path.split("/").map(encodeURIComponent).join("/") }, `${rootName || M.experimentation_root}/${a.path}`) : fmt(null),
+      a.path ? h("span", { class: "exists", style: `color:var(${a.exists ? "--good-ink" : "--bad-ink"})` }, a.exists ? "✓ on disk" : "✕ missing") : null))));
+}
+function childrenOf(id) { return (outE[id] || []).filter(e => ["next_experiment", "retry_after_failure"].includes(e.relationship)); }
+
+function showOverview() {
+  const fams = FAMS.map(f => {
+    const hist = f.experiment_history || [];
+    return h("tr", { class: "click", onclick: () => go(f.node_id) }, h("td", {}, h("span", { style: `display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;background:${famColor(f.family)}` }), f.model_name),
+      h("td", { class: "n" }, String(hist.length)), h("td", { class: "n" }, String(hist.filter(x => x.status === "failed").length)), h("td", {}, f.best_experiment_id || fmt(null)));
+  });
+  const fin = DAG.final_selection || {};
+  const checks = (DAG.validation || {}).checks || [];
+  const gaps = DAG.gaps || [];
+  const b = byId.BUSINESS_PROBLEM ? byId.BUSINESS_PROBLEM.details : {};
+  render(head("Overview", M.project || "Experimentation DAG", M.ml_problem || ""),
+    [
+      h("p", {}, "Read top to bottom: the problem and plan, the baseline, one branch per algorithm family, each experiment and the reason it was run, the comparison, the rejected models and the final model with its saved artifacts. Click any node or arrow for its full record. Every value comes from the experiment registry; missing values say “not recorded”."),
+      sec("The problem", kv([["Business problem", b.business_problem], ["Objective", b.business_objective], ["ML problem", b.ml_problem_type], ["Target", b.prediction_target]])),
+      sec("Algorithm families tested", h("table", { class: "t" }, h("tr", {}, h("th", {}, "Family"), h("th", { class: "n" }, "Runs"), h("th", { class: "n" }, "Failed"), h("th", {}, "Best run")), fams)),
+      sec("Outcome", fin.status === "approved"
+        ? [kv([["Final model", `${fin.model_name} · ${fin.experiment_id}`], [`Validation ${metName(PM)}`, fin.validation_metrics ? fin.validation_metrics[PM] : null], [`Test ${metName(PM)}`, fin.test_metrics ? fin.test_metrics[PM] : null],
+          ["Business success", fin.business_success_criteria ? fin.business_success_criteria.status : null]]), h("button", { class: "lnk", onclick: () => go("FINAL_MODEL") }, "Open the final model")]
+        : [h("p", {}, stBadge("bad", "✕ No model approved")), para(fin.reason)]),
+      sec("Data checks", h("p", {}, stBadge((DAG.validation || {}).passed ? "good" : "bad", `${checks.filter(c => c.passed).length} of ${checks.length} DAG data rules passed`)),
+        list(checks.map(c => `${c.passed ? "✓" : "✕"} ${c.rule}${c.detail ? ` (${c.detail})` : ""}`), undefined, true)),
+      sec("Gaps in the record", gaps.length ? list(gaps.map(g => `${g.where}: ${g.message}`)) : h("p", {}, "None: every run has its reason, expected improvement, outcome and conclusion recorded, and every artifact is on disk.")),
+      sec("Source", kv([["Generated", M.generated_at], ["By", M.generator], ["Root", M.experimentation_root]]),
+        h("table", { class: "t" }, Object.entries(M.sources || {}).map(([p, sha]) => h("tr", {}, h("td", { class: "mono" }, p), h("td", { class: "mono", title: sha }, sha.slice(0, 12) + "…"))))),
+    ]);
+}
+
+function openNode(id) {
+  const n = byId[id]; if (!n) return;
+  const d = n.details || {};
+  const tag = `${n.stage ? "Stage " + n.stage + " · " : ""}${typeName[n.node_type] || n.node_type}`;
+  const focus = h("button", { onclick: () => { selected = { kind: "node", id }; setMode("focus"); } }, "Highlight its lineage");
+  const center = h("button", { onclick: () => centerOn(id) }, "Center in graph");
+  switch (n.node_type) {
+    case "business_problem":
+      return render(head(tag, d.ml_problem_id ? `${d.ml_problem_id}: ${d.ml_problem_type || ""}` : "Business & ML problem", d.project, [focus, center]), [
+        sec("Business problem", para(d.business_problem)), sec("Business objective", para(d.business_objective)),
+        sec("ML framing", kv([["Problem type", d.ml_problem_type], ["Prediction target", d.prediction_target], ["Prediction unit", d.prediction_unit], ["Source formulation", d.source_formulation]])),
+        sec("Scope", list(d.scope_notes, "None recorded."))]);
+    case "modelling_plan": {
+      const pmd = d.primary_metric || {}, sp = d.data_splitting || {}, bl = d.baseline_selection || {};
+      const rules = d.decision_rules || {};
+      return render(head(tag, "Modelling plan", d.plan_id, [focus, center]), [
+        sec("What is being predicted", kv([["Problem type", d.ml_problem_type], ["Target", d.prediction_target], ["Business objective", d.business_objective]])),
+        sec("Evaluation", kv([["Primary metric", pmd.name ? `${metName(pmd.name)} (${pmd.direction || "direction not recorded"})` : null], ["Why", pmd.why],
+          ["Secondary", (d.secondary_metrics || []).map(metName)], ["Business metrics", (d.business_metrics || []).map(b => b.meaning ? `${metName(b.name)}: ${b.meaning}` : metName(b.name || b))]])),
+        sec("Data splitting", kv([["Strategy", sp.strategy], ["Train", sp.train], ["Validation", sp.validation], ["Test", sp.test]])),
+        sec("Baseline", kv([["Baseline", bl.name], ["Approach", bl.approach], ["Why this baseline", bl.why]])),
+        sec("Candidate algorithms", h("table", { class: "t" }, h("tr", {}, h("th", {}, "Family"), h("th", {}, "Why shortlisted")),
+          (d.candidate_algorithms || []).map(c => h("tr", { class: "click", onclick: () => go("FAMILY_" + c.model_family) }, h("td", {}, c.model_name), h("td", {}, c.why_shortlisted || fmt(null)))))),
+        sec("Budget and limits", kv([["Max model families", d.max_model_families], ["Runs per family", d.experiment_budget ? d.experiment_budget.per_family : null], ["Total runs", d.experiment_budget ? d.experiment_budget.total : null]])),
+        sec("Decision rules", kv(Object.entries(rules).map(([k, v]) => [k.replace(/_/g, " "), v]))),
+        sec("Assumptions", list(d.assumptions, "None recorded.")),
+        d.features ? sec("Features", kv([["Point in time", d.features.point_in_time], ["Names", h("span", { class: "mono" }, (d.features.names || []).join(", "))]])) : []]);
+    }
+    case "algorithm_family": {
+      const hist = n.experiment_history || [];
+      return render(head(tag, n.model_name, `${hist.length} runs · best ${n.best_experiment_id || "not recorded"}`, [focus, center,
+        h("button", { onclick: () => toggle(id) }, collapsed.has(id) ? "Expand branch" : "Collapse branch")]), [
+        sec("Why it was selected", para(d.why_shortlisted)),
+        sec("Assumptions", list(d.assumptions, "None recorded.")), sec("Advantages", list(d.advantages, "None recorded.")), sec("Limitations", list(d.limitations, "None recorded.")),
+        sec("Expected to improve", list((d.expected_to_improve || []).map(metName), "Not recorded.")), sec("Interpretability", para(d.interpretability)),
+        sec("Experiment history", h("table", { class: "t" }, h("tr", {}, h("th", {}, "Run"), h("th", {}, "From"), h("th", {}, "Status"), h("th", { class: "n" }, metName(PM))),
+          hist.map(x => h("tr", { class: "click", onclick: () => go(x.experiment_id) }, h("td", { class: "mono" }, x.experiment_id), h("td", { class: "mono" }, x.parent_experiment_id || "—"),
+            h("td", {}, x.status === "failed" ? stBadge("bad", "✕ failed") : x.status), h("td", { class: "n" }, fmt(x.primary_metric ? x.primary_metric.value : null))))),
+          hist.length ? seqChart(hist, n.family) : null)]);
+    }
+    case "baseline":
+    case "experiment":
+      return openExperiment(n, tag, [focus, center]);
+    case "model_comparison":
+      return openComparison(n, tag, [focus, center]);
+    case "rejected_model":
+      return render(head(tag, `Rejected: ${n.model_name}`, String(d.category || "").replace(/_/g, " "), [focus, center]), [
+        sec("Why it was not selected", para(d.reason)),
+        sec("Kind of rejection", h("p", {}, stBadge(d.category === "failed" || d.category === "overfitted" || d.category === "unstable" ? "bad" : "warn", String(d.category || "not recorded").replace(/_/g, " ")))),
+        sec("Its strongest result", para(d.strongest_result), d.best_experiment_id ? h("p", {}, "Best run: ", nodeLink(d.best_experiment_id)) : null),
+        sec("Limitation that prevented selection", para(d.limitation))]);
+    case "final_model":
+      return openFinal(n, tag, [focus, center]);
+    case "no_model_approved":
+      return render(head(tag, "No model approved", null, [focus, center]), [h("p", {}, stBadge("bad", "✕ No final model was approved")), sec("Reason", para(d.reason))]);
+    case "artifacts":
+      return render(head(tag, "Saved artifacts", n.sublabel, [focus, center]), [
+        h("p", {}, "Paths are relative to the experimentation root. Links open the files next to this report."), artifactList(d.artifacts, d.root)]);
+  }
+}
+function openExperiment(n, tag, actions) {
+  const ov = n.overfitting || {}, cost = n.cost || {}, conc = n.conclusion || {}, imp = n.improvement_vs_parent;
+  const status = n.status === "failed" ? stBadge("bad", "✕ failed") : n.overfitting && n.overfitting.flagged ? stBadge("warn", "⚠ completed, overfit") : stBadge("good", "✓ completed");
+  const kids = childrenOf(n.node_id);
+  const sp = n.split || {};
+  const body = [
+    h("p", {}, status, " ", n.is_selected ? stBadge("mute", "★ selected as the final model") : null, " ", n.is_best_in_family ? stBadge("mute", "best in its family") : null),
+    sec("Experiment identity", kv([["Experiment ID", h("span", { class: "mono" }, n.experiment_id)], ["Model", n.model_name], ["Status", n.status],
+      ["Derived from", n.parent_experiment_id ? nodeLink(n.parent_experiment_id) : (n.node_type === "baseline" ? "the modelling plan" : "the family's starting point")],
+      ["Dataset version", h("span", { class: "mono" }, String(n.dataset_version || "not recorded"))], ["Feature set", n.feature_set],
+      ["Split", sp.strategy], ["Train", sp.train], ["Validation", sp.validation], ["Ran", n.launched_at ? `${n.launched_at} → ${n.finished_at || "?"}` : null]])),
+    n.node_type === "baseline" && n.details ? sec("About the baseline", kv([["Approach", n.details.approach], ["Training strategy", n.details.training_strategy], ["Validation methodology", n.details.validation_methodology], ["Why this baseline", n.details.why]])) : [],
+    n.node_type === "experiment" ? sec("Why this run was started", para(n.launch_reason), kv([["Expected improvement", n.expected_improvement]]), h("p", { class: "psub" }, "Written in the registry before the run, from the previous run's recorded results.")) : [],
+    n.node_type === "experiment" && n.parent_experiment_id ? sec("What changed", changesTable(n.changes)) : [],
+    sec("Hyperparameters", hpTable(n.hyperparameters, n.changes)),
+    n.status === "failed" ? sec("Error", h("div", { class: "note mono" }, n.error ? `${n.error.type}: ${n.error.message}` : "No error recorded.")) : [],
+    sec("Results", metricsTable([["Training", n.training_metrics], ["Validation", n.validation_metrics]]),
+      kv([["Training loss", n.training_loss], ["Validation loss", n.validation_loss], ["Iterations", n.iterations], ["Training time (s)", n.training_duration_s],
+        [`${metName(PM)} by period`, n.primary_metric_by_period ? Object.entries(n.primary_metric_by_period).map(([k, v]) => `${k}: ${v}`).join(" · ") : null]])),
+    n.overfitting ? sec("Overfitting check", kv([["Measured by", `train − validation ${metName(ov.metric)}`], ["Gap", ov.train_minus_validation], ["Threshold", ov.threshold],
+      ["Verdict", ov.flagged ? stBadge("warn", "⚠ overfitting: gap above threshold") : stBadge("good", "✓ within threshold")]])) : [],
+    imp ? sec(`Versus ${imp.parent}`, kv([[`Change in validation ${metName(imp.metric)}`, imp.delta], ["Improvement threshold", imp.threshold],
+      ["Verdict", imp.improved === null ? fmt(null) : imp.improved ? stBadge("good", "▲ improved") : stBadge("mute", "not an improvement")]])) : [],
+    sec("Cost and complexity", kv([["Train time (s)", cost.train_seconds], ["Predict, per 1,000 rows (ms)", cost.predict_ms_per_1k_rows], ["Model size", cost.model_size_bytes === undefined ? null : bytes(cost.model_size_bytes)],
+      ...Object.entries(n.complexity || {}).map(([k, v]) => [k.replace(/_/g, " "), v])])),
+    n.training_warnings && n.training_warnings.length ? sec("Warnings raised while training", list(n.training_warnings)) : [],
+    sec("Observations", para(n.observations)),
+    sec("Conclusion", h("div", {}, h("b", {}, "What worked"), list(conc.worked, "Nothing recorded.")), h("div", {}, h("b", {}, "What did not work"), list(conc.did_not_work, "Nothing recorded.")),
+      kv([["What was learned", conc.learned], ["Next step", conc.next_step]])),
+    kids.length ? sec("Next experiments", kids.map(e => h("div", { class: "note" }, nodeLink(e.target_node), " ", h("button", { class: "lnk", onclick: () => { selected = { kind: "edge", id: e.edge_id }; setMode("focus"); openEdge(e.edge_id); } }, "why?"), h("p", {}, e.reason_for_transition || "Reason not recorded.")))) : [],
+    chartsFor(n.curves, "validation", n.validation_metrics),
+    sec("Saved artifacts", artifactList(n.artifact_paths)),
+  ];
+  render(head(tag, `${n.model_name} · ${n.experiment_id}`, n.family ? `${(byId["FAMILY_" + n.family] || {}).model_name || n.family} branch` : null, actions), body);
+}
+function openEdge(id) {
+  const e = EDGES.find(x => x.edge_id === id); if (!e) return;
+  const tgt = byId[e.target_node] || {}, src = byId[e.source_node] || {};
+  const imp = tgt.improvement_vs_parent;
+  const ob = outcomeBadge[e.outcome];
+  const isStep = ["next_experiment", "retry_after_failure", "first_experiment"].includes(e.relationship);
+  const body = isStep ? [
+    h("p", {}, nodeLink(e.source_node), " → ", nodeLink(e.target_node), " ", ob ? stBadge(ob[0], ob[1]) : null),
+    e.relationship !== "first_experiment" ? sec(`What was learned from ${e.source_node}`, para(e.learned_from_previous)) : [],
+    sec("What changed", changesTable(e.changes_introduced)),
+    sec("Why the next experiment was initiated", para(e.reason_for_transition)),
+    sec("What improvement was expected", para(e.expected_improvement)),
+    sec("What actually happened", para(e.observed_outcome),
+      imp && isNum(imp.delta) ? kv([[`Change in validation ${metName(imp.metric)}`, imp.delta], ["Improvement threshold", imp.threshold]]) : null),
+    h("p", { class: "psub" }, "Reason and expectation were recorded before the run; the outcome after it, from its own metrics."),
+  ] : [
+    h("p", {}, nodeLink(e.source_node), " → ", nodeLink(e.target_node)),
+    sec("Relationship", para(relName[e.relationship] || e.relationship)),
+    sec("Explanation", para(e.reason_for_transition)),
+    e.observed_outcome ? sec("Recorded outcome", para(e.observed_outcome)) : [],
+  ];
+  render(head(`Stage E · Connection · ${e.edge_id}`, `${src.experiment_id || src.label || e.source_node} → ${tgt.experiment_id || tgt.label || e.target_node}`, relName[e.relationship] || e.relationship), body);
+}
+function openComparison(n, tag, actions) {
+  const d = n.details || {};
+  if (!d.recorded) return render(head(tag, "Model comparison", null, actions), [h("p", {}, stBadge("warn", "⚠ No selection recorded")), para("05_selection/selection.json was not found, so there is no comparison to show.")]);
+  const rows = d.comparison || [];
+  const cols = [["Runs", r => r.experiments_run], ["Failed", r => r.failed_runs], ["Best run", r => r.best_experiment_id],
+    [metName(PM), r => r.best_validation ? r.best_validation[PM] : null],
+    ...((plan.secondary_metrics || []).map(k => [metName(k), r => r.best_validation ? r.best_validation[k] : null])),
+    ...((plan.business_metrics || []).map(b => [metName(b.name || b), r => r.best_validation ? r.best_validation[b.name || b] : null])),
+    ["Train−val gap", r => r.train_validation_gap], ["Overfit", r => r.overfitting_flagged], [`${metName(PM)} spread across periods`, r => r.primary_metric_spread_across_periods],
+    ["Train s", r => r.train_seconds], ["Predict ms/1k", r => r.predict_ms_per_1k_rows], ["Size", r => r.model_size_bytes === null || r.model_size_bytes === undefined ? null : bytes(r.model_size_bytes)],
+    ["Complexity", r => r.complexity ? Object.entries(r.complexity).map(([k, v]) => `${k.replace(/_/g, " ")} ${v}`).join(", ") : null], ["Interpretability", r => r.interpretability]];
+  const tbl = h("div", { class: "wide" }, h("table", { class: "t" }, h("tr", {}, h("th", {}, "Candidate"), cols.map(([c]) => h("th", {}, c))),
+    rows.map(r => h("tr", { class: r.best_experiment_id ? "click" : "", onclick: () => r.best_experiment_id && go(r.best_experiment_id) },
+      h("td", {}, r.model_family === "rule_baseline" ? `${r.model_name} (baseline)` : r.model_name), cols.map(([, f]) => { const v = f(r); return h("td", { class: isNum(v) ? "n" : "" }, typeof v === "string" ? v : fmt(v)); })))));
+  const rej = NODES.filter(x => x.node_type === "rejected_model");
+  render(head(tag, "Model comparison", `${rows.length} candidates · decided ${d.decided_at || "at an unrecorded time"}`, actions), [
+    sec("Selection rule", para(d.decision_rules ? d.decision_rules.selection : null)),
+    sec(`Every run's validation ${metName(PM)}`, stripChart(d.runs || [])),
+    sec("Best run per candidate", tbl, h("p", { class: "psub" }, "Scroll sideways for cost, complexity and interpretability. Click a row to open its best run.")),
+    sec("Decisions", rej.map(r => h("div", { class: "note" }, h("b", {}, r.model_name), " ", stBadge("warn", String(r.details.category || "").replace(/_/g, " ")), h("p", {}, r.details.reason || "Reason not recorded."), nodeLink(r.node_id))),
+      FINAL ? h("div", { class: "note" }, h("b", {}, FINAL.node_type === "final_model" ? `Selected: ${FINAL.details.model_name} ${FINAL.details.experiment_id}` : "No model approved"), h("p", {}, FINAL.details.selection_reason || FINAL.details.reason || ""), nodeLink("FINAL_MODEL")) : null),
+  ]);
+}
+function openFinal(n, tag, actions) {
+  const d = n.details || {};
+  const bsc = d.business_success_criteria || {};
+  const bs = bsc.status === "achieved" ? stBadge("good", "✓ achieved") : bsc.status === "not_achieved" ? stBadge("bad", "✕ not achieved") : stBadge("warn", `⚠ ${bsc.status || "not recorded"}`);
+  render(head(tag, `${d.model_name} · ${d.experiment_id}`, "Final selected model", actions), [
+    h("p", {}, stBadge("good", "✓ approved"), " ", nodeLink(d.experiment_id)),
+    sec("Why it was selected", para(d.selection_reason)),
+    sec("Selected configuration", kv([["Experiment", h("span", { class: "mono" }, d.experiment_id)], ["Feature set", d.feature_set]]), hpTable(d.hyperparameters)),
+    sec("Validation and untouched test results", metricsTable([["Validation", d.validation_metrics], ["Test", d.test_metrics], ["Baseline, test", d.baseline_test_metrics]]),
+      kv([["Test evaluated", d.test_evaluated_at]])),
+    sec("Business implications", para(d.business_implications)),
+    sec("Business success criteria", h("p", {}, bs), para(bsc.detail)),
+    sec("Known limitations", list(d.known_limitations, "None recorded.")),
+    sec("Artifacts", artifactList(d.artifacts)),
+    chartsFor(n.test_curves, "test", d.test_metrics),
+  ]);
+}
+
+// ------------------------------------------------------------------ charts (only from recorded values)
+function niceTicks(lo, hi, n) {
+  if (!(hi > lo)) { hi = lo + 1; }
+  const step0 = (hi - lo) / Math.max(1, n), mag = Math.pow(10, Math.floor(Math.log10(step0))), err = step0 / mag;
+  const step = (err >= 7.5 ? 10 : err >= 3.5 ? 5 : err >= 1.5 ? 2 : 1) * mag;
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+const tfmt = v => Math.abs(v) >= 1000 ? v.toLocaleString() : +v.toFixed(4) + "";
+function lineChart(o) {
+  const w = 396, hgt = o.h || 200, m = { l: 42, r: o.series.length > 1 ? 64 : 14, t: 8, b: 34 };
+  const iw = w - m.l - m.r, ih = hgt - m.t - m.b;
+  const [x0, x1] = o.xDomain, [y0, y1] = o.yDomain;
+  const X = v => m.l + (v - x0) / (x1 - x0 || 1) * iw, Y = v => m.t + ih - (v - y0) / (y1 - y0 || 1) * ih;
+  const root = h("div", { class: "chart" });
+  root.append(h("div", { class: "ct" }, o.title));
+  if (o.sub) root.append(h("div", { class: "cs" }, o.sub));
+  if (o.series.length > 1) root.append(h("div", { class: "lg" }, o.series.map(sr => h("span", {}, h("i", { style: `background:${sr.color}` }), sr.name))));
+  const sv = s("svg", { width: w, height: hgt, viewBox: `0 0 ${w} ${hgt}`, role: "img", "aria-label": o.title });
+  const gr = s("g", { class: "gr" }), ax = s("g", { class: "ax" });
+  niceTicks(y0, y1, 4).forEach(t => { gr.append(s("line", { x1: m.l, x2: m.l + iw, y1: Y(t), y2: Y(t) })); ax.append(s("text", { x: m.l - 6, y: Y(t) + 3, "text-anchor": "end" }, tfmt(t))); });
+  niceTicks(x0, x1, 5).forEach(t => { ax.append(s("text", { x: X(t), y: m.t + ih + 14, "text-anchor": "middle" }, tfmt(t))); });
+  ax.append(s("line", { x1: m.l, x2: m.l + iw, y1: m.t + ih, y2: m.t + ih }));
+  ax.append(s("text", { x: m.l + iw / 2, y: hgt - 4, "text-anchor": "middle" }, o.xLabel));
+  ax.append(s("text", { x: 10, y: m.t + ih / 2, transform: `rotate(-90 10 ${m.t + ih / 2})`, "text-anchor": "middle" }, o.yLabel));
+  sv.append(gr, ax);
+  (o.refs || []).forEach(r => {
+    if (r.kind === "diag") { sv.append(s("line", { class: "ref", x1: X(x0), y1: Y(y0), x2: X(x1), y2: Y(y1) })); sv.append(s("text", { class: "reft", x: X(x1) - 4, y: Y(y1) + 12, "text-anchor": "end" }, r.label)); }
+    if (r.kind === "h" && isNum(r.y)) { sv.append(s("line", { class: "ref", x1: m.l, x2: m.l + iw, y1: Y(r.y), y2: Y(r.y) })); sv.append(s("text", { class: "reft", x: m.l + iw - 2, y: Y(r.y) - 4, "text-anchor": "end" }, r.label)); }
+  });
+  const ends = [];
+  o.series.forEach(sr => {
+    const pts = sr.points.filter(p => isNum(p[0]) && isNum(p[1]));
+    if (!pts.length) return;
+    sv.append(s("path", { d: pts.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(""), fill: "none", stroke: sr.color, "stroke-width": 2, "stroke-linejoin": "round" }));
+    if (sr.dots) pts.forEach(p => sv.append(s("circle", { cx: X(p[0]), cy: Y(p[1]), r: 3.5, fill: sr.color, stroke: "var(--surface)", "stroke-width": 1.5 })));
+    if (o.series.length > 1) { const p = pts[pts.length - 1]; ends.push({ y: Y(p[1]), x: X(p[0]), name: sr.name, color: sr.color }); }
+  });
+  ends.sort((a, b) => a.y - b.y).forEach((e, i, arr) => { if (i && e.y - arr[i - 1].y < 12) e.y = arr[i - 1].y + 12; });
+  ends.forEach(e => sv.append(s("text", { class: "dl", x: e.x + 6, y: e.y + 3 }, e.name)));
+  // hover: crosshair + values of each series at the nearest recorded x
+  const xh = s("line", { class: "xh", y1: m.t, y2: m.t + ih, visibility: "hidden" });
+  const dots = o.series.map(sr => s("circle", { r: 4.5, fill: sr.color, stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden" }));
+  const tip = h("div", { class: "tip" });
+  const hit = s("rect", { x: m.l, y: m.t, width: iw, height: ih, fill: "transparent" });
+  sv.append(xh, ...dots, hit);
+  hit.addEventListener("mousemove", ev => {
+    const r = sv.getBoundingClientRect(), mx = ev.clientX - r.left, xv = x0 + (mx - m.l) / iw * (x1 - x0);
+    const lines = [];
+    o.series.forEach((sr, i) => {
+      let best = null; sr.points.forEach(p => { if (isNum(p[0]) && isNum(p[1]) && (!best || Math.abs(p[0] - xv) < Math.abs(best[0] - xv))) best = p; });
+      if (!best) return; dots[i].setAttribute("cx", X(best[0])); dots[i].setAttribute("cy", Y(best[1])); dots[i].setAttribute("visibility", "visible");
+      lines.push(h("div", {}, `${o.series.length > 1 ? sr.name + ": " : ""}${o.xLabel} ${best[0]}, ${o.yLabel} ${best[1]}`));
+      if (i === 0) { xh.setAttribute("x1", X(best[0])); xh.setAttribute("x2", X(best[0])); }
+    });
+    xh.setAttribute("visibility", "visible"); tip.textContent = ""; lines.forEach(l => tip.append(l));
+    tip.style.display = "block"; tip.style.left = Math.min(mx + 12, w - 170) + "px"; tip.style.top = (ev.clientY - r.top + 30) + "px";
+  });
+  hit.addEventListener("mouseleave", () => { xh.setAttribute("visibility", "hidden"); dots.forEach(d => d.setAttribute("visibility", "hidden")); tip.style.display = "none"; });
+  root.append(sv, tip);
+  const tb = h("table", { class: "t" }, h("tr", {}, o.series.map(sr => [h("th", { class: "n" }, `${o.series.length > 1 ? sr.name + " · " : ""}${o.xLabel}`), h("th", { class: "n" }, o.yLabel)])));
+  const len = Math.max(...o.series.map(sr => sr.points.length));
+  for (let i = 0; i < len; i++) tb.append(h("tr", {}, o.series.map(sr => sr.points[i] ? [h("td", { class: "n" }, String(sr.points[i][0])), h("td", { class: "n" }, String(sr.points[i][1]))] : [h("td"), h("td")])));
+  root.append(h("details", { class: "vals" }, h("summary", {}, "Show the recorded values"), h("div", { class: "wrap" }, tb)));
+  return root;
+}
+function extent(vals, padFrac) { const v = vals.filter(isNum); if (!v.length) return [0, 1]; let lo = Math.min(...v), hi = Math.max(...v); const p = (hi - lo || Math.abs(hi) || 1) * (padFrac || 0.06); return [lo - p, hi + p]; }
+function chartsFor(c, which, metrics) {
+  if (!c) return sec("Charts", h("p", { class: "null" }, which === "test" ? "No test curves are recorded." : "No curves are recorded for this run, so no charts are shown."));
+  const out = [];
+  if (c.learning_curve && c.learning_curve.length) {
+    const lc = c.learning_curve, metric = metName(c.learning_curve_metric || "loss");
+    out.push(lineChart({ title: `Training and validation ${metric.toLowerCase()} as the model grew`, sub: "Lower is better. Training loss is as recorded by the run.",
+      xLabel: "iteration", yLabel: metric.toLowerCase(), xDomain: extent(lc.map(p => p.iteration), 0), yDomain: extent([...lc.map(p => p.train_loss), ...lc.map(p => p.validation_loss)], 0.08),
+      series: [{ name: "Training", color: "var(--s1)", points: lc.map(p => [p.iteration, p.train_loss]) }, { name: "Validation", color: "var(--s2)", points: lc.map(p => [p.iteration, p.validation_loss]) }] }));
+  }
+  if (c.roc) out.push(lineChart({ title: `ROC curve (${which})`, xLabel: "false positive rate", yLabel: "true positive rate", xDomain: [0, 1], yDomain: [0, 1],
+    refs: [{ kind: "diag", label: "chance" }], series: [{ name: which, color: "var(--s1)", points: c.roc }] }));
+  if (c.pr) out.push(lineChart({ title: `Precision-recall curve (${which})`, xLabel: "recall", yLabel: "precision", xDomain: [0, 1], yDomain: [0, 1],
+    refs: metrics && isNum(metrics.prevalence) ? [{ kind: "h", y: metrics.prevalence, label: `prevalence ${metrics.prevalence}` }] : [], series: [{ name: which, color: "var(--s1)", points: c.pr }] }));
+  if (c.calibration) out.push(lineChart({ title: `Calibration (${which})`, sub: "Each point is a bin of orders: mean predicted probability against the observed rate.", xLabel: "mean predicted", yLabel: "observed rate",
+    xDomain: [0, Math.min(1, Math.max(...c.calibration.map(p => p[0]), ...c.calibration.map(p => p[1])) * 1.08)], yDomain: [0, Math.min(1, Math.max(...c.calibration.map(p => p[0]), ...c.calibration.map(p => p[1])) * 1.08)],
+    refs: [{ kind: "diag", label: "perfect calibration" }], series: [{ name: which, color: "var(--s1)", points: c.calibration, dots: true }] }));
+  if (c.confusion) out.push(confusion(c.confusion, which));
+  return out.length ? sec("Charts", out) : [];
+}
+function confusion(cm, which) {
+  const total = ["tp", "fp", "fn", "tn"].reduce((a, k) => a + (isNum(cm[k]) ? cm[k] : 0), 0) || 1;
+  const step = v => !isNum(v) ? "var(--surface-2)" : v / total > 0.5 ? "#6aabf1" : v / total > 0.2 ? "#9dc8f7" : v / total > 0.05 ? "#b6d5f8" : "#e3eefc";
+  const cell = (v, l) => h("td", { style: `background:${step(v)}` }, isNum(v) ? String(v) : "—", h("small", {}, l));
+  return h("div", { class: "chart" }, h("div", { class: "ct" }, `Confusion matrix (${which})`), h("div", { class: "cs" }, cm.rule ? `At ${cm.rule}.` : ""),
+    h("table", { class: "cm" }, h("tr", {}, h("th"), h("th", {}, "Flagged"), h("th", {}, "Not flagged")),
+      h("tr", {}, h("th", {}, "Actually positive"), cell(cm.tp, "true positives"), cell(cm.fn, "missed")),
+      h("tr", {}, h("th", {}, "Actually negative"), cell(cm.fp, "false alarms"), cell(cm.tn, "true negatives"))));
+}
+function stripChart(runs) {
+  const fams = [...FAMS.map(f => ({ fam: f.family, name: f.model_name }))];
+  const base = BASE ? pmOf(BASE) : null;
+  const vals = runs.filter(r => r.model_family !== "rule_baseline").map(r => r.primary_metric ? r.primary_metric.value : null).filter(isNum);
+  if (!vals.length) return h("p", { class: "null" }, "No completed runs.");
+  const w = 396, rowH = 40, m = { l: 132, r: 16, t: 16, b: 30 }, hgt = m.t + fams.length * rowH + m.b, iw = w - m.l - m.r;
+  const [x0, x1] = extent(isNum(base) ? [...vals, base] : vals, 0.08);
+  const X = v => m.l + (v - x0) / (x1 - x0) * iw;
+  const root = h("div", { class: "chart" }), tip = h("div", { class: "tip" });
+  const sv = s("svg", { width: w, height: hgt, role: "img", "aria-label": `Validation ${metName(PM)} of every run, by family` });
+  const ax = s("g", { class: "ax" }), gr = s("g", { class: "gr" });
+  niceTicks(x0, x1, 4).forEach(t => { gr.append(s("line", { x1: X(t), x2: X(t), y1: m.t, y2: m.t + fams.length * rowH })); ax.append(s("text", { x: X(t), y: hgt - 14, "text-anchor": "middle" }, tfmt(t))); });
+  ax.append(s("text", { x: m.l + iw / 2, y: hgt - 1, "text-anchor": "middle" }, `validation ${metName(PM)}`));
+  sv.append(gr, ax);
+  if (isNum(base)) { sv.append(s("line", { class: "ref", x1: X(base), x2: X(base), y1: m.t - 6, y2: m.t + fams.length * rowH })); sv.append(s("text", { class: "reft", x: X(base) + 4, y: m.t - 2 }, `baseline ${base}`)); }
+  fams.forEach((f, i) => {
+    const y = m.t + i * rowH + rowH / 2;
+    const rs = runs.filter(r => r.model_family === f.fam);
+    const failed = rs.filter(r => r.status === "failed");
+    sv.append(s("text", { class: "reft", x: 0, y: failed.length ? y - 2 : y + 3, style: "fill:var(--ink)" }, fit(f.name, m.l - 10, 400, 10)));
+    if (failed.length) sv.append(s("text", { class: "reft", x: 0, y: y + 10, style: "fill:var(--bad-ink)" }, `✕ ${failed.length} failed, no value`));
+    const done = rs.filter(r => r.primary_metric && isNum(r.primary_metric.value));
+    done.forEach((r, j) => {
+      const isSel = SEL && SEL.node_id === r.experiment_id;
+      const yy = y + (done.length > 1 ? (j / (done.length - 1) - 0.5) * 12 : 0);   // spread runs vertically so close values stay visible
+      const c = s("circle", { cx: X(r.primary_metric.value), cy: yy, r: isSel ? 6 : 4.5, fill: famColor(f.fam), stroke: isSel ? "var(--hi)" : "var(--surface)", "stroke-width": isSel ? 2.2 : 2, style: "cursor:pointer" });
+      c.addEventListener("mouseenter", ev => { tip.textContent = `${r.experiment_id} · ${r.primary_metric.value}${r.overfitting_flagged ? " · overfit" : ""}`; tip.style.display = "block"; const b = sv.getBoundingClientRect(); tip.style.left = (ev.clientX - b.left + 10) + "px"; tip.style.top = (ev.clientY - b.top + 14) + "px"; });
+      c.addEventListener("mouseleave", () => { tip.style.display = "none"; });
+      c.addEventListener("click", () => go(r.experiment_id));
+      sv.append(c);
+      if (isSel) sv.append(s("text", { class: "dl", x: X(r.primary_metric.value) - 9, y: yy + 4, "text-anchor": "end" }, `★ ${r.experiment_id}`));
+    });
+  });
+  root.append(sv, tip);
+  return root;
+}
+function seqChart(hist, fam) {
+  const pts = hist.map((x, i) => [i + 1, x.primary_metric ? x.primary_metric.value : null]);
+  const ok = pts.filter(p => isNum(p[1]));
+  if (!ok.length) return h("p", { class: "null" }, "No completed runs to chart.");
+  const base = BASE ? pmOf(BASE) : null;
+  const c = lineChart({ title: `Validation ${metName(PM)}, run by run`, sub: `Runs in the order they were launched${hist.some(x => x.status === "failed") ? "; failed runs have no value and are left out" : ""}.`,
+    xLabel: "run", yLabel: metName(PM), xDomain: [0.7, hist.length + 0.3], yDomain: extent(isNum(base) ? [...ok.map(p => p[1]), base] : ok.map(p => p[1]), 0.1),
+    refs: isNum(base) ? [{ kind: "h", y: base, label: `baseline ${base}` }] : [], series: [{ name: "validation", color: famColor(fam), points: ok, dots: true }], h: 180 });
+  c.append(h("div", { class: "cs" }, hist.map((x, i) => `${i + 1} = ${x.experiment_id}`).join(" · ")));
+  return c;
+}
+
+// ------------------------------------------------------------------ boot
+document.getElementById("h-title").textContent = `${M.project || "Experimentation"} · ${M.ml_problem || ""}`;
+document.getElementById("h-sub").textContent = `${M.total_experiments} experiments in ${M.total_model_families} of ${M.planned_model_families} planned families · ${M.failed_experiments} failed · ` +
+  (M.final_status === "approved" ? `final: ${M.selected_model} ${M.selected_experiment_id}` : "no model approved") +
+  ` · ${(DAG.validation || {}).passed ? "all DAG data rules pass" : "DAG data rules failed"}${(DAG.gaps || []).length ? ` · ${(DAG.gaps || []).length} gaps` : ""}`;
+const lg = document.getElementById("legend");
+[["Start: business problem", "background:var(--start);border-color:var(--start)"], ["Plan or baseline", "background:var(--surface-2);border-color:var(--ink-3)"],
+ ["Experiment (stripe = family)", "border-left:4px solid var(--fam-1)"], ["Improved on its parent", "border-color:var(--good)"],
+ ["Failed run", "border-color:var(--bad)"], ["Rejected model", "border-style:dashed;opacity:.7"], ["Final selected model", "border:2.5px solid var(--hi)"],
+ ["Saved artifacts", "background:var(--surface-2)"]].forEach(([t, st]) => lg.append(h("div", {}, h("span", { class: "k", style: st }), t)));
+// deep links: #node=EXP_006, #edge=EDGE_010, #mode=lineage|path, #collapsed=all|FAMILY_x,FAMILY_y, #theme=light|dark
+const H_ = new URLSearchParams(location.hash.slice(1));
+if (H_.get("theme")) document.documentElement.setAttribute("data-theme", H_.get("theme"));
+if (H_.get("collapsed")) (H_.get("collapsed") === "all" ? FAMS.map(f => f.node_id) : H_.get("collapsed").split(",")).forEach(id => collapsed.add(id));
+draw(); showOverview();
+requestAnimationFrame(() => {
+  fitView();
+  if (H_.get("node") && byId[H_.get("node")]) selectNode(H_.get("node"));
+  if (H_.get("edge")) selectEdge(H_.get("edge"));
+  if (H_.get("mode") === "lineage" || H_.get("mode") === "path") document.getElementById(H_.get("mode") === "path" ? "b-path" : "b-lineage").click();
+  if (H_.get("q")) { q.value = H_.get("q"); q.dispatchEvent(new Event("input")); }
+});
+})();
+</script>
+</body>
+</html>

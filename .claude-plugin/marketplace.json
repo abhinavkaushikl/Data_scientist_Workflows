@@ -29,6 +29,24 @@
       "description": "Interactive Data Connector Agent that finds where a formulation's data lives (local files, SQL databases and warehouses, cloud storage, REST APIs), connects read-only behind a guard hook, maps every data requirement to real sources and saves a client-approved connection map for the Data Investigation Agent.",
       "source": "./plugins/data-connector-agent",
       "category": "productivity"
+    },
+    {
+      "name": "eda-investigation-agent",
+      "description": "Principal Data Scientist EDA Investigation Agent that investigates a formulation's data read-only through the approved connection map, behind a guard hook, and builds a standalone HTML report with charts and three-scientist discussions plus a findings JSON for the ML Solution Agent.",
+      "source": "./plugins/eda-investigation-agent",
+      "category": "productivity"
+    },
+    {
+      "name": "experimentation-dag-agent",
+      "description": "Experimentation DAG Agent that turns the executed experiment registry (modelling plan, every run including failed ones, selection) into an interactive standalone HTML DAG of the modelling journey, a checked DAG JSON and a short model comparison, with every value traced to the registry, behind an allowlist guard hook.",
+      "source": "./plugins/experimentation-dag-agent",
+      "category": "productivity"
+    },
+    {
+      "name": "results-tracker",
+      "description": "Results repository for the pipeline: after every agent turn it records each new or changed brief, formulation, explainer report, connection map and EDA result in results/<problem>/, keeping every version as a read-only copy with its lineage and change history, plus a per-problem summary for the modelling stage.",
+      "source": "./plugins/results-tracker",
+      "category": "productivity"
     }
   ]
 }

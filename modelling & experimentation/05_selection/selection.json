@@ -1,0 +1,223 @@
+{
+ "decided_at": "2026-12-13T02:01:06",
+ "decision_rules": {
+  "primary_metric": "pr_auc",
+  "overfitting_metric": "roc_auc",
+  "overfitting_metric_why": "PR-AUC depends on prevalence, and the late share rises sharply in the validation window (October 2026), so a train-minus-validation PR-AUC gap mixes overfitting with the shift. ROC-AUC does not depend on prevalence, so its gap is used to judge overfitting.",
+  "overfitting_gap_threshold": 0.05,
+  "improvement_threshold": 0.005,
+  "baseline_margin_required": 0.02,
+  "alert_budget_share": 0.1,
+  "selection": "Among completed experiments whose train-minus-validation ROC-AUC gap is at most 0.05 and whose validation Brier score is no worse than the baseline's, pick the highest validation PR-AUC. If two are within 0.005, prefer the one with the lower training time. Approve it only if it beats the rule baseline's validation PR-AUC by at least 0.02; otherwise no model is approved."
+ },
+ "comparison": [
+  {
+   "model_family": "rule_baseline",
+   "model_name": "Zone x hour late-rate rule",
+   "best_experiment_id": "EXP_000",
+   "experiments_run": 1,
+   "failed_runs": 0,
+   "best_validation": {
+    "pr_auc": 0.3409,
+    "roc_auc": 0.7124,
+    "brier": 0.1464,
+    "log_loss": 0.4699,
+    "ece": 0.0864,
+    "recall_at_10pct_budget": 0.234,
+    "precision_at_10pct_budget": 0.4284,
+    "prevalence": 0.1834,
+    "n": 6827
+   },
+   "train_validation_gap": 0.0049,
+   "overfitting_flagged": false,
+   "primary_metric_spread_across_periods": 0.2441,
+   "train_seconds": 0.02,
+   "predict_ms_per_1k_rows": 0.29,
+   "model_size_bytes": 1149,
+   "complexity": {
+    "lookup_cells": 76
+   },
+   "interpretability": "high"
+  },
+  {
+   "model_family": "logistic_regression",
+   "model_name": "Logistic Regression",
+   "best_experiment_id": "EXP_002",
+   "experiments_run": 4,
+   "failed_runs": 1,
+   "best_validation": {
+    "pr_auc": 0.588,
+    "roc_auc": 0.8555,
+    "brier": 0.1119,
+    "log_loss": 0.3536,
+    "ece": 0.051,
+    "recall_at_10pct_budget": 0.3602,
+    "precision_at_10pct_budget": 0.6603,
+    "prevalence": 0.1834,
+    "n": 6827
+   },
+   "train_validation_gap": -0.0115,
+   "overfitting_flagged": false,
+   "primary_metric_spread_across_periods": 0.2379,
+   "train_seconds": 0.11,
+   "predict_ms_per_1k_rows": 0.16,
+   "model_size_bytes": 1072,
+   "complexity": {
+    "coefficients": 44,
+    "non_zero_coefficients": 44
+   },
+   "interpretability": "high"
+  },
+  {
+   "model_family": "random_forest",
+   "model_name": "Random Forest",
+   "best_experiment_id": "EXP_006",
+   "experiments_run": 3,
+   "failed_runs": 0,
+   "best_validation": {
+    "pr_auc": 0.5754,
+    "roc_auc": 0.8481,
+    "brier": 0.1184,
+    "log_loss": 0.3692,
+    "ece": 0.0595,
+    "recall_at_10pct_budget": 0.345,
+    "precision_at_10pct_budget": 0.6325,
+    "prevalence": 0.1834,
+    "n": 6827
+   },
+   "train_validation_gap": 0.0431,
+   "overfitting_flagged": false,
+   "primary_metric_spread_across_periods": 0.2386,
+   "train_seconds": 1.61,
+   "predict_ms_per_1k_rows": 27.43,
+   "model_size_bytes": 10092083,
+   "complexity": {
+    "trees": 200,
+    "total_nodes": 125352,
+    "max_depth_reached": 12
+   },
+   "interpretability": "medium"
+  },
+  {
+   "model_family": "hist_gradient_boosting",
+   "model_name": "Histogram Gradient Boosting",
+   "best_experiment_id": "EXP_010",
+   "experiments_run": 3,
+   "failed_runs": 0,
+   "best_validation": {
+    "pr_auc": 0.5895,
+    "roc_auc": 0.8598,
+    "brier": 0.112,
+    "log_loss": 0.3531,
+    "ece": 0.0552,
+    "recall_at_10pct_budget": 0.3594,
+    "precision_at_10pct_budget": 0.6589,
+    "prevalence": 0.1834,
+    "n": 6827
+   },
+   "train_validation_gap": 0.0456,
+   "overfitting_flagged": false,
+   "primary_metric_spread_across_periods": 0.2112,
+   "train_seconds": 5.61,
+   "predict_ms_per_1k_rows": 23.17,
+   "model_size_bytes": 890440,
+   "complexity": {
+    "trees": 246,
+    "total_leaves": 7626
+   },
+   "interpretability": "medium"
+  }
+ ],
+ "decisions": [
+  {
+   "model_family": "random_forest",
+   "decision": "rejected",
+   "category": "inferior",
+   "best_experiment_id": "EXP_006",
+   "strongest_result": "best validation PR-AUC 0.5754 (EXP_006), Brier 0.1184, train-validation ROC-AUC gap 0.0431, 1.6s to train, 10.09 MB",
+   "limitation": "Its best validation PR-AUC is 0.0126 below the selected model's, recall at the 10% budget 0.3450 vs 0.3602.",
+   "reason": "Random Forest: Its best validation PR-AUC is 0.0126 below the selected model's, recall at the 10% budget 0.3450 vs 0.3602."
+  },
+  {
+   "model_family": "hist_gradient_boosting",
+   "decision": "rejected",
+   "category": "computationally_expensive",
+   "best_experiment_id": "EXP_010",
+   "strongest_result": "best validation PR-AUC 0.5895 (EXP_010), Brier 0.1120, train-validation ROC-AUC gap 0.0456, 5.6s to train, 0.89 MB",
+   "limitation": "Its validation PR-AUC is within 0.005 of the selected model's, but it takes 5.61s to train vs 0.11s, is 0.89 MB vs 1.1 KB, and is less interpretable (medium vs high).",
+   "reason": "Histogram Gradient Boosting: Its validation PR-AUC is within 0.005 of the selected model's, but it takes 5.61s to train vs 0.11s, is 0.89 MB vs 1.1 KB, and is less interpretable (medium vs high)."
+  }
+ ],
+ "final_selection": {
+  "status": "approved",
+  "experiment_id": "EXP_002",
+  "model_family": "logistic_regression",
+  "model_name": "Logistic Regression",
+  "hyperparameters": {
+   "C": 1.0,
+   "penalty": "l2",
+   "solver": "lbfgs",
+   "max_iter": 2000
+  },
+  "feature_set": "interactions",
+  "validation_metrics": {
+   "pr_auc": 0.588,
+   "roc_auc": 0.8555,
+   "brier": 0.1119,
+   "log_loss": 0.3536,
+   "ece": 0.051,
+   "recall_at_10pct_budget": 0.3602,
+   "precision_at_10pct_budget": 0.6603,
+   "prevalence": 0.1834,
+   "n": 6827
+  },
+  "test_metrics": {
+   "pr_auc": 0.5606,
+   "roc_auc": 0.8259,
+   "brier": 0.1306,
+   "log_loss": 0.4075,
+   "ece": 0.0591,
+   "recall_at_10pct_budget": 0.3108,
+   "precision_at_10pct_budget": 0.65,
+   "prevalence": 0.2093,
+   "n": 4597
+  },
+  "baseline_test_metrics": {
+   "pr_auc": 0.3457,
+   "roc_auc": 0.6816,
+   "brier": 0.1681,
+   "log_loss": 0.5386,
+   "ece": 0.112,
+   "recall_at_10pct_budget": 0.2058,
+   "precision_at_10pct_budget": 0.4258,
+   "prevalence": 0.2093,
+   "n": 4597
+  },
+  "test_evaluated_at": "2026-12-13T02:01:06",
+  "test_curves_path": "04_models/EXP_002/test_curves.json",
+  "selection_reason": "Logistic Regression EXP_002 (validation PR-AUC 0.5880) is within 0.005 of the best eligible run, Histogram Gradient Boosting EXP_010 (0.5895), and trains faster (0.11s vs 5.61s), so the tie-break rule selects it. It passes the selection rules: train-validation ROC-AUC gap -0.0115 (at most 0.05) and Brier 0.1119 (rule baseline 0.1464). It beats the rule baseline's validation PR-AUC (0.3409) by 0.2471.",
+  "business_implications": "At a 10% alert budget on the test period, flagging the riskiest orders would have caught 31.1% of late orders with 65.0% of flags correct, against 20.6% and 42.6% for the zone x hour rule.",
+  "known_limitations": [
+   "Test PR-AUC is 0.5606 vs validation 0.5880; test prevalence is 0.2093 vs 0.1834 in validation, after the October 2026 change.",
+   "Scores only at placement; it cannot react to what happens after the order is placed.",
+   "Trained only on orders placed before September 2026. The late share was 0.0942 in training, 0.1834 in validation and 0.2093 in test, so retrain or recalibrate before use.",
+   "The 10% alert budget is an assumption; the client hasn't set one.",
+   "Cancelled orders are excluded from the label; the client hasn't decided how to treat them."
+  ],
+  "business_success_criteria": {
+   "status": "unverified",
+   "detail": "BM1 (total delivery time under 45 minutes) can only be checked in the shadow-mode pilot with dispatcher actions; offline metrics measure ranking quality only."
+  },
+  "artifacts": {
+   "model_weights": "04_models/EXP_002/model.pkl",
+   "preprocessing": "04_models/EXP_002/preprocessing.pkl",
+   "model_config": "04_models/EXP_002/model_config.json",
+   "model_card": "05_selection/model_card.md",
+   "training_history": "04_models/EXP_002/training_history.json",
+   "experiment_logs": [
+    "03_experiments/registry.jsonl",
+    "03_experiments/run_log.txt"
+   ]
+  }
+ }
+}

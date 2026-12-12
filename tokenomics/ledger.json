@@ -361,18 +361,18 @@
    "completed": true,
    "where": "repo root",
    "start": "2026-12-08T20:44:18.869Z",
-   "end": "2026-12-10T21:07:23.670Z",
+   "end": "2026-12-11T11:56:04.790Z",
    "models": {
     "claude-opus-5-5": {
-     "input": 348,
-     "output": 399071,
-     "cache_read": 36333924,
+     "input": 688,
+     "output": 662648,
+     "cache_read": 71855578,
      "cache_write_5m": 0,
-     "cache_write_1h": 1120384,
-     "api_calls": 161
+     "cache_write_1h": 1927241,
+     "api_calls": 320
     }
    },
-   "cost_usd": 24.212669
+   "cost_usd": 43.044756
   },
   "af339721-80b6-463d-b53a-7b0454eb5a8b": {
    "key": "af339721-80b6-463d-b53a-7b0454eb5a8b",
@@ -427,18 +427,18 @@
    "completed": true,
    "where": "repo root",
    "start": "2026-12-10T19:40:12.776Z",
-   "end": "2026-12-10T21:07:54.581Z",
+   "end": "2026-12-12T20:44:10.957Z",
    "models": {
     "claude-opus-5-5": {
-     "input": 182,
-     "output": 191143,
-     "cache_read": 15719087,
+     "input": 394,
+     "output": 444691,
+     "cache_read": 36656001,
      "cache_write_5m": 0,
-     "cache_write_1h": 302147,
-     "api_calls": 84
+     "cache_write_1h": 1111373,
+     "api_calls": 188
     }
    },
-   "cost_usd": 9.384581
+   "cost_usd": 25.11758
   },
   "5fde3914-5b48-4a52-af45-34da298959e2": {
    "key": "5fde3914-5b48-4a52-af45-34da298959e2",
@@ -556,21 +556,87 @@
    "subagent": null,
    "kind": "development",
    "agent": null,
-   "completed": false,
+   "completed": true,
    "where": "repo root",
    "start": "2026-12-10T21:07:06.756Z",
-   "end": "2026-12-10T21:07:42.535Z",
+   "end": "2026-12-12T18:54:46.926Z",
    "models": {
     "claude-opus-5-5": {
-     "input": 6,
-     "output": 3407,
-     "cache_read": 122473,
+     "input": 130,
+     "output": 122805,
+     "cache_read": 8798842,
      "cache_write_5m": 0,
-     "cache_write_1h": 37020,
-     "api_calls": 3
+     "cache_write_1h": 486790,
+     "api_calls": 60
     }
    },
-   "cost_usd": 0.388819
+   "cost_usd": 8.110708
+  },
+  "6ce9e139-4b6a-478b-8278-4d94631c4959": {
+   "key": "6ce9e139-4b6a-478b-8278-4d94631c4959",
+   "session": "6ce9e139",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "eda-investigation-agent:eda-investigator",
+   "completed": true,
+   "where": "eda-investigation-agent test run 20261211-161022",
+   "start": "2026-12-11T10:40:26.755Z",
+   "end": "2026-12-11T11:10:14.116Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 100,
+     "output": 234424,
+     "cache_read": 8797896,
+     "cache_write_5m": 0,
+     "cache_write_1h": 396745,
+     "api_calls": 50
+    }
+   },
+   "cost_usd": 9.622419
+  },
+  "eb20b9c7-89e3-4b26-859c-b5566e85af6d": {
+   "key": "eb20b9c7-89e3-4b26-859c-b5566e85af6d",
+   "session": "eb20b9c7",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "experimentation-dag-agent:experimentation-dag",
+   "completed": true,
+   "where": "experimentation-dag-agent test run 20261213-020558",
+   "start": "2026-12-12T20:35:59.096Z",
+   "end": "2026-12-12T20:38:05.237Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 32,
+     "output": 14886,
+     "cache_read": 897896,
+     "cache_write_5m": 0,
+     "cache_write_1h": 92788,
+     "api_calls": 16
+    }
+   },
+   "cost_usd": 1.219731
+  },
+  "c57e5e64-7627-4e4c-883a-b144e5f6d051": {
+   "key": "c57e5e64-7627-4e4c-883a-b144e5f6d051",
+   "session": "c57e5e64",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "experimentation-dag-agent:experimentation-dag",
+   "completed": true,
+   "where": "experimentation-dag-agent test run 20261213-021228",
+   "start": "2026-12-12T20:42:28.958Z",
+   "end": "2026-12-12T20:43:36.384Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 14,
+     "output": 8135,
+     "cache_read": 160742,
+     "cache_write_5m": 0,
+     "cache_write_1h": 37172,
+     "api_calls": 7
+    }
+   },
+   "cost_usd": 0.49228
   }
  }
 }

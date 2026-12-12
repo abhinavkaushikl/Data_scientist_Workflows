@@ -1,0 +1,17 @@
+{
+  "name": "experimentation-dag-agent",
+  "version": "0.1.0",
+  "description": "Experimentation DAG Agent: turns the executed experiment registry (modelling plan, every run including failed ones, selection) into an interactive, standalone HTML DAG of the whole modelling journey, a checked DAG JSON and a short model comparison, with every value traced to the registry.",
+  "author": {
+    "name": "Abhinav Kaushik"
+  },
+  "keywords": [
+    "dag",
+    "experiment-tracking",
+    "lineage",
+    "model-selection",
+    "modelling",
+    "report",
+    "traceability"
+  ]
+}

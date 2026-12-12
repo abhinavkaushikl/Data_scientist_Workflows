@@ -1,0 +1,42 @@
+{
+ "experiment_id": "EXP_005",
+ "model_family": "random_forest",
+ "hyperparameters": {
+  "n_estimators": 200,
+  "max_depth": null,
+  "min_samples_leaf": 1,
+  "max_features": "sqrt"
+ },
+ "feature_set": "base",
+ "features": [
+  "hour",
+  "day_of_week",
+  "is_weekend",
+  "is_holiday",
+  "item_count",
+  "basket_value_gbp",
+  "distance_km",
+  "precipitation_mm",
+  "orders_placed_zone_last_60m",
+  "open_orders_zone",
+  "drivers_rostered_zone",
+  "open_orders_per_rostered_driver",
+  "recent_mean_delivery_min_zone_2h",
+  "recent_late_share_zone_2h",
+  "zone_central",
+  "zone_east",
+  "zone_north",
+  "zone_south",
+  "zone_west",
+  "store_S1",
+  "store_S2",
+  "store_S3",
+  "store_S4",
+  "weather_dry",
+  "weather_light_rain",
+  "weather_heavy_rain",
+  "weather_snow"
+ ],
+ "seed": 42,
+ "sklearn_version": "1.6.1"
+}

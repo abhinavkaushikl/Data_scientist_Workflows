@@ -1,0 +1,2686 @@
+{
+  "agent_name": "Principal Data Scientist EDA Investigation Agent",
+  "source_inputs": {
+    "problem_formulation": true,
+    "data_connector": true
+  },
+  "dataset_inventory": [
+    {
+      "kind": "dataset",
+      "source_id": "S1",
+      "object": "orders",
+      "rows": "60,184",
+      "time_range": "placed_at 2025-09-01 to 2026-12-07",
+      "role": "Order entity: type, zone, store, attributes, final status",
+      "notes": "order_type separates on_demand from scheduled; status is a final, overwritten state (leakage); delivery_postcode is personal and was used only as a 0/1 flag for district ZZ9."
+    },
+    {
+      "kind": "dataset",
+      "source_id": "S1",
+      "object": "order_events",
+      "rows": "415,647",
+      "time_range": "event_at 2025-09-01 to 2026-12-08",
+      "role": "Append-only status history; source of the target and stage durations",
+      "notes": "Eight event types plus cancelled; out_for_delivery (dispatch_legacy) renamed en_route (dispatch_v2) from 2026-10-05."
+    },
+    {
+      "kind": "dataset",
+      "source_id": "S1",
+      "object": "dispatch_assignments",
+      "rows": "58,038",
+      "time_range": "assigned_at 2025-09-01 to 2026-12-08",
+      "role": "Driver assignment, batching (stop_number)",
+      "notes": "completed_at and picked_up_at duplicate event timestamps exactly (leakage)."
+    },
+    {
+      "kind": "dataset",
+      "source_id": "S1",
+      "object": "cancellations",
+      "rows": "2,224",
+      "time_range": "cancelled_at 2025-09-01 to 2026-12-07",
+      "role": "Competing outcome; survivorship analysis",
+      "notes": "Reason and initiator for every cancelled order; none later than 55 min elapsed."
+    },
+    {
+      "kind": "dataset",
+      "source_id": "S1",
+      "object": "complaints",
+      "rows": "1,877",
+      "time_range": "created_at 2025-09-01 to 2026-12-08",
+      "role": "BM3 and BM7; never a feature or label",
+      "notes": "90.7% linked to an order; customer_id used only for orphan checks."
+    },
+    {
+      "kind": "dataset",
+      "source_id": "S1",
+      "object": "shifts",
+      "rows": "6,871",
+      "time_range": "shift_start 2025-09-01 to 2026-12-07",
+      "role": "Roster and worked hours per zone (capacity, BM6)",
+      "notes": "status worked or no_show is known only at or after shift start."
+    },
+    {
+      "kind": "dataset",
+      "source_id": "S1",
+      "object": "drivers",
+      "rows": "30",
+      "time_range": "started_on 2022-04-13 to 2026-11-23",
+      "role": "Driver group (employee, partner, temporary) and partner company",
+      "notes": "full_name and phone are personal and were never read; eight QuickWheels drivers left on 2026-10-12."
+    },
+    {
+      "kind": "dataset",
+      "source_id": "S1",
+      "object": "business_changes",
+      "rows": "8",
+      "time_range": "2025-11-17 to 2026-11-23",
+      "role": "Dated operational changes used as chart markers and Chow-test candidates",
+      "notes": "Five changes fall between 2026-09-28 and 2026-10-26; completeness not verified."
+    },
+    {
+      "kind": "dataset",
+      "source_id": "S1",
+      "object": "zones",
+      "rows": "5",
+      "time_range": "static",
+      "role": "Zone to serving store",
+      "notes": "Central and East both served by store S1."
+    },
+    {
+      "kind": "dataset",
+      "source_id": "S1",
+      "object": "stores",
+      "rows": "4",
+      "time_range": "opened_on 2021-03-01 to 2023-05-20",
+      "role": "Fulfilment site",
+      "notes": "Latitude and longitude not used."
+    },
+    {
+      "kind": "dataset",
+      "source_id": "S1",
+      "object": "weather_daily",
+      "rows": "463",
+      "time_range": "2025-09-01 to 2026-12-07",
+      "role": "External conditions (daily)",
+      "notes": "Daily totals only; risky as a live feature."
+    },
+    {
+      "kind": "dataset",
+      "source_id": "S1",
+      "object": "holidays",
+      "rows": "8",
+      "time_range": "2025-12-25 to 2026-08-31",
+      "role": "Calendar context",
+      "notes": "Ends 2026-08-31; Christmas 2026 missing."
+    },
+    {
+      "kind": "dataset",
+      "source_id": "S1",
+      "object": "customers",
+      "rows": "8,501",
+      "time_range": "signed_up_on 2023-01-01 to 2026-12-07",
+      "role": "Join integrity only",
+      "notes": "Personal columns counted, never shown."
+    },
+    {
+      "kind": "dataset",
+      "source_id": "S1",
+      "object": "driver_gps_pings",
+      "rows": null,
+      "time_range": "not queried",
+      "role": "Optional GPS tier",
+      "notes": "Blocked: use not approved by the client; not opened, counted or sampled."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R1",
+      "requirement": "Order event log with timestamps",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "status": "Available",
+      "objects": [
+        "order_events"
+      ],
+      "evidence": "All 48,946 delivered on-demand orders have the full chain of six intermediate events; log is append-only (event id vs time rho 1.00)."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R2",
+      "requirement": "Order attributes: item count, basket size, site, zone or distance",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "status": "Available",
+      "objects": [
+        "orders"
+      ],
+      "evidence": "No missing values in item_count, basket_value_gbp, distance_km, store_id or zone_id; address only as a personal postcode."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R3",
+      "requirement": "Dispatch/driver assignment records",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "status": "Available",
+      "objects": [
+        "dispatch_assignments"
+      ],
+      "evidence": "58,038 assignments, one per dispatched order; completed_at and picked_up_at are outcome copies."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R4",
+      "requirement": "Driver roster, shift and availability records",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "status": "Available",
+      "objects": [
+        "shifts",
+        "drivers"
+      ],
+      "evidence": "6,871 shifts with zone and worked/no-show status; 98.3% of assignments fall inside a worked shift of the same driver."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R5",
+      "requirement": "Order cancellation records",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "status": "Available",
+      "objects": [
+        "cancellations",
+        "order_events"
+      ],
+      "evidence": "2,224 cancelled orders each have a cancellation row and event."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R6",
+      "requirement": "Driver GPS (optional tier)",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "status": "Requires verification",
+      "objects": [
+        "driver_gps_pings"
+      ],
+      "evidence": "Blocked in the connection map (use not approved); not queried."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R7",
+      "requirement": "External context: weather, calendar/holidays",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "status": "Partially available",
+      "objects": [
+        "weather_daily",
+        "holidays"
+      ],
+      "evidence": "Weather is daily only; the holiday table has 8 rows ending 2026-08-31."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R8",
+      "requirement": "Order entity",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2",
+        "ML3"
+      ],
+      "status": "Available",
+      "objects": [
+        "orders"
+      ],
+      "evidence": "60,184 orders, unique order_id (0 duplicated)."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R9",
+      "requirement": "Order event entity",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "status": "Available",
+      "objects": [
+        "order_events"
+      ],
+      "evidence": "0 repeated order-event pairs; 0 orphan events."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R10",
+      "requirement": "Fulfilment site/store",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "status": "Available",
+      "objects": [
+        "stores",
+        "orders"
+      ],
+      "evidence": "Four stores; every order joins to one (0 orphans)."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R11",
+      "requirement": "Delivery zone",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "status": "Available",
+      "objects": [
+        "zones",
+        "orders"
+      ],
+      "evidence": "Five zones; every order joins to one (0 orphans)."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R12",
+      "requirement": "Driver (aggregate availability at minimum)",
+      "ml_problem_ids": [
+        "ML1"
+      ],
+      "status": "Available",
+      "objects": [
+        "drivers",
+        "shifts"
+      ],
+      "evidence": "Driver groups and worked hours per zone and day computed without personal columns."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R13",
+      "requirement": "Shift",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "status": "Available",
+      "objects": [
+        "shifts"
+      ],
+      "evidence": "Shift length median 6 h; 0 orphan shifts."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R14",
+      "requirement": "Scoring snapshot (order x landmark)",
+      "ml_problem_ids": [
+        "ML1"
+      ],
+      "status": "Partially available",
+      "objects": [
+        "order_events"
+      ],
+      "evidence": "No snapshot table; the append-only event log allows point-in-time reconstruction (0 id/time inversions within orders)."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R15",
+      "requirement": "Y = 1[T >= 45]",
+      "ml_problem_ids": [
+        "ML1"
+      ],
+      "status": "Available",
+      "objects": [
+        "order_events",
+        "orders"
+      ],
+      "evidence": "Prevalence 11.7% pooled; 9.4% at baseline, 32.6% in P2."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R16",
+      "requirement": "Y60 = 1[T > 60]",
+      "ml_problem_ids": [
+        "ML1"
+      ],
+      "status": "Available",
+      "objects": [
+        "order_events",
+        "orders"
+      ],
+      "evidence": "Prevalence 5.9% pooled (2,899 orders)."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R17",
+      "requirement": "Cancellation as a competing outcome",
+      "ml_problem_ids": [
+        "ML1"
+      ],
+      "status": "Available",
+      "objects": [
+        "cancellations",
+        "order_events"
+      ],
+      "evidence": "2,145 cancelled on-demand orders with elapsed time and reason."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R18",
+      "requirement": "History covering both regimes",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "status": "Available",
+      "objects": [
+        "orders",
+        "order_events"
+      ],
+      "evidence": "Baseline 40,413 labelled orders; post-change P2 1,682 and P3 5,207."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R19",
+      "requirement": "A full annual cycle including peaks",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "status": "Partially available",
+      "objects": [
+        "orders"
+      ],
+      "evidence": "Fifteen months; one December peak (2025), miss rate 12.6%."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R20",
+      "requirement": "Most recent weeks reserved as the test set",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "status": "Available",
+      "objects": [
+        "orders"
+      ],
+      "evidence": "Data to 2026-12-07; the latest weeks lie wholly in the post-change regime (P3)."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R21",
+      "requirement": "Scoring snapshot including landmarks after 45 minutes",
+      "ml_problem_ids": [
+        "ML2"
+      ],
+      "status": "Partially available",
+      "objects": [
+        "order_events"
+      ],
+      "evidence": "Constructible from events; 5,748 orders remain open past 45 minutes."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R22",
+      "requirement": "T = t_delivered - t_placed",
+      "ml_problem_ids": [
+        "ML2"
+      ],
+      "status": "Available",
+      "objects": [
+        "order_events"
+      ],
+      "evidence": "Median 28.1 min; 0 non-positive values."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R23",
+      "requirement": "R = t_delivered - tau",
+      "ml_problem_ids": [
+        "ML2"
+      ],
+      "status": "Available",
+      "objects": [
+        "order_events"
+      ],
+      "evidence": "Derivable for any landmark from the same events."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R24",
+      "requirement": "Sufficient T > 60 cases per segment",
+      "ml_problem_ids": [
+        "ML2"
+      ],
+      "status": "Partially available",
+      "objects": [
+        "order_events",
+        "orders"
+      ],
+      "evidence": "2,899 in total but only 336 in P2; per-zone post-change cells are small."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R25",
+      "requirement": "Order event log (ML3)",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "status": "Available",
+      "objects": [
+        "order_events"
+      ],
+      "evidence": "Stage decomposition adds up to T exactly (max error 0.000 min)."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R26",
+      "requirement": "Complaints with category, channel and order linkage",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "status": "Partially available",
+      "objects": [
+        "complaints"
+      ],
+      "evidence": "Linkage 90.7%; phone 75%, social 71%."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R27",
+      "requirement": "Cancellation records (ML3)",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "status": "Available",
+      "objects": [
+        "cancellations"
+      ],
+      "evidence": "As R5."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R28",
+      "requirement": "Driver roster/shift records (ML3)",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "status": "Available",
+      "objects": [
+        "shifts",
+        "drivers"
+      ],
+      "evidence": "Worked driver-hours per day computed for every day."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R29",
+      "requirement": "Dated log of business changes",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "status": "Requires verification",
+      "objects": [
+        "business_changes"
+      ],
+      "evidence": "8 dated entries; whether it is complete is unknown."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R30",
+      "requirement": "Order event/stage",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "status": "Available",
+      "objects": [
+        "order_events"
+      ],
+      "evidence": "Six stages from placed to delivered with no negative durations."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R31",
+      "requirement": "Complaint entity",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "status": "Available",
+      "objects": [
+        "complaints"
+      ],
+      "evidence": "1,877 complaints, unique ids."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R32",
+      "requirement": "Zone (ML3)",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "status": "Available",
+      "objects": [
+        "zones",
+        "orders"
+      ],
+      "evidence": "As R11."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R33",
+      "requirement": "Site (ML3)",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "status": "Available",
+      "objects": [
+        "stores",
+        "orders"
+      ],
+      "evidence": "As R10."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R34",
+      "requirement": "Day / hour aggregate",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "status": "Available",
+      "objects": [
+        "orders",
+        "order_events"
+      ],
+      "evidence": "Daily and weekly series complete for every day from 2025-09-01."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R35",
+      "requirement": "Business change event",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "status": "Available",
+      "objects": [
+        "business_changes"
+      ],
+      "evidence": "As R29."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R36",
+      "requirement": "No label (descriptive analysis)",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "status": "Not applicable",
+      "objects": [],
+      "evidence": "ML3 needs no label."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R37",
+      "requirement": "Baseline well before October 2026",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "status": "Available",
+      "objects": [
+        "orders"
+      ],
+      "evidence": "Stationary baseline from 2025-09-01 to 2026-09-27 (ADF p 0.000, KPSS p ≥ 0.10)."
+    },
+    {
+      "kind": "requirement_mapping",
+      "requirement_id": "R38",
+      "requirement": "Prior-year data for the same months",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "status": "Partially available",
+      "objects": [
+        "orders"
+      ],
+      "evidence": "Oct–Nov 2025 available (6,483 orders); only one earlier season."
+    }
+  ],
+  "data_quality": {
+    "missing_values": [
+      {
+        "dataset": "orders",
+        "columns": [
+          "slot_start",
+          "slot_end"
+        ],
+        "observation": "Missing for 51,091 orders",
+        "count": "51,091",
+        "share": "84.9%",
+        "pattern": "Exactly the on-demand orders, every month",
+        "interpretation": "Not applicable to on-demand orders",
+        "mechanism_hypothesis": "Structural",
+        "result_refs": [
+          "profile_orders",
+          "order_type_slots",
+          "miss_orders"
+        ]
+      },
+      {
+        "dataset": "complaints",
+        "columns": [
+          "order_id"
+        ],
+        "observation": "No order id on 175 complaints",
+        "count": "175",
+        "share": "9.3%",
+        "pattern": "Only phone (75% linked) and social (71% linked); app and email always linked",
+        "interpretation": "Propensity measured on linked complaints over-represents app and email; linkage improves as the app share grows",
+        "mechanism_hypothesis": "MAR given channel (the channel does not capture the order); not related to lateness as far as the data shows",
+        "result_refs": [
+          "complaint_linkage_channel",
+          "miss_complaints"
+        ]
+      },
+      {
+        "dataset": "dispatch_assignments",
+        "columns": [
+          "picked_up_at",
+          "completed_at"
+        ],
+        "observation": "77 and 78 missing",
+        "count": "78",
+        "share": "0.1%",
+        "pattern": "Orders cancelled after a driver was assigned (78 rows)",
+        "interpretation": "No pickup or delivery took place",
+        "mechanism_hypothesis": "Structural",
+        "result_refs": [
+          "profile_dispatch_assignments",
+          "status_consistency",
+          "miss_dispatch"
+        ]
+      },
+      {
+        "dataset": "drivers",
+        "columns": [
+          "partner_company",
+          "left_on"
+        ],
+        "observation": "19 missing each",
+        "count": "19",
+        "share": "63.3%",
+        "pattern": "Employees (no partner) and active drivers (not left)",
+        "interpretation": "True absence, not missing data",
+        "mechanism_hypothesis": "Structural",
+        "result_refs": [
+          "profile_drivers"
+        ]
+      },
+      {
+        "dataset": "order_events",
+        "columns": [
+          "picking_started",
+          "picked",
+          "driver_assigned"
+        ],
+        "observation": "Intermediate events absent only for cancelled orders; 0 delivered orders lack any stage event",
+        "count": "889",
+        "share": "41.4%",
+        "pattern": "Events stop at cancellation (41.4% of cancellations happen before picking ends)",
+        "interpretation": "Stage decomposition is complete for every delivered order",
+        "mechanism_hypothesis": "Structural",
+        "result_refs": [
+          "event_completeness_total",
+          "event_completeness_month",
+          "cancel_stage"
+        ]
+      }
+    ],
+    "duplicates": [
+      {
+        "dataset": "all approved tables",
+        "columns": [
+          "primary keys"
+        ],
+        "observation": "No exact duplicate rows and no duplicated keys in orders, order_events, dispatch_assignments, cancellations, complaints, shifts, customers or weather_daily",
+        "count": "0",
+        "share": "0",
+        "pattern": "None",
+        "interpretation": "No deduplication needed",
+        "result_refs": [
+          "dup_checks"
+        ]
+      },
+      {
+        "dataset": "order_events",
+        "columns": [
+          "order_id",
+          "event_type"
+        ],
+        "observation": "No order has the same event type twice",
+        "count": "0",
+        "share": "0",
+        "pattern": "None",
+        "interpretation": "Each status is recorded once; first-occurrence logic is not needed but is harmless",
+        "result_refs": [
+          "event_repeats",
+          "event_exact_repeat_pairs"
+        ]
+      },
+      {
+        "dataset": "drivers",
+        "columns": [
+          "phone"
+        ],
+        "observation": "29 distinct values for 30 drivers",
+        "count": "29",
+        "share": null,
+        "pattern": "Two drivers share one number (values never read)",
+        "interpretation": "Minor master-data issue; irrelevant to the analyses",
+        "result_refs": [
+          "profile_drivers"
+        ]
+      }
+    ],
+    "invalid_values": [
+      {
+        "dataset": "order_events",
+        "columns": [
+          "event_type",
+          "source_system"
+        ],
+        "observation": "out_for_delivery (dispatch_legacy) stops and en_route (dispatch_v2) starts in October 2026",
+        "count": "9,207",
+        "share": null,
+        "pattern": "Code rename at the dispatch system change on 2026-10-05",
+        "interpretation": "A stage definition using only one code silently loses every order on the other side of the change",
+        "result_refs": [
+          "cot_event_type",
+          "cot_source_system",
+          "event_source"
+        ]
+      },
+      {
+        "dataset": "order_events",
+        "columns": [
+          "event_at"
+        ],
+        "observation": "No negative stage durations in any of the six stages; no non-positive T",
+        "count": "0",
+        "share": "0",
+        "pattern": "None",
+        "interpretation": "Events are in order; durations are trustworthy",
+        "result_refs": [
+          "stage_order_checks",
+          "label_coverage"
+        ]
+      },
+      {
+        "dataset": "order_events",
+        "columns": [
+          "event_at"
+        ],
+        "observation": "1,213 same-driver delivery pairs less than a minute apart (918 at baseline, before batching existed)",
+        "count": "1,213",
+        "share": null,
+        "pattern": "Present in all periods",
+        "interpretation": "Possible bulk confirmation of deliveries by drivers; adds noise to the delivered timestamp. Seconds are not heaped at zero (1.7%)",
+        "result_refs": [
+          "delivery_stacking",
+          "delivered_seconds_zero"
+        ]
+      },
+      {
+        "dataset": "dispatch_assignments",
+        "columns": [
+          "assigned_at",
+          "driver_id"
+        ],
+        "observation": "98.3% of assignments fall inside a worked shift of the same driver; 0 during a no-show shift",
+        "count": "57,066",
+        "share": "98.3%",
+        "pattern": "Similar before and after 2026-10-05",
+        "interpretation": "Roster and dispatch agree closely; the small remainder may be shift overruns",
+        "result_refs": [
+          "assign_in_shift",
+          "assign_in_shift_period"
+        ]
+      },
+      {
+        "dataset": "cancellations",
+        "columns": [
+          "cancelled_at"
+        ],
+        "observation": "No cancellation is recorded later than 55 minutes after placement",
+        "count": "2,145",
+        "share": "4.2%",
+        "pattern": "Hard ceiling in every period",
+        "interpretation": "Probably a product rule; the competing outcome is truncated",
+        "result_refs": [
+          "cancel_elapsed_desc",
+          "cancel_elapsed_hist"
+        ]
+      },
+      {
+        "dataset": "holidays",
+        "columns": [
+          "holiday_date"
+        ],
+        "observation": "Calendar ends 2026-08-31",
+        "count": "8",
+        "share": null,
+        "pattern": "No entries for late 2026",
+        "interpretation": "Christmas 2026 would be treated as a normal day",
+        "result_refs": [
+          "profile_holidays"
+        ]
+      }
+    ],
+    "outliers": [
+      {
+        "dataset": "order_events",
+        "columns": [
+          "T (placed to delivered)"
+        ],
+        "observation": "IQR 1.5x flags 3,696 orders above 53.6 min; z-score flags 742; 295 orders exceed three hours (max 1,074 min)",
+        "count": "295",
+        "share": "0.60%",
+        "pattern": "Placed throughout the day; 90% of their time is waiting for a driver; 30 delivered the next day",
+        "interpretation": "Rare real events (backlogs), not errors; the tail the complaints describe",
+        "result_refs": [
+          "t_outliers",
+          "t_over_180",
+          "ext_wait_share",
+          "ext_by_hour_placed"
+        ]
+      },
+      {
+        "dataset": "orders",
+        "columns": [
+          "distance_km"
+        ],
+        "observation": "IQR 3x flags 295 orders above 8.9 km; max 13.8 km",
+        "count": "295",
+        "share": "0.6%",
+        "pattern": "More frequent after the East extension to ZZ9 (mean 6.3 km)",
+        "interpretation": "Different population (new district), not errors",
+        "result_refs": [
+          "dist_outliers",
+          "east_dist_zz9"
+        ]
+      },
+      {
+        "dataset": "orders",
+        "columns": [
+          "basket_value_gbp"
+        ],
+        "observation": "IQR 3x flags 323 baskets above GBP 188; max GBP 367",
+        "count": "323",
+        "share": "0.6%",
+        "pattern": "Large baskets track large item counts (rho 0.95)",
+        "interpretation": "Rare real large orders",
+        "result_refs": [
+          "basket_outliers",
+          "spearman_items_basket"
+        ]
+      }
+    ]
+  },
+  "data_treatment_recommendations": [
+    {
+      "issue": "Extreme delivery times (over three hours)",
+      "dataset": "order_events",
+      "columns": [
+        "placed",
+        "delivered"
+      ],
+      "options_considered": [
+        "keep",
+        "flag",
+        "cap",
+        "exclude"
+      ],
+      "recommended": "Keep and flag next-day deliveries; never cap or exclude the label; report ML2 tail metrics with and without them",
+      "rationale": "Real backlog events concentrated in the driver-wait stage and central to BM2",
+      "risks": "Capping hides the complaint-generating tail; keeping them makes mean-based metrics unstable",
+      "fit_on": "training data only",
+      "status": "recommended, not implemented"
+    },
+    {
+      "issue": "Cancelled on-demand orders (competing outcome)",
+      "dataset": "orders, cancellations",
+      "columns": [
+        "status",
+        "reason",
+        "cancelled_at"
+      ],
+      "options_considered": [
+        "exclude",
+        "count as miss",
+        "count only 'taking too long' as miss",
+        "ask the client"
+      ],
+      "recommended": "Exclude from the primary label as the formulation states; report the cancellation-inclusive BM1 alongside; ask the client to decide",
+      "rationale": "46% of 'taking too long' cancellations occur at 45 minutes or later; P2 miss rate 32.6% vs 38.6% including cancellations",
+      "risks": "Survivorship bias strongest in the worst weeks",
+      "fit_on": "training data only",
+      "status": "recommended, not implemented"
+    },
+    {
+      "issue": "Scheduled-slot orders",
+      "dataset": "orders",
+      "columns": [
+        "order_type",
+        "slot_start",
+        "slot_end"
+      ],
+      "options_considered": [
+        "exclude",
+        "define lateness against slot end"
+      ],
+      "recommended": "Exclude from ML1/ML2 labels; track slot lateness separately (0.9% delivered after slot end)",
+      "rationale": "Placed-to-delivered for scheduled orders reflects customer choice (median 1,864 min)",
+      "risks": "Including them would corrupt labels",
+      "fit_on": "training data only",
+      "status": "recommended, not implemented"
+    },
+    {
+      "issue": "Event code rename out_for_delivery → en_route",
+      "dataset": "order_events",
+      "columns": [
+        "event_type",
+        "source_system"
+      ],
+      "options_considered": [
+        "map to one code",
+        "fix upstream",
+        "ignore"
+      ],
+      "recommended": "Map both codes to one stage in feature pipelines; keep source_system as a regime flag",
+      "rationale": "The rename coincides with the change being studied",
+      "risks": "Stage features vanish after 2026-10-05",
+      "fit_on": "training data only",
+      "status": "recommended, not implemented"
+    },
+    {
+      "issue": "Outcome copies in dispatch_assignments and orders",
+      "dataset": "dispatch_assignments, orders",
+      "columns": [
+        "completed_at",
+        "picked_up_at",
+        "status"
+      ],
+      "options_considered": [
+        "exclude as features",
+        "use as label check only"
+      ],
+      "recommended": "Exclude as features; use only to cross-check the label",
+      "rationale": "completed_at equals the delivered event for 57,960 orders",
+      "risks": "Direct leakage",
+      "fit_on": "training data only",
+      "status": "recommended, not implemented"
+    },
+    {
+      "issue": "Complaints without order id",
+      "dataset": "complaints",
+      "columns": [
+        "order_id",
+        "channel"
+      ],
+      "options_considered": [
+        "keep in counts",
+        "exclude from propensity",
+        "ask the client for linkage"
+      ],
+      "recommended": "Keep in volume counts, exclude from linked propensity, ask the client whether phone and social complaints can be linked",
+      "rationale": "Missing only for phone and social",
+      "risks": "Propensity skewed towards app and email",
+      "fit_on": "training data only",
+      "status": "recommended, not implemented"
+    },
+    {
+      "issue": "Deliveries by the same driver under a minute apart",
+      "dataset": "order_events, dispatch_assignments",
+      "columns": [
+        "event_at",
+        "driver_id"
+      ],
+      "options_considered": [
+        "keep",
+        "flag",
+        "ask the client"
+      ],
+      "recommended": "Flag and ask the client whether drivers confirm deliveries in bulk",
+      "rationale": "1,213 pairs, present before batching existed",
+      "risks": "Noisy delivered timestamps if bulk confirmation is common",
+      "fit_on": "training data only",
+      "status": "recommended, not implemented"
+    },
+    {
+      "issue": "Incomplete holiday calendar and daily-only weather",
+      "dataset": "holidays, weather_daily",
+      "columns": [
+        "holiday_date",
+        "precipitation_mm"
+      ],
+      "options_considered": [
+        "fix upstream",
+        "drop the feature",
+        "use forecasts"
+      ],
+      "recommended": "Complete the holiday calendar upstream; use forecast or hourly weather if weather becomes a live feature",
+      "rationale": "Calendar ends 2026-08-31; daily totals include hours after the scoring time",
+      "risks": "Missed holiday effects; weather leakage",
+      "fit_on": "training data only",
+      "status": "recommended, not implemented"
+    }
+  ],
+  "univariate_findings": [
+    {
+      "id": "U1",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2",
+        "ML3"
+      ],
+      "datasets": [
+        "order_events",
+        "orders"
+      ],
+      "columns": [
+        "T"
+      ],
+      "observation": "T median 28.1 min, mean 33.9, P95 65.5, P99 147, skewness 10.8",
+      "interpretation": "Heavy right tail; medians, P90s and threshold rates describe it better than means",
+      "confidence": "high",
+      "result_refs": [
+        "t_desc",
+        "t_hist"
+      ]
+    },
+    {
+      "id": "U2",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2",
+        "ML3"
+      ],
+      "datasets": [
+        "order_events"
+      ],
+      "columns": [
+        "picked → driver_assigned"
+      ],
+      "observation": "Wait for a driver: median 2.5 min, P95 36.8, max 1,048; picking P95 13.3; travel P95 20.3",
+      "interpretation": "The waiting stage is the only stage with a heavy tail",
+      "confidence": "high",
+      "result_refs": [
+        "desc_s_wait_driver",
+        "desc_s_picking",
+        "desc_s_travel",
+        "wait_hist"
+      ]
+    },
+    {
+      "id": "U3",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "datasets": [
+        "order_events"
+      ],
+      "columns": [
+        "delivered event_at"
+      ],
+      "observation": "No heaping: 1.7% of T values are whole minutes and 1.7% of delivered timestamps fall on second zero; the count of orders falls smoothly across 40 to 50 minutes",
+      "interpretation": "No sign of manual rounding or gaming of the 45-minute threshold",
+      "confidence": "high",
+      "result_refs": [
+        "t_rounding",
+        "delivered_seconds_zero",
+        "t_hist_fine"
+      ]
+    },
+    {
+      "id": "U4",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "datasets": [
+        "orders"
+      ],
+      "columns": [
+        "distance_km",
+        "item_count",
+        "basket_value_gbp"
+      ],
+      "observation": "Distance median 2.61 km (max 13.8); items median 12; basket median GBP 40.06; none missing, zero or negative",
+      "interpretation": "Clean, right-skewed attributes",
+      "confidence": "high",
+      "result_refs": [
+        "dist_desc",
+        "items_desc",
+        "basket_desc"
+      ]
+    },
+    {
+      "id": "U5",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "datasets": [
+        "orders"
+      ],
+      "columns": [
+        "basket_value_gbp"
+      ],
+      "observation": "Share of baskets between the old and new free-delivery minimum: 7.7% before 2026-04-13 and 7.7% after",
+      "interpretation": "No visible reaction to the pricing change BC002",
+      "confidence": "medium",
+      "result_refs": [
+        "basket_band_share"
+      ]
+    },
+    {
+      "id": "U6",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "datasets": [
+        "orders"
+      ],
+      "columns": [
+        "placed_at"
+      ],
+      "observation": "On-demand orders are placed between hour 8 and hour 21; the hourly profile is stable across months",
+      "interpretation": "No time-zone or daylight-saving recording shift",
+      "confidence": "medium",
+      "result_refs": [
+        "first_last_hour",
+        "hour_month_heat"
+      ]
+    }
+  ],
+  "bivariate_findings": [
+    {
+      "id": "B1",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "datasets": [
+        "orders"
+      ],
+      "columns": [
+        "item_count",
+        "basket_value_gbp"
+      ],
+      "observation": "Spearman rho 0.95",
+      "interpretation": "Redundant pair; use one",
+      "confidence": "high",
+      "result_refs": [
+        "spearman_items_basket",
+        "corr_features"
+      ]
+    },
+    {
+      "id": "B2",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "datasets": [
+        "orders",
+        "order_events"
+      ],
+      "columns": [
+        "distance_km",
+        "T"
+      ],
+      "observation": "rho 0.44; miss rate rises from 6.0% under 2 km to 34.4% at 6 km or more at baseline",
+      "interpretation": "Distance is the strongest static order attribute",
+      "confidence": "high",
+      "result_refs": [
+        "feature_screen",
+        "rate45_dist_base",
+        "rate45_dist_post"
+      ]
+    },
+    {
+      "id": "B3",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "datasets": [
+        "dispatch_assignments",
+        "shifts",
+        "order_events"
+      ],
+      "columns": [
+        "orders per driver-hour",
+        "wait for driver"
+      ],
+      "observation": "Daily Spearman rho 0.62 at baseline, 0.74 from 2026-09-28",
+      "interpretation": "Consistent with a capacity effect (BM6); not causal, as load, season and dispatch changes co-move",
+      "confidence": "medium",
+      "result_refs": [
+        "spearman_dcr_wait_base",
+        "spearman_dcr_wait_post",
+        "dcr_vs_wait_scatter"
+      ]
+    },
+    {
+      "id": "B4",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "datasets": [
+        "orders",
+        "order_events"
+      ],
+      "columns": [
+        "zone_id",
+        "hour"
+      ],
+      "observation": "Cramér's V with Y: zone 0.17, hour 0.18, store 0.04, day of week 0.06, holiday 0.008",
+      "interpretation": "Zone and hour matter; holiday and store barely do once zone is known",
+      "confidence": "high",
+      "result_refs": [
+        "cv_zone",
+        "cv_hour",
+        "cv_store",
+        "cv_dow",
+        "cv_holiday"
+      ]
+    },
+    {
+      "id": "B5",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2",
+        "ML3"
+      ],
+      "datasets": [
+        "dispatch_assignments",
+        "order_events"
+      ],
+      "columns": [
+        "stop_number",
+        "T"
+      ],
+      "observation": "From 2026-10-05, second stops late 54.9% vs first stops 15.8% (rank-biserial 0.64)",
+      "interpretation": "Batching is associated with lateness, but may be a symptom of load; stop_number is only known after assignment",
+      "confidence": "medium",
+      "result_refs": [
+        "t_by_stop_post",
+        "mw_stop_post",
+        "batched_by_period"
+      ]
+    }
+  ],
+  "target_analysis": [
+    {
+      "id": "T1",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "datasets": [
+        "order_events",
+        "orders"
+      ],
+      "columns": [
+        "placed",
+        "delivered",
+        "order_type"
+      ],
+      "observation": "Target rebuilt from events for 48,946 delivered on-demand orders (81.3%); excluded 9,093 scheduled and 2,145 cancelled on-demand orders; matches dispatch completion for all",
+      "interpretation": "Label is well defined and verifiable",
+      "confidence": "high",
+      "result_refs": [
+        "label_coverage",
+        "leak_dispatch_cols"
+      ]
+    },
+    {
+      "id": "T2",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2",
+        "ML3"
+      ],
+      "datasets": [
+        "order_events",
+        "orders"
+      ],
+      "columns": [
+        "T"
+      ],
+      "observation": "T ≥ 45: 9.4% (9.2%–9.7%) at baseline, 16.9% in P1, 32.6% in P2, 21.2% in P3. T > 60: 4.6%, 20.0% in P2",
+      "interpretation": "Prevalence is regime-dependent; never pool it",
+      "confidence": "high",
+      "result_refs": [
+        "t_by_period",
+        "t60_by_period",
+        "prev45",
+        "prev60"
+      ]
+    },
+    {
+      "id": "T3",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "datasets": [
+        "order_events",
+        "orders"
+      ],
+      "columns": [
+        "T"
+      ],
+      "observation": "Oct–Nov 2026 miss rate 23.0% vs 9.5% a year earlier; median T +3.9 min (CI 3.5 to 4.3)",
+      "interpretation": "Seasonality alone does not explain the rise (one prior season only)",
+      "confidence": "medium",
+      "result_refs": [
+        "yoy_octnov",
+        "t_by_month"
+      ]
+    },
+    {
+      "id": "T4",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "datasets": [
+        "orders",
+        "order_events"
+      ],
+      "columns": [
+        "status"
+      ],
+      "observation": "0 orders open at extract time; latest placement 2026-12-07",
+      "interpretation": "No label censoring; labels mature at delivery",
+      "confidence": "high",
+      "result_refs": [
+        "label_coverage"
+      ]
+    },
+    {
+      "id": "T5",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2",
+        "ML3"
+      ],
+      "datasets": [
+        "cancellations",
+        "order_events"
+      ],
+      "columns": [
+        "cancelled_at",
+        "reason"
+      ],
+      "observation": "Cancellation rate 3.7% at baseline, 8.9% in P2; 'taking too long' 1.9% → 7.0%, median elapsed 44.2 min",
+      "interpretation": "Survivorship: late-running orders leave the label in the worst weeks",
+      "confidence": "high",
+      "result_refs": [
+        "cancel_rate_period",
+        "cancel_toolong_period",
+        "cancel_elapsed_by_reason",
+        "bm1_sensitivity"
+      ]
+    },
+    {
+      "id": "T6",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "datasets": [
+        "complaints",
+        "order_events"
+      ],
+      "columns": [
+        "created_at"
+      ],
+      "observation": "Complaint lag after delivery: median 7.4 h; 65% within a day, 75% within two days, none after three days; 271 linked complaints concern cancelled orders",
+      "interpretation": "Complaint series need a three-day maturity buffer; channel mix shift changes counts without changing service",
+      "confidence": "high",
+      "result_refs": [
+        "complaint_lag_hours",
+        "complaint_lag_shares",
+        "complaint_lag_by_channel"
+      ]
+    },
+    {
+      "id": "T7",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "datasets": [
+        "orders"
+      ],
+      "columns": [
+        "order_type",
+        "slot_end"
+      ],
+      "observation": "9,093 scheduled orders, all with slots; 0.9% delivered after slot end",
+      "interpretation": "Scheduled orders are identifiable and must be excluded from the 45-minute label",
+      "confidence": "high",
+      "result_refs": [
+        "order_type_slots",
+        "sched_late_vs_slot",
+        "sched_t_desc"
+      ]
+    }
+  ],
+  "problem_specific_eda": [
+    {
+      "id": "P1",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "datasets": [
+        "order_events",
+        "orders"
+      ],
+      "columns": [
+        "T"
+      ],
+      "observation": "Change points in the daily miss rate on 2026-09-28, 2026-10-12 (interval 2026-10-12 to 2026-10-13) and 2026-10-27; daily mean T break 2026-10-09; weekly break week of 2026-10-05",
+      "interpretation": "Abrupt steps aligned with dated business changes; partial recovery from late October",
+      "confidence": "high",
+      "result_refs": [
+        "cp_daily_rate45",
+        "cp_daily_mean",
+        "cp_weekly_mean",
+        "cp_deseasonalised"
+      ]
+    },
+    {
+      "id": "P2",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "datasets": [
+        "order_events",
+        "orders"
+      ],
+      "columns": [
+        "T"
+      ],
+      "observation": "Baseline stationary (ADF p 0.000, KPSS p ≥ 0.10); full series ADF p 0.23, KPSS p ≤ 0.01; baseline lag-1 ACF -0.03; weekly seasonal strength 0.07",
+      "interpretation": "A structural break in an otherwise stable, weakly seasonal series",
+      "confidence": "high",
+      "result_refs": [
+        "adf_pre",
+        "kpss_pre",
+        "adf_full",
+        "kpss_full",
+        "acf_pre",
+        "decomp_daily_mean"
+      ]
+    },
+    {
+      "id": "P3",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "datasets": [
+        "order_events"
+      ],
+      "columns": [
+        "stage durations"
+      ],
+      "observation": "Picked-to-assigned wait +14.9 min (CI 12.6 to 17.2), 82% of the P2 rise; travel +3.1 min; picking 0.00 min (CI -0.15 to 0.14)",
+      "interpretation": "Slowdown is in dispatch capacity, not store operations",
+      "confidence": "high",
+      "result_refs": [
+        "stage_decomp",
+        "stage_decomp_total",
+        "boot_s_wait_driver_p2",
+        "boot_s_travel_p2",
+        "boot_s_picking_p2"
+      ]
+    },
+    {
+      "id": "P4",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "datasets": [
+        "shifts",
+        "drivers",
+        "dispatch_assignments"
+      ],
+      "columns": [
+        "worked hours",
+        "dispatched orders"
+      ],
+      "observation": "Worked driver-hours per day 94 → 61 → 79; dispatched orders per day 122 → 136; orders per driver-hour 1.33 → 2.34; daily order volume stepped up around 2026-09-24",
+      "interpretation": "Capacity fell while demand rose; timing matches the QuickWheels exit and FleetGo start",
+      "confidence": "medium",
+      "result_refs": [
+        "driver_hours_by_period",
+        "dispatched_by_period",
+        "dcr_by_period",
+        "driver_hours_week_group",
+        "cp_volume",
+        "driver_moves"
+      ]
+    },
+    {
+      "id": "P5",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "datasets": [
+        "order_events"
+      ],
+      "columns": [
+        "T"
+      ],
+      "observation": "Within the 2026-09-01 to 2026-11-30 window, Chow F is 18.6 at 2026-10-05 and 19.4 at 2026-10-12",
+      "interpretation": "The dispatch_v2 change and the QuickWheels exit cannot be separated statistically",
+      "confidence": "high",
+      "result_refs": [
+        "chow_window",
+        "chow_candidates"
+      ]
+    },
+    {
+      "id": "P6",
+      "ml_problem_ids": [
+        "ML1"
+      ],
+      "datasets": [
+        "order_events"
+      ],
+      "columns": [
+        "elapsed time",
+        "driver_assigned"
+      ],
+      "observation": "Rule 'no driver at minute 20': precision 48.6%, recall 93.1%, 23.8 flags/day; precision 44% at baseline vs 65% after",
+      "interpretation": "Strong, cheap baseline for ML1; precision drifts with the regime",
+      "confidence": "high",
+      "result_refs": [
+        "landmark_rule"
+      ]
+    },
+    {
+      "id": "P7",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "datasets": [
+        "order_events"
+      ],
+      "columns": [
+        "T"
+      ],
+      "observation": "Share of orders reaching 40, 45 and 60 min: 16.6%, 11.7%, 5.9%; late orders are 11.7% of orders but 18.1% of five-minute snapshots",
+      "interpretation": "Threshold choice moves prevalence smoothly; snapshot sampling over-represents late orders",
+      "confidence": "high",
+      "result_refs": [
+        "threshold_sensitivity",
+        "length_bias"
+      ]
+    },
+    {
+      "id": "EV1",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2",
+        "ML3"
+      ],
+      "datasets": [
+        "order_events"
+      ],
+      "columns": [
+        "event_type",
+        "event_at",
+        "event_id"
+      ],
+      "observation": "Formulation item 'Which order events are timestamped': placed, accepted, picking_started, picked, driver_assigned, out_for_delivery/en_route, delivered, cancelled; append-only history (id/time rho 1.00; 0.3% of orders have contiguous ids)",
+      "interpretation": "Point-in-time reconstruction is possible",
+      "confidence": "high",
+      "result_refs": [
+        "event_types",
+        "event_id_vs_time",
+        "event_id_contiguous",
+        "event_id_same_order_next"
+      ]
+    },
+    {
+      "id": "EV2",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "datasets": [
+        "order_events"
+      ],
+      "columns": [
+        "placed",
+        "delivered"
+      ],
+      "observation": "Formulation item 'Existence and quality of placed and delivered timestamps': present for all delivered orders; 0 implausible durations; no heaping; 1,213 stacked delivery pairs",
+      "interpretation": "Good quality, with a bulk-confirmation question for the client",
+      "confidence": "high",
+      "result_refs": [
+        "label_coverage",
+        "delivery_stacking",
+        "t_rounding"
+      ]
+    },
+    {
+      "id": "EV3",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "datasets": [
+        "order_events"
+      ],
+      "columns": [
+        "T"
+      ],
+      "observation": "Formulation item 'Whether delivery time changed around October 2026': yes, abruptly (see P1)",
+      "interpretation": "Answered",
+      "confidence": "high",
+      "result_refs": [
+        "cp_daily_rate45",
+        "t_by_period"
+      ]
+    },
+    {
+      "id": "EV4",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "datasets": [
+        "order_events",
+        "orders"
+      ],
+      "columns": [
+        "T",
+        "zone_id"
+      ],
+      "observation": "Formulation item 'Prevalence of T >= 45 and T > 60 by segment': pooled 11.7% and 5.9%; by zone and period in segment_analysis",
+      "interpretation": "Answered",
+      "confidence": "high",
+      "result_refs": [
+        "prev45",
+        "prev60",
+        "t_by_zone_period"
+      ]
+    },
+    {
+      "id": "EV5",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "datasets": [
+        "orders"
+      ],
+      "columns": [
+        "order_type"
+      ],
+      "observation": "Formulation item 'Presence of scheduled-slot orders': 9,093 scheduled orders identified by order_type",
+      "interpretation": "Answered",
+      "confidence": "high",
+      "result_refs": [
+        "order_type_slots"
+      ]
+    },
+    {
+      "id": "EV6",
+      "ml_problem_ids": [
+        "ML1",
+        "ML3"
+      ],
+      "datasets": [
+        "cancellations"
+      ],
+      "columns": [
+        "cancelled_at",
+        "reason"
+      ],
+      "observation": "Formulation item 'Cancellation volume, timing and recording': 2,145 on-demand cancellations (4.2%); recorded in two places consistently; ceiling at 55 min",
+      "interpretation": "Answered",
+      "confidence": "high",
+      "result_refs": [
+        "cancel_rate_total",
+        "cancel_elapsed_desc",
+        "status_consistency"
+      ]
+    },
+    {
+      "id": "EV7",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "datasets": [
+        "complaints"
+      ],
+      "columns": [
+        "category",
+        "channel",
+        "order_id"
+      ],
+      "observation": "Formulation item 'Complaint records': 1,877 complaints, five categories, four channels, 90.7% linked",
+      "interpretation": "Answered; phone and social linkage partial",
+      "confidence": "high",
+      "result_refs": [
+        "profile_complaints",
+        "complaint_linkage_channel"
+      ]
+    },
+    {
+      "id": "EV8",
+      "ml_problem_ids": [
+        "ML1",
+        "ML3"
+      ],
+      "datasets": [
+        "shifts",
+        "dispatch_assignments"
+      ],
+      "columns": [
+        "shift_start",
+        "assigned_at"
+      ],
+      "observation": "Formulation item 'Existence of roster and dispatch data': both present and consistent (98.3% of assignments inside a worked shift)",
+      "interpretation": "Answered",
+      "confidence": "high",
+      "result_refs": [
+        "assign_in_shift",
+        "row_counts"
+      ]
+    },
+    {
+      "id": "EV9",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "datasets": [
+        "orders"
+      ],
+      "columns": [
+        "placed_at"
+      ],
+      "observation": "Formulation item 'Historical coverage': baseline from 2025-09-01; one earlier October–December season",
+      "interpretation": "Partly answered: a single prior season limits seasonal comparison",
+      "confidence": "high",
+      "result_refs": [
+        "yoy_octnov",
+        "t_by_month"
+      ]
+    },
+    {
+      "id": "EV10",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "datasets": [
+        "order_events"
+      ],
+      "columns": [
+        "event_at"
+      ],
+      "observation": "Formulation item 'Feasibility of within-minutes live features': not testable from a historical extract",
+      "interpretation": "Left open: needs a shadow-mode latency check",
+      "confidence": "low",
+      "result_refs": [
+        "event_id_vs_time"
+      ]
+    },
+    {
+      "id": "EV11",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "datasets": [
+        "driver_gps_pings"
+      ],
+      "columns": [],
+      "observation": "Formulation item 'Driver GPS availability': not queried because use is not approved",
+      "interpretation": "Left open pending client approval",
+      "confidence": "low",
+      "result_refs": []
+    },
+    {
+      "id": "EV12",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "datasets": [
+        "order_events",
+        "complaints",
+        "business_changes"
+      ],
+      "columns": [
+        "source_system",
+        "event_type",
+        "channel"
+      ],
+      "observation": "Formulation item 'Recording or system changes around October 2026': dispatch source switch and event rename on 2026-10-05; in-app complaint button on 2026-10-01 shifted the complaint channel mix (app share 20% → 55%)",
+      "interpretation": "Both create artificial shifts if not handled",
+      "confidence": "high",
+      "result_refs": [
+        "cot_source_system",
+        "cot_event_type",
+        "app_share_prepost"
+      ]
+    }
+  ],
+  "feature_investigation": [
+    {
+      "id": "FI1",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "datasets": [
+        "order_events"
+      ],
+      "columns": [
+        "current stage",
+        "elapsed time"
+      ],
+      "observation": "Among orders still open, the late share rises from 11.7% at minute 10 to 28.1% at minute 30",
+      "interpretation": "Order progress state is highly informative and safe if taken from the event log",
+      "confidence": "high",
+      "result_refs": [
+        "landmark_rule"
+      ]
+    },
+    {
+      "id": "FI2",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "datasets": [
+        "orders"
+      ],
+      "columns": [
+        "distance_km",
+        "item_count",
+        "basket_value_gbp",
+        "zone_id",
+        "store_id"
+      ],
+      "observation": "Rank-biserial at baseline: distance 0.27, items 0.11, basket 0.10; zone Cramér's V 0.17",
+      "interpretation": "Distance and zone matter; size weakly; stable across periods",
+      "confidence": "high",
+      "result_refs": [
+        "feature_screen",
+        "cv_zone"
+      ]
+    },
+    {
+      "id": "FI3",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "datasets": [
+        "order_events"
+      ],
+      "columns": [
+        "open orders in zone",
+        "orders awaiting a driver in zone"
+      ],
+      "observation": "Awaiting-driver rank-biserial 0.31 at baseline, 0.35 after; miss rate with 3-5 awaiting 40.2% vs 6.4% with none (baseline)",
+      "interpretation": "Real-time backlog is a strong, point-in-time signal",
+      "confidence": "high",
+      "result_refs": [
+        "feature_screen",
+        "rate45_backlog_base",
+        "rate45_backlog_post"
+      ]
+    },
+    {
+      "id": "FI4",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "datasets": [
+        "shifts"
+      ],
+      "columns": [
+        "rostered drivers in zone"
+      ],
+      "observation": "Rank-biserial -0.50 (baseline), -0.41 (after); miss rate 26.3% with none rostered vs 1.7% with three or more; 55% of hour-8 orders found none rostered",
+      "interpretation": "Strongest single candidate; also a business lever (morning coverage); depends on roster publication time",
+      "confidence": "medium",
+      "result_refs": [
+        "feature_screen",
+        "rate45_roster_base",
+        "rate45_roster_post",
+        "roster_zero_by_hour_base"
+      ]
+    },
+    {
+      "id": "FI5",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "datasets": [
+        "orders"
+      ],
+      "columns": [
+        "hour of day",
+        "day of week",
+        "holiday"
+      ],
+      "observation": "Hour V 0.18; day of week V 0.06; holiday V 0.008",
+      "interpretation": "Hour matters (it carries roster coverage); holidays barely",
+      "confidence": "high",
+      "result_refs": [
+        "cv_hour",
+        "cv_dow",
+        "cv_holiday",
+        "rate45_hour_base"
+      ]
+    },
+    {
+      "id": "FI6",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "datasets": [
+        "order_events"
+      ],
+      "columns": [
+        "mean T of zone orders delivered in the previous hour"
+      ],
+      "observation": "Rank-biserial 0.29; coverage 77%",
+      "interpretation": "Useful recent-performance signal; missing at the start of day",
+      "confidence": "medium",
+      "result_refs": [
+        "feature_screen",
+        "feat_desc_recent"
+      ]
+    },
+    {
+      "id": "FI7",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "datasets": [
+        "weather_daily"
+      ],
+      "columns": [
+        "precipitation_mm",
+        "avg_temp_c"
+      ],
+      "observation": "Rain rank-biserial 0.08; temperature -0.01",
+      "interpretation": "Weak, and daily totals are partly future information",
+      "confidence": "medium",
+      "result_refs": [
+        "feature_screen"
+      ]
+    },
+    {
+      "id": "FI8",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "datasets": [
+        "driver_gps_pings"
+      ],
+      "columns": [],
+      "observation": "Not analysed (blocked)",
+      "interpretation": "Optional tier remains untested",
+      "confidence": "low",
+      "result_refs": []
+    }
+  ],
+  "leakage_investigation": [
+    {
+      "variable": "dispatch_assignments.completed_at",
+      "dataset": "dispatch_assignments",
+      "recorded_when": "At delivery",
+      "available_at_prediction_time": false,
+      "risk": "leakage",
+      "reason": "Equals the delivered event for 57,960 of 57,960 rows",
+      "recommendation": "Never a feature; label cross-check only"
+    },
+    {
+      "variable": "dispatch_assignments.picked_up_at",
+      "dataset": "dispatch_assignments",
+      "recorded_when": "When the driver leaves the store",
+      "available_at_prediction_time": false,
+      "risk": "leakage",
+      "reason": "Equals the out_for_delivery/en_route event for 57,961 rows; unknown before that event",
+      "recommendation": "Use the event log as of the scoring time instead"
+    },
+    {
+      "variable": "orders.status",
+      "dataset": "orders",
+      "recorded_when": "Final state, overwritten",
+      "available_at_prediction_time": false,
+      "risk": "leakage",
+      "reason": "Only delivered or cancelled; encodes the outcome",
+      "recommendation": "Exclude; derive status as of the scoring time from events"
+    },
+    {
+      "variable": "dispatch_assignments.driver_id, stop_number",
+      "dataset": "dispatch_assignments",
+      "recorded_when": "At driver assignment",
+      "available_at_prediction_time": "unknown",
+      "risk": "risky",
+      "reason": "Known only after assignment; second stops late 55% vs 16%",
+      "recommendation": "Use only at landmarks after driver_assigned"
+    },
+    {
+      "variable": "shifts.status",
+      "dataset": "shifts",
+      "recorded_when": "At or after shift start",
+      "available_at_prediction_time": "unknown",
+      "risk": "risky",
+      "reason": "No-show is known only once the shift begins",
+      "recommendation": "Use the published roster; confirm publication time with the client"
+    },
+    {
+      "variable": "rostered drivers in zone (shift_start, shift_end)",
+      "dataset": "shifts",
+      "recorded_when": "When the roster is published",
+      "available_at_prediction_time": "unknown",
+      "risk": "risky",
+      "reason": "Safe if the roster is published before the shift and not edited afterwards; not verifiable from the extract",
+      "recommendation": "Confirm roster publication and edit history"
+    },
+    {
+      "variable": "weather_daily.*",
+      "dataset": "weather_daily",
+      "recorded_when": "Daily total",
+      "available_at_prediction_time": false,
+      "risk": "risky",
+      "reason": "22% of orders are placed before noon, when most of the day's weather lies in the future",
+      "recommendation": "Use forecasts or hourly observations up to the scoring time"
+    },
+    {
+      "variable": "complaints.*",
+      "dataset": "complaints",
+      "recorded_when": "After delivery (median lag 7.4 h)",
+      "available_at_prediction_time": false,
+      "risk": "leakage",
+      "reason": "Post-outcome information",
+      "recommendation": "Never a feature or label (formulation rule)"
+    },
+    {
+      "variable": "cancellations.reason, cancelled_by",
+      "dataset": "cancellations",
+      "recorded_when": "At cancellation",
+      "available_at_prediction_time": false,
+      "risk": "leakage",
+      "reason": "Competing outcome itself",
+      "recommendation": "Exclude as features"
+    },
+    {
+      "variable": "drivers.left_on",
+      "dataset": "drivers",
+      "recorded_when": "When a driver leaves",
+      "available_at_prediction_time": false,
+      "risk": "risky",
+      "reason": "Future information if read from the current table",
+      "recommendation": "Use only as of the scoring date"
+    },
+    {
+      "variable": "order_events (all types, as of the scoring time)",
+      "dataset": "order_events",
+      "recorded_when": "As each event happens",
+      "available_at_prediction_time": true,
+      "risk": "safe",
+      "reason": "Event ids rise with time (rho 1.00); 0 inversions within orders",
+      "recommendation": "Primary feature source; harmonise the 2026-10-05 code rename"
+    },
+    {
+      "variable": "zone load aggregates (open orders, awaiting driver, recent T)",
+      "dataset": "order_events",
+      "recorded_when": "Computed from events strictly before the scoring time",
+      "available_at_prediction_time": true,
+      "risk": "safe",
+      "reason": "Built here from earlier events only, excluding the scored order",
+      "recommendation": "Keep the strict before-tau construction; validate parity in shadow mode"
+    },
+    {
+      "variable": "orders.order_id",
+      "dataset": "orders",
+      "recorded_when": "At placement",
+      "available_at_prediction_time": true,
+      "risk": "safe",
+      "reason": "Monotone in placement time (rho 1.00); encodes nothing else observed",
+      "recommendation": "Do not use as a feature (it is a time proxy)"
+    },
+    {
+      "variable": "orders.distance_km, item_count, basket_value_gbp, zone_id, store_id",
+      "dataset": "orders",
+      "recorded_when": "At placement",
+      "available_at_prediction_time": true,
+      "risk": "safe",
+      "reason": "Static order attributes",
+      "recommendation": "Candidates"
+    }
+  ],
+  "segment_analysis": [
+    {
+      "id": "S1",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2",
+        "ML3"
+      ],
+      "datasets": [
+        "orders",
+        "order_events"
+      ],
+      "columns": [
+        "zone_id"
+      ],
+      "observation": "Baseline → from 2026-10-12 miss rate: Central 5.5% → 13.4%; East 17.1% → 46.4%; North 10.8% → 24.9%; South 8.8% → 18.3%; West 8.1% → 18.8% (n 962)",
+      "interpretation": "System-wide slowdown, worst in East and North",
+      "confidence": "high",
+      "result_refs": [
+        "rate45_zone_prepost",
+        "t_by_zone_period",
+        "rate45_zone_week"
+      ]
+    },
+    {
+      "id": "S2",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "datasets": [
+        "orders",
+        "order_events"
+      ],
+      "columns": [
+        "zone_id",
+        "distance_km"
+      ],
+      "observation": "Zone mix explains 2.3% of the P2 rise in mean T and distance mix 4.8%",
+      "interpretation": "No Simpson's paradox; the change is within segments",
+      "confidence": "high",
+      "result_refs": [
+        "mixrate_zone_p2",
+        "mixrate_dist_p2",
+        "mixrate_zone_p3",
+        "mixrate_dist_p3",
+        "zone_share_month"
+      ]
+    },
+    {
+      "id": "S3",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "datasets": [
+        "orders",
+        "order_events"
+      ],
+      "columns": [
+        "zone_id",
+        "delivery_postcode (ZZ9 flag only)"
+      ],
+      "observation": "ZZ9 orders are 38% of East orders since 2026-09-28 (mean 6.3 km vs 4.2); existing East districts also slowed (17.1% → 51.7%, n 201)",
+      "interpretation": "The East extension added load and distance, but does not explain East's slowdown on its own",
+      "confidence": "medium",
+      "result_refs": [
+        "zz9_total",
+        "east_dist_zz9",
+        "east_nonzz9_by_period",
+        "east_zz9_vs_other_post"
+      ]
+    },
+    {
+      "id": "S4",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "datasets": [
+        "shifts",
+        "dispatch_assignments"
+      ],
+      "columns": [
+        "zone_id"
+      ],
+      "observation": "East driver-hours per day 16.8 → 9.7, orders per day 18.0 → 27.7, orders per driver-hour 1.07 → 2.87",
+      "interpretation": "Largest capacity squeeze of any zone",
+      "confidence": "medium",
+      "result_refs": [
+        "dcr_zone_period",
+        "dcr_zone_week"
+      ]
+    },
+    {
+      "id": "S5",
+      "ml_problem_ids": [
+        "ML1",
+        "ML2"
+      ],
+      "datasets": [
+        "orders",
+        "order_events"
+      ],
+      "columns": [
+        "hour of day"
+      ],
+      "observation": "Baseline miss rate 19.3% at hour 9 and 21.6% at hour 10 vs 8.2% at hour 11; 54% of hour-9 orders found no driver rostered in the zone",
+      "interpretation": "Morning roster gap",
+      "confidence": "medium",
+      "result_refs": [
+        "rate45_hour_base",
+        "roster_zero_by_hour_base"
+      ]
+    },
+    {
+      "id": "S6",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "datasets": [
+        "complaints",
+        "order_events"
+      ],
+      "columns": [
+        "channel",
+        "T band"
+      ],
+      "observation": "Late-complaint propensity among orders over 60 min: 21.3% → 33.9%; app 3.9% → 20.2%; other channels 17.4% → 13.6%. Late complaints per 1,000 orders rose 4.1-fold",
+      "interpretation": "Complaint growth combines real slowdown and higher propensity through the new app channel",
+      "confidence": "high",
+      "result_refs": [
+        "propensity_by_band",
+        "complaint_rate_prepost",
+        "complaint_rate_week_split",
+        "app_share_prepost"
+      ]
+    },
+    {
+      "id": "S7",
+      "ml_problem_ids": [
+        "ML3"
+      ],
+      "datasets": [
+        "cancellations",
+        "orders"
+      ],
+      "columns": [
+        "zone_id"
+      ],
+      "observation": "East cancellation rate 4.1% at baseline vs 9.8% from 2026-10-12",
+      "interpretation": "Survivorship strongest where lateness rose most",
+      "confidence": "medium",
+      "result_refs": [
+        "cancel_zone_period"
+      ]
+    }
+  ],
+  "scientific_discussions": [
+    {
+      "topic": "Treatment of the extreme tail and cancelled orders",
+      "section": "treatment",
+      "positions": {
+        "A": "Orders over three hours are real backlogs concentrated in the driver wait; next-day deliveries are rare.",
+        "B": "No outlier rule should remove them; cancellations are the larger bias and the competing outcome is truncated at 55 min.",
+        "C": "The tail is the complaint problem; the client must decide whether cancellations count as misses."
+      },
+      "final_decision": "Keep and flag the tail; never cap or impute the label; exclude cancellations from the primary label and always report the cancellation-inclusive variant."
+    },
+    {
+      "topic": "Target definition",
+      "section": "target",
+      "positions": {
+        "A": "The label rebuilds cleanly from placed and delivered events for every delivered on-demand order.",
+        "B": "Prevalence is regime-dependent; pooled rates mislead; the 60-minute threshold is supported but not proven.",
+        "C": "Placed versus accepted barely matters (acceptance median 0.85 min); on-demand is identified by order_type."
+      },
+      "final_decision": "Y = 1[T ≥ 45] from on-demand placed/delivered events, cancellations excluded with a sensitivity variant; prevalence reported by period."
+    },
+    {
+      "topic": "Leakage and temporal validation",
+      "section": "leakage",
+      "positions": {
+        "A": "completed_at and picked_up_at copy outcome events; the event log is append-only and replayable.",
+        "B": "stop_number and driver_id are post-assignment; shifts.status and daily weather are partly future; random splits would leak the regime.",
+        "C": "Warnings matter while orders wait for a driver, where backlog and roster are known."
+      },
+      "final_decision": "Point-in-time features from events, static attributes and the published roster; leakage columns excluded; rolling-origin time splits reported by regime."
+    },
+    {
+      "topic": "What can and cannot be attributed",
+      "section": "discussion",
+      "positions": {
+        "A": "The slowdown is measured and sits in the driver-wait stage while driver-hours fell.",
+        "B": "Overlapping changes (East extension, app button, dispatch_v2, partner exit) cannot be separated; the new regime is short.",
+        "C": "Both readings point to dispatch capacity; complaints were amplified by a new channel."
+      },
+      "final_decision": "Hand over a measured, capacity-shaped slowdown with stated regime boundaries, a rule baseline and explicit attribution uncertainty."
+    }
+  ],
+  "key_findings": [
+    {
+      "id": "F1",
+      "finding": "Delivery time rose abruptly in October 2026: 45-minute miss rate 9.4% at baseline, 32.6% in P2, 21.2% in P3",
+      "impact": "high",
+      "confidence": "high",
+      "evidence": "Change points 2026-09-28, 2026-10-12, 2026-10-27; Oct–Nov 2025 9.5%",
+      "result_refs": [
+        "t_by_period",
+        "cp_daily_rate45",
+        "yoy_octnov"
+      ]
+    },
+    {
+      "id": "F2",
+      "finding": "The added time is waiting for a driver: 82% of the P2 rise in mean T",
+      "impact": "high",
+      "confidence": "high",
+      "evidence": "+14.9 min (CI 12.6 to 17.2); picking unchanged",
+      "result_refs": [
+        "stage_decomp",
+        "boot_s_wait_driver_p2",
+        "boot_s_picking_p2"
+      ]
+    },
+    {
+      "id": "F3",
+      "finding": "Worked driver-hours fell from 94 to 61 a day as the QuickWheels partnership ended, while orders rose",
+      "impact": "high",
+      "confidence": "medium",
+      "evidence": "Orders per driver-hour 1.33 → 2.34; partial recovery after FleetGo; overlaps with dispatch_v2",
+      "result_refs": [
+        "driver_hours_by_period",
+        "dcr_by_period",
+        "chow_window"
+      ]
+    },
+    {
+      "id": "F4",
+      "finding": "The slowdown is within zones, not a mix shift; every zone slowed, East most",
+      "impact": "high",
+      "confidence": "high",
+      "evidence": "Within-zone share 98%; East 17% → 46%",
+      "result_refs": [
+        "mixrate_zone_p2",
+        "rate45_zone_prepost"
+      ]
+    },
+    {
+      "id": "F5",
+      "finding": "Complaints per order rose 4.1-fold, more than severe delays, partly through the new in-app channel",
+      "impact": "high",
+      "confidence": "high",
+      "evidence": "Severe delays 4.6% → 12.5%; app share 20% → 55%",
+      "result_refs": [
+        "complaint_rate_prepost",
+        "app_share_prepost",
+        "propensity_by_band"
+      ]
+    },
+    {
+      "id": "F6",
+      "finding": "Cancellations hide part of the lateness: rate 3.7% → 8.9%",
+      "impact": "medium",
+      "confidence": "high",
+      "evidence": "P2 miss rate 32.6% delivered-only vs 38.6% including cancellations",
+      "result_refs": [
+        "cancel_rate_period",
+        "bm1_sensitivity"
+      ]
+    },
+    {
+      "id": "F7",
+      "finding": "Rostered drivers and driver backlog in the zone are the strongest point-in-time signals",
+      "impact": "medium",
+      "confidence": "medium",
+      "evidence": "Rank-biserial -0.50 (roster), 0.31 (awaiting driver)",
+      "result_refs": [
+        "feature_screen",
+        "rate45_roster_base",
+        "rate45_backlog_base"
+      ]
+    },
+    {
+      "id": "F8",
+      "finding": "The rule 'no driver at minute 20' is a strong baseline for ML1",
+      "impact": "medium",
+      "confidence": "high",
+      "evidence": "Precision 49%, recall 93%",
+      "result_refs": [
+        "landmark_rule"
+      ]
+    },
+    {
+      "id": "F9",
+      "finding": "A recording change on 2026-10-05 renamed an event code and introduced batching",
+      "impact": "medium",
+      "confidence": "high",
+      "evidence": "en_route replaces out_for_delivery; 16.3% of assignments are second stops since then",
+      "result_refs": [
+        "cot_event_type",
+        "batched_by_period"
+      ]
+    },
+    {
+      "id": "F10",
+      "finding": "dispatch_assignments.completed_at, picked_up_at and orders.status copy the outcome",
+      "impact": "medium",
+      "confidence": "high",
+      "evidence": "completed_at equals the delivered event for 57,960 orders",
+      "result_refs": [
+        "leak_dispatch_cols"
+      ]
+    }
+  ],
+  "limitations": [
+    {
+      "limitation": "Driver GPS was not analysed",
+      "effect": "The optional GPS tier and its missingness are untested",
+      "unavailable_analysis": "GPS coverage, missingness and location-based features",
+      "reason": "driver_gps_pings is blocked: use not approved by the client"
+    },
+    {
+      "limitation": "Live feature freshness cannot be measured from a historical extract",
+      "effect": "The 'within minutes' requirement is unverified",
+      "unavailable_analysis": "Latency and freshness of live features",
+      "reason": "Only a static SQLite extract was connected"
+    },
+    {
+      "limitation": "No customer promise or ETA field",
+      "effect": "Cannot test whether 'late by over an hour' means past a promise",
+      "unavailable_analysis": "Lateness against a promised time",
+      "reason": "No promise timestamp exists in any approved table"
+    },
+    {
+      "limitation": "No warning, action or dispatcher-staffing logs",
+      "effect": "BM8 to BM11 cannot be baselined",
+      "unavailable_analysis": "Alert load, coverage, action rate, displacement",
+      "reason": "These logs do not exist yet"
+    },
+    {
+      "limitation": "No delivery cost data",
+      "effect": "BM13 cannot be measured",
+      "unavailable_analysis": "Cost per delivered order",
+      "reason": "No cost table in the connection map"
+    },
+    {
+      "limitation": "Overlapping business changes between 2026-09-28 and 2026-10-26",
+      "effect": "Effects of the dispatch change and the partner exit cannot be separated; all attributions are associations"
+    },
+    {
+      "limitation": "Short post-change regime",
+      "effect": "P2 has 1,682 and P3 5,207 labelled orders; tail estimates per zone are noisy"
+    },
+    {
+      "limitation": "Only one prior season",
+      "effect": "Year-on-year comparison rests on a single October–December 2025"
+    },
+    {
+      "limitation": "Timestamps assumed local time (connection map)",
+      "effect": "Hour profile is stable, but the time zone itself is not confirmed"
+    },
+    {
+      "limitation": "Shift-level segmentation not analysed separately",
+      "effect": "Hour of day and rostered drivers were used as proxies for shift"
+    },
+    {
+      "limitation": "The most recent days have immature complaints",
+      "effect": "Complaint analyses stop at 2026-11-30 to allow a three-day buffer"
+    }
+  ],
+  "recommendations": [
+    {
+      "id": "RC1",
+      "recommendation": "Ask the client whether the QuickWheels capacity was meant to be replaced, and when rosters are published and edited",
+      "type": "client_question",
+      "priority": "high",
+      "rationale": "Capacity is the leading hypothesis (F3) and the roster is the strongest candidate signal (F7)"
+    },
+    {
+      "id": "RC2",
+      "recommendation": "Ask the client whether cancellations count as misses, whether a customer promise time exists, and why no cancellation is recorded after 55 minutes",
+      "type": "client_question",
+      "priority": "high",
+      "rationale": "Label conventions (F6, T5)"
+    },
+    {
+      "id": "RC3",
+      "recommendation": "Ask whether drivers confirm deliveries in bulk (1,213 same-driver pairs under a minute apart)",
+      "type": "client_question",
+      "priority": "medium",
+      "rationale": "Delivered-timestamp measurement error"
+    },
+    {
+      "id": "RC4",
+      "recommendation": "Ask whether phone and social complaints can be linked to orders, and whether GPS may be used",
+      "type": "client_question",
+      "priority": "medium",
+      "rationale": "BM7 coverage and the optional GPS tier"
+    },
+    {
+      "id": "RC5",
+      "recommendation": "Map out_for_delivery and en_route to one stage; complete the holiday calendar; supply hourly or forecast weather",
+      "type": "data_fix",
+      "priority": "high",
+      "rationale": "Code rename (F9) and calendar gap"
+    },
+    {
+      "id": "RC6",
+      "recommendation": "Estimate the wait-for-driver vs orders-per-driver-hour relationship within zone and hour, before and after 2026-10-05, including batched vs single trips",
+      "type": "investigation",
+      "priority": "medium",
+      "rationale": "Try to separate dispatch_v2 from the capacity loss (P5)"
+    },
+    {
+      "id": "RC7",
+      "recommendation": "If possible, a short switchback disabling batching in one zone",
+      "type": "investigation",
+      "priority": "low",
+      "rationale": "Only an experiment can separate batching from load"
+    },
+    {
+      "id": "RC8",
+      "recommendation": "Use rolling-origin time splits, report metrics by regime and landmark, and compare against the 'no driver at minute X' rule",
+      "type": "validation",
+      "priority": "high",
+      "rationale": "Regime change (P1) and strong rule baseline (F8)"
+    },
+    {
+      "id": "RC9",
+      "recommendation": "Read BM3 only with BM2 and BM7, and use a three-day complaint maturity buffer",
+      "type": "validation",
+      "priority": "medium",
+      "rationale": "Complaint channel shift (F5) and lag (T6)"
+    }
+  ],
+  "downstream_handoff": {
+    "next_agent": "ML Solution Agent",
+    "recommended_investigations": [
+      "Stratified analysis of wait-for-driver against orders per driver-hour by zone and hour, before and after 2026-10-05 (RC6, F3)",
+      "Per-landmark comparison of any model with the 'no driver at minute X' rule at equal alert budget and lead time (F8)",
+      "ML2 tail calibration per zone in the post-2026-10-12 regime, where only 336 P2 orders exceed 60 min (R24)"
+    ],
+    "data_quality_risks": [
+      "dispatch_assignments.completed_at, picked_up_at and orders.status are outcome copies (F10)",
+      "Event code renamed out_for_delivery → en_route on 2026-10-05 (F9)",
+      "Cancellation survivorship and the 55-minute cancellation ceiling (F6)",
+      "Complaint channel shift from 2026-10-01 (F5)",
+      "Holiday calendar ends 2026-08-31; weather is daily only",
+      "Same-driver deliveries under a minute apart may be bulk confirmations"
+    ],
+    "feature_candidates_for_investigation": [
+      {
+        "feature": "rostered drivers in zone at scoring time",
+        "source": "shifts",
+        "evidence": "FI4",
+        "caveat": "confirm roster publication time"
+      },
+      {
+        "feature": "orders awaiting a driver and open orders in zone at scoring time",
+        "source": "order_events",
+        "evidence": "FI3",
+        "caveat": "strictly before the scoring time, excluding the scored order"
+      },
+      {
+        "feature": "elapsed time, current stage, time in stage",
+        "source": "order_events",
+        "evidence": "FI1",
+        "caveat": "harmonise the 2026-10-05 code rename"
+      },
+      {
+        "feature": "distance_km, zone_id, store_id, hour of day",
+        "source": "orders",
+        "evidence": "FI2, FI5",
+        "caveat": "item_count and basket_value_gbp are redundant"
+      },
+      {
+        "feature": "mean T of zone orders delivered in the previous hour",
+        "source": "order_events",
+        "evidence": "FI6",
+        "caveat": "missing at the start of day"
+      },
+      {
+        "feature": "stop_number (batched second stop)",
+        "source": "dispatch_assignments",
+        "evidence": "B5",
+        "caveat": "post-assignment landmarks only"
+      }
+    ],
+    "validation_requirements": [
+      "Rolling-origin, time-ordered splits; no random splits (leakage_investigation)",
+      "Report metrics separately for baseline, P2 (2026-10-12 to 2026-10-26) and P3 (from 2026-10-27) (P1)",
+      "Final test on the latest weeks, which contain only post-change data (R20)",
+      "Per-landmark evaluation weighted by order; late orders are 18% of five-minute snapshots but 12% of orders (P7)",
+      "Exclude scheduled orders and report the cancellation-inclusive BM1 beside delivered-only figures (T5, T7)"
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "description": "Allowlist guard for the Experimentation DAG Agent. guard.py acts only when the running agent is experimentation-dag-agent:experimentation-dag and exits silently everywhere else.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Grep|Glob|Write|Edit|MultiEdit|NotebookEdit|WebFetch|WebSearch|mcp__.*",
+        "hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.py\"", "timeout": 10}]
+      }
+    ]
+  }
+}

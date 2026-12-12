@@ -1,1 +1,3 @@
 data/*.db
+results/.lock
+results/.tracker.log

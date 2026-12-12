@@ -1,0 +1,13 @@
+{
+ "experiment_id": "EXP_003",
+ "model_family": "logistic_regression",
+ "hyperparameters": {
+  "C": 0.5,
+  "penalty": "l1",
+  "solver": "lbfgs",
+  "max_iter": 2000
+ },
+ "feature_set": "interactions",
+ "seed": 42,
+ "sklearn_version": "1.6.1"
+}
