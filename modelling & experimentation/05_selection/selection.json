@@ -1,0 +1,1115 @@
+{
+ "decided_at": "2026-12-13T15:22:51",
+ "decision_rules": {
+  "primary_metric": "pr_auc",
+  "overfitting_metric": "roc_auc",
+  "overfitting_metric_why": "PR-AUC depends on prevalence, and the late share rises sharply in the validation window (October 2026), so a train-minus-validation PR-AUC gap mixes overfitting with the shift. ROC-AUC does not depend on prevalence, so its gap is used to judge overfitting.",
+  "overfitting_gap_threshold": 0.05,
+  "improvement_threshold": 0.005,
+  "tie_margin": 0.005,
+  "baseline_margin_required": 0.02,
+  "alert_budget_share": 0.1,
+  "selection": "Chosen by the decisive agent against the success metrics agreed in the formulation. Its criteria (selection metric, gates, what counts as a meaningful difference, tie-break) are written before it reads any result, in 05_selection/decision/criteria.json."
+ },
+ "comparison": [
+  {
+   "model_family": "rule_baseline",
+   "model_name": "Zone x hour late-rate rule",
+   "best_experiment_id": "EXP_000",
+   "best_by": "recall_at_10pct_budget",
+   "experiments_run": 1,
+   "failed_runs": 0,
+   "best_validation": {
+    "pr_auc": 0.3409,
+    "roc_auc": 0.7124,
+    "brier": 0.1464,
+    "log_loss": 0.4699,
+    "ece": 0.0864,
+    "recall_at_10pct_budget": 0.234,
+    "precision_at_10pct_budget": 0.4284,
+    "prevalence": 0.1834,
+    "n": 6827
+   },
+   "train_validation_gap": 0.0049,
+   "overfitting_flagged": false,
+   "primary_metric_spread_across_periods": 0.2441,
+   "train_seconds": 0.01,
+   "predict_ms_per_1k_rows": 0.19,
+   "model_size_bytes": 1149,
+   "complexity": {
+    "lookup_cells": 76
+   },
+   "interpretability": "high"
+  },
+  {
+   "model_family": "logistic_regression",
+   "model_name": "Logistic Regression",
+   "best_experiment_id": "EXP_002",
+   "best_by": "recall_at_10pct_budget",
+   "experiments_run": 4,
+   "failed_runs": 1,
+   "best_validation": {
+    "pr_auc": 0.588,
+    "roc_auc": 0.8555,
+    "brier": 0.1119,
+    "log_loss": 0.3536,
+    "ece": 0.051,
+    "recall_at_10pct_budget": 0.3602,
+    "precision_at_10pct_budget": 0.6603,
+    "prevalence": 0.1834,
+    "n": 6827
+   },
+   "train_validation_gap": -0.0115,
+   "overfitting_flagged": false,
+   "primary_metric_spread_across_periods": 0.2379,
+   "train_seconds": 0.09,
+   "predict_ms_per_1k_rows": 0.13,
+   "model_size_bytes": 1072,
+   "complexity": {
+    "coefficients": 44,
+    "non_zero_coefficients": 44
+   },
+   "interpretability": "high"
+  },
+  {
+   "model_family": "random_forest",
+   "model_name": "Random Forest",
+   "best_experiment_id": "EXP_007",
+   "best_by": "recall_at_10pct_budget",
+   "experiments_run": 3,
+   "failed_runs": 0,
+   "best_validation": {
+    "pr_auc": 0.5746,
+    "roc_auc": 0.8481,
+    "brier": 0.1185,
+    "log_loss": 0.3694,
+    "ece": 0.0595,
+    "recall_at_10pct_budget": 0.3466,
+    "precision_at_10pct_budget": 0.6354,
+    "prevalence": 0.1834,
+    "n": 6827
+   },
+   "train_validation_gap": 0.0436,
+   "overfitting_flagged": false,
+   "primary_metric_spread_across_periods": 0.2344,
+   "train_seconds": 2.29,
+   "predict_ms_per_1k_rows": 39.38,
+   "model_size_bytes": 20266994,
+   "complexity": {
+    "trees": 400,
+    "total_nodes": 251756,
+    "max_depth_reached": 12
+   },
+   "interpretability": "medium"
+  },
+  {
+   "model_family": "hist_gradient_boosting",
+   "model_name": "Histogram Gradient Boosting",
+   "best_experiment_id": "EXP_010",
+   "best_by": "recall_at_10pct_budget",
+   "experiments_run": 3,
+   "failed_runs": 0,
+   "best_validation": {
+    "pr_auc": 0.5895,
+    "roc_auc": 0.8598,
+    "brier": 0.112,
+    "log_loss": 0.3531,
+    "ece": 0.0552,
+    "recall_at_10pct_budget": 0.3594,
+    "precision_at_10pct_budget": 0.6589,
+    "prevalence": 0.1834,
+    "n": 6827
+   },
+   "train_validation_gap": 0.0456,
+   "overfitting_flagged": false,
+   "primary_metric_spread_across_periods": 0.2112,
+   "train_seconds": 4.44,
+   "predict_ms_per_1k_rows": 16.55,
+   "model_size_bytes": 890440,
+   "complexity": {
+    "trees": 246,
+    "total_leaves": 7626
+   },
+   "interpretability": "medium"
+  }
+ ],
+ "decisions": [
+  {
+   "model_family": "hist_gradient_boosting",
+   "decision": "rejected",
+   "category": "computationally_expensive",
+   "best_experiment_id": "EXP_010",
+   "strongest_result": "Recall at the 10% budget of 0.3594 (interval 0.3193 to 0.3995), only -0.0008 from the best with interval -0.0201 to 0.0149. It has the highest PR-AUC (0.5895) and ROC-AUC (0.8598), and it is ahead of EXP_002 within each month: 0.4543 against 0.4451 in September and 0.2965 against 0.2868 in October.",
+   "limitation": "Rated medium on interpretability; the plan says it needs SHAP or similar to explain. It has 246 trees and 7626 leaves, scores at 16.55 ms per thousand rows, is 890440 bytes and trains in 4.44 s, against 0.13 ms, 1072 bytes and 0.09 s for EXP_002. Its overfit gap, 0.0456, sits close to the 0.05 limit. EXP_008 in the same family failed the overfitting gate (0.129).",
+   "reason": "Statistically and practically tied with EXP_002 on the agreed metric, so the agreed tie-break decides. It loses on the first criterion, interpretability, and on every cost measure. It is the named challenger if the pilot shows that October-like conditions persist."
+  },
+  {
+   "model_family": "random_forest",
+   "decision": "rejected",
+   "category": "computationally_expensive",
+   "best_experiment_id": "EXP_007",
+   "strongest_result": "Recall at the 10% budget of 0.3466 (interval 0.3146 to 0.3835), statistically tied with the best. At a 5% budget a random forest leads, EXP_006 with 0.2045, which EXP_007 matches.",
+   "limitation": "Rated medium on interpretability. It has 400 trees and 251756 nodes, scores at 39.38 ms per thousand rows and is 20266994 bytes, against 0.13 ms and 1072 bytes for EXP_002. It trails the best by 0.0136, more than the 0.01 meaningful difference, and stays a contender only because its interval reaches 0.0017. Its ECE, 0.0595, is the highest among the contenders. EXP_005 in the same family failed the overfitting gate (0.1572).",
+   "reason": "Tied on the agreed metric only statistically, not practically. It loses on the first tie-break, interpretability, and is the heaviest and slowest contender to run."
+  }
+ ],
+ "selection_process": {
+  "decided_by": "decisive-agent",
+  "decision_file": "05_selection/decision/decision.json",
+  "criteria": {
+   "agreed_success_metrics": [
+    {
+     "id": "BM1",
+     "name": "45-minute delivery attainment rate",
+     "quote": "BM1: 45-minute delivery attainment rate (client-stated threshold)",
+     "measurable_offline": false,
+     "how_offline_evidence_relates": "History shows the attainment rate itself, but no offline data can show how a model changes it: that needs dispatcher actions, which are not yet defined, and the controlled switchback or cluster pilot in MAP1. Offline, the nearest stand-in is recall at the alert budget for ML1's target (T >= 45 minutes, scored at placement): the share of orders heading past 45 minutes that dispatchers would be warned about within their attention budget. It is a necessary condition for BM1 to improve, not a sufficient one."
+    },
+    {
+     "id": "BM2",
+     "name": "Severe-delay rate (total delivery time over 60 minutes)",
+     "quote": "BM2: Severe-delay rate (total delivery time over 60 minutes)",
+     "measurable_offline": false,
+     "how_offline_evidence_relates": "The model's effect on the severe-delay rate can only be measured by comparing pilot arms (MAP4). Offline, severe-delay capture at the same alert budget (MAP4's Capture60) shows whether ML1's 45-minute warnings reach the orders that end up over 60 minutes. ML1 is not trained on that threshold, so this is reported as a supporting metric."
+    },
+    {
+     "id": "BM3",
+     "name": "Late-delivery complaint rate per 1,000 delivered orders",
+     "quote": "BM3: Late-delivery complaint rate per 1,000 delivered orders",
+     "measurable_offline": false,
+     "how_offline_evidence_relates": "No offline metric measures it. Complaints are not the ML1 label, and the link from lateness to complaints runs through complaint propensity (BM7). MAP5 says the only route by which ML1 can affect complaints is acting on late orders, so recall at the alert budget is the only offline evidence that bears on it, and the link is weak and indirect. It can be judged only between pilot arms, after a complaint-maturity buffer."
+    },
+    {
+     "id": "BM8",
+     "name": "Late-order warning coverage at actionable lead time",
+     "quote": "ML recall at budget is effectively the offline version of this operational metric.",
+     "measurable_offline": true,
+     "how_offline_evidence_relates": "MAP10 ties it directly to ML1: recall at the alert budget, with lead time at least L, is the offline, no-intervention estimate of coverage. The plan scores each order once, at placement, so every warning is raised 45 minutes before the 45-minute mark, and the lead-time condition holds for any L up to 45 minutes. Recall at the budget on the validation window is therefore this metric's offline estimate. Once actions change outcomes in production, coverage measured there is contaminated."
+    },
+    {
+     "id": "BM9",
+     "name": "Dispatcher alert load",
+     "quote": "This metric defines the alert budget against which ML1 is thresholded.",
+     "measurable_offline": false,
+     "how_offline_evidence_relates": "Offline, the alert load is held fixed rather than measured: every run flags the same share of validation orders (the operating point), so runs are compared at equal dispatcher workload. Turning that share into warned orders per dispatcher-hour needs dispatcher staffing records and the capacity dispatch managers can handle. Neither is available, and the formulation leaves both to be confirmed in shadow mode and with dispatch managers."
+    }
+   ],
+   "selection_metric": {
+    "name": "recall_at_budget",
+    "why": "The formulation names recall at a fixed alert budget, with lead time at least L, as the metric that mirrors how ML1 will be used. Its agreed recommendation is to evaluate ML1 on recall at a fixed alert budget with lead time >= L, plus calibration, against a rule baseline. Recall at the budget answers the operational question directly: of the orders that will reach 45 minutes or more, what share would dispatch managers be warned about if they can attend to only the riskiest share of orders? That serves BM1, which only warned late orders can move, and it is the offline estimate of BM8 coverage (MAP10). The plan models only the at-placement landmark, so every warning comes 45 minutes before the mark and the lead-time condition is met for any L up to 45 minutes. The plan steered its experiments by PR-AUC, which is threshold-free and depends on prevalence. The formulation does name an operational metric, so PR-AUC is reported as a supporting metric and does not decide.",
+    "quote": "This most closely mirrors the operational use. Missed or late warnings cannot contribute to BM1",
+    "traces_to": [
+     "BM1",
+     "BM8",
+     "BM3",
+     "MAP1",
+     "MAP10",
+     "MAP5",
+     "ML1",
+     "formulation.scientist_agreement.recommended_problem_formulation"
+    ]
+   },
+   "supporting_metrics": [
+    {
+     "name": "severe_delay_capture_at_budget",
+     "why": "MAP4 asks for the severe-delay capture rate of ML1 alerts at the same budget, because ML1 is not trained on the 60-minute threshold and must not miss the most damaging cases. This speaks to agreed metric BM2. It is reported and does not decide, because severe delays are rare and the estimate is wide.",
+     "traces_to": [
+      "BM2",
+      "MAP4"
+     ]
+    },
+    {
+     "name": "precision_at_budget",
+     "why": "MAP11 and MAP12 use precision at the operating threshold: at a fixed load, higher precision means less wasted dispatcher attention and less alert fatigue. On a single validation set, with a fixed budget share, it moves in step with recall at the budget, so it adds interpretation (the share of warnings that are real) rather than a separate ranking.",
+     "traces_to": [
+      "BM9",
+      "BM10",
+      "MAP11",
+      "MAP12"
+     ]
+    },
+    {
+     "name": "pr_auc",
+     "why": "The formulation lists PR-AUC per landmark, with prevalence reported, for ML1, and the plan used it as its primary metric to steer experiments. It is threshold-free and depends on prevalence, which shifts across the validation window, so it is reported but does not decide.",
+     "traces_to": [
+      "MAP1",
+      "plan.primary_metric",
+      "formulation.evaluation_strategy.offline_evaluation"
+     ]
+    },
+    {
+     "name": "roc_auc",
+     "why": "The formulation's offline evaluation asks for ROC-AUC per landmark. It measures ranking quality independent of prevalence, and so shows how well the alert budget is spent across the regime change.",
+     "traces_to": [
+      "MAP1",
+      "formulation.evaluation_strategy.offline_evaluation"
+     ]
+    },
+    {
+     "name": "brier",
+     "why": "The formulation asks for the Brier score with calibration for ML1, because stable thresholds and dispatcher trust need probabilities that mean what they say.",
+     "traces_to": [
+      "MAP1",
+      "formulation.evaluation_strategy.offline_evaluation"
+     ]
+    },
+    {
+     "name": "ece",
+     "why": "Expected calibration error is named in MAP1 and in MAP12 (calibration of displayed risk). It is also used in a gate, and reported here with its interval.",
+     "traces_to": [
+      "MAP1",
+      "MAP12"
+     ]
+    },
+    {
+     "name": "log_loss",
+     "why": "Listed among the plan's secondary metrics. It is a proper scoring rule for the probabilities, reported alongside the Brier score.",
+     "traces_to": [
+      "plan.secondary_metrics"
+     ]
+    },
+    {
+     "name": "period_spread",
+     "why": "The formulation asks for performance reported separately before and after October 2026, to test stability across the regime change. The validation window spans that change, so the spread of the selection metric across validation months shows how stable the choice is. No source sets a limit, so it is reported and is not a gate.",
+     "traces_to": [
+      "formulation.evaluation_strategy.temporal_validation_requirements"
+     ]
+    }
+   ],
+   "gates": [
+    {
+     "metric": "overfit_gap",
+     "direction": "at_most",
+     "limit": 0.05,
+     "why": "The plan's decision rules set an overfitting gap threshold of 0.05 on ROC-AUC (train minus validation). They use ROC-AUC because it does not depend on prevalence, and the late share shifts across the validation window. A run that loses more ranking quality than that between training and validation has learned patterns that do not carry forward, and is not selectable.",
+     "traces_to": [
+      "plan.decision_rules.overfitting_gap_threshold",
+      "plan.decision_rules.overfitting_metric"
+     ]
+    },
+    {
+     "metric": "ece",
+     "direction": "at_most",
+     "limit": "baseline",
+     "why": "The agreed formulation is a calibrated classifier, and the formulation says stable thresholds and dispatcher trust require calibrated risk, and that calibrated displayed risk supports consistent dispatcher judgement (MAP12). No source gives a numeric calibration limit. The least the formulation supports is that a selectable model's probabilities are no less reliable than the rule baseline's late shares, which a dispatcher could read from a lookup table.",
+     "traces_to": [
+      "MAP1",
+      "MAP12",
+      "formulation.scientist_agreement.recommended_problem_formulation"
+     ]
+    }
+   ],
+   "meaningful_difference": {
+    "method": "paired_bootstrap_ci",
+    "threshold": 0.01,
+    "confidence": 0.95,
+    "why": "Recall at the 10% budget is a share of late orders. One percentage point (0.01) is one late order in every hundred caught or missed, with dispatchers handling exactly the same number of warnings, so the gap is purely in where the same alerts land. Below that, the difference would not change what a dispatch manager sees over a shift. The plan's tie margin and improvement threshold (0.005) are on the PR-AUC scale, not on recall, so they are not reused. The validation window covers only two months, and the formulation asks for confidence intervals over days, so a run counts as meaningfully worse than the best only if it trails by at least 0.01 and the 95% paired day-block bootstrap interval of the difference lies below zero."
+   },
+   "baseline_requirement": {
+    "metric": "recall_at_budget",
+    "min_margin": 0.02,
+    "must_be_significant": true,
+    "why": "The formulation says ML is justified only if it clearly beats a rule baseline at equal alert budget and lead time, and that if the rule performs comparably, the rule should be preferred. MAP1 defines this as Delta_Recall at budget, with a bootstrap confidence interval over days. The plan's decision rules require a baseline margin of 0.02, and it is applied here on the selection metric: at least two more late orders in every hundred warned about at the same dispatcher workload, twice the meaningful difference. The interval of the advantage must lie above zero, as MAP1's confidence interval implies. If no run clears this, no model is approved and the rule is preferred.",
+    "quote": "ML1 and ML2 must be compared against a rule baseline (e.g. elapsed-time and stage-based rules) at equal alert budget and lead time; ML is justified only if it clearly beats the rule"
+   },
+   "tie_break_order": [
+    {
+     "criterion": "interpretability",
+     "prefer": "higher",
+     "why": "The client said Ops IT would maintain the model, not a data science team, and dispatch managers must trust its warnings to act on them. Among runs indistinguishable on recall at the budget, the one whose behaviour a maintainer can read and explain is cheaper to support, easier to debug when the drift the formulation expects arrives, and more likely to be trusted. This uses the plan's interpretability rating of each candidate algorithm."
+    },
+    {
+     "criterion": "predict_ms_per_1k_rows",
+     "prefer": "lower",
+     "why": "The client said warnings must reflect what is happening within minutes during each shift. Faster scoring leaves more of that window for refreshing live features, which the formulation identifies as the main freshness risk. It comes second because the client set no numeric latency limit, and freshness is checked in shadow mode."
+    },
+    {
+     "criterion": "model_size_bytes",
+     "prefer": "lower",
+     "why": "Ops IT will deploy and maintain the model. A smaller artefact is simpler to version, ship, load and roll back."
+    },
+    {
+     "criterion": "train_seconds",
+     "prefer": "lower",
+     "why": "A cost criterion. The formulation expects drift monitoring and retraining (regime shift, feedback loop), so training time is a recurring cost. The brief sets no cost requirement, so this comes last. It is a continuous measure, so it settles any tie that remains."
+    }
+   ],
+   "nfr_constraints": [
+    {
+     "nfr": "deployment_and_maintenance",
+     "quote": "Ops IT would maintain it, per the client",
+     "how_it_is_applied": "First tie-break, interpretability (higher preferred), and third, model size (smaller preferred)."
+    },
+    {
+     "nfr": "performance_and_latency",
+     "quote": "Warnings must reflect what is happening within minutes, during each shift, per the client",
+     "how_it_is_applied": "Second tie-break, scoring time per 1,000 rows (lower preferred). There is no gate, because the client gave no numeric limit. The formulation leaves verifying score freshness and latency against the within-minutes requirement to shadow mode."
+    },
+    {
+     "nfr": "privacy",
+     "quote": "Driver GPS data is sensitive, per the client; whether and how it may be used is unconfirmed",
+     "how_it_is_applied": "A run is selectable only if it uses no driver GPS-derived features, because GPS use is unapproved and the formulation says the core formulation must not depend on GPS. The plan's feature list contains no GPS-derived feature. Any run that added one would be excluded, whatever its metrics."
+    }
+   ],
+   "source_file": "05_selection/decision/criteria.json"
+  },
+  "selection_metric": "recall_at_10pct_budget",
+  "tie_margin": 0.01,
+  "tie_break": "interpretability (higher), then predict ms per 1k rows (lower), then model size bytes (lower), then train seconds (lower)",
+  "baseline": {
+   "experiment_id": "EXP_000",
+   "validation_primary": 0.3409,
+   "brier": 0.1464,
+   "selection_value": 0.234,
+   "selection_ci": [
+    0.2048,
+    0.299
+   ],
+   "metrics": {
+    "recall_at_budget": 0.234,
+    "severe_delay_capture_at_budget": 0.2762,
+    "precision_at_budget": 0.4284,
+    "pr_auc": 0.3409,
+    "roc_auc": 0.7124,
+    "brier": 0.1464,
+    "ece": 0.0864,
+    "log_loss": 0.4699
+   },
+   "cost": {
+    "train_seconds": 0.01,
+    "predict_ms_per_1k_rows": 0.19,
+    "model_size_bytes": 1149
+   },
+   "interpretability": "high"
+  },
+  "candidates": [
+   {
+    "experiment_id": "EXP_001",
+    "model_family": "logistic_regression",
+    "model_name": "Logistic Regression",
+    "validation_primary": 0.5633,
+    "selection_value": 0.3419,
+    "selection_ci": [
+     0.312,
+     0.3793
+    ],
+    "diff_vs_best": -0.0184,
+    "diff_ci": [
+     -0.0341,
+     -0.0036
+    ],
+    "train_seconds": 0.06,
+    "predict_ms_per_1k_rows": 0.13,
+    "model_size_bytes": 949,
+    "interpretability": "high",
+    "metrics": {
+     "recall_at_budget": 0.3419,
+     "severe_delay_capture_at_budget": 0.3997,
+     "precision_at_budget": 0.6266,
+     "pr_auc": 0.5633,
+     "roc_auc": 0.8424,
+     "brier": 0.1151,
+     "ece": 0.0484,
+     "log_loss": 0.3642
+    },
+    "vs_baseline": {
+     "metric": "recall_at_budget",
+     "diff": 0.1078,
+     "diff_ci": [
+      0.0445,
+      0.1396
+     ],
+     "min_margin": 0.02,
+     "must_be_significant": true,
+     "meets_requirement": true
+    },
+    "checks": [
+     {
+      "rule": "overfit_gap at most 0.05",
+      "metric": "overfit_gap",
+      "value": -0.0095,
+      "direction": "at_most",
+      "limit": 0.05,
+      "limit_source": "criteria",
+      "passed": true
+     },
+     {
+      "rule": "ece at most baseline",
+      "metric": "ece",
+      "value": 0.0484,
+      "direction": "at_most",
+      "limit": 0.0864,
+      "limit_source": "baseline EXP_000",
+      "passed": true
+     }
+    ],
+    "eligible": true,
+    "within_tie_margin": false,
+    "outcome": "eligible, but meaningfully below the best on the selection metric"
+   },
+   {
+    "experiment_id": "EXP_002",
+    "model_family": "logistic_regression",
+    "model_name": "Logistic Regression",
+    "validation_primary": 0.588,
+    "selection_value": 0.3602,
+    "selection_ci": [
+     0.3233,
+     0.403
+    ],
+    "diff_vs_best": 0.0,
+    "diff_ci": [
+     0.0,
+     0.0
+    ],
+    "train_seconds": 0.09,
+    "predict_ms_per_1k_rows": 0.13,
+    "model_size_bytes": 1072,
+    "interpretability": "high",
+    "metrics": {
+     "recall_at_budget": 0.3602,
+     "severe_delay_capture_at_budget": 0.4142,
+     "precision_at_budget": 0.6603,
+     "pr_auc": 0.588,
+     "roc_auc": 0.8555,
+     "brier": 0.1119,
+     "ece": 0.051,
+     "log_loss": 0.3536
+    },
+    "vs_baseline": {
+     "metric": "recall_at_budget",
+     "diff": 0.1262,
+     "diff_ci": [
+      0.0614,
+      0.1597
+     ],
+     "min_margin": 0.02,
+     "must_be_significant": true,
+     "meets_requirement": true
+    },
+    "checks": [
+     {
+      "rule": "overfit_gap at most 0.05",
+      "metric": "overfit_gap",
+      "value": -0.0115,
+      "direction": "at_most",
+      "limit": 0.05,
+      "limit_source": "criteria",
+      "passed": true
+     },
+     {
+      "rule": "ece at most baseline",
+      "metric": "ece",
+      "value": 0.051,
+      "direction": "at_most",
+      "limit": 0.0864,
+      "limit_source": "baseline EXP_000",
+      "passed": true
+     }
+    ],
+    "eligible": true,
+    "within_tie_margin": true,
+    "outcome": "selected"
+   },
+   {
+    "experiment_id": "EXP_004",
+    "model_family": "logistic_regression",
+    "model_name": "Logistic Regression",
+    "validation_primary": 0.5879,
+    "selection_value": 0.3602,
+    "selection_ci": [
+     0.3226,
+     0.4
+    ],
+    "diff_vs_best": 0.0,
+    "diff_ci": [
+     -0.0038,
+     0.0026
+    ],
+    "train_seconds": 1.19,
+    "predict_ms_per_1k_rows": 0.13,
+    "model_size_bytes": 1076,
+    "interpretability": "high",
+    "metrics": {
+     "recall_at_budget": 0.3602,
+     "severe_delay_capture_at_budget": 0.4142,
+     "precision_at_budget": 0.6603,
+     "pr_auc": 0.5879,
+     "roc_auc": 0.8555,
+     "brier": 0.112,
+     "ece": 0.0507,
+     "log_loss": 0.3536
+    },
+    "vs_baseline": {
+     "metric": "recall_at_budget",
+     "diff": 0.1262,
+     "diff_ci": [
+      0.0613,
+      0.1592
+     ],
+     "min_margin": 0.02,
+     "must_be_significant": true,
+     "meets_requirement": true
+    },
+    "checks": [
+     {
+      "rule": "overfit_gap at most 0.05",
+      "metric": "overfit_gap",
+      "value": -0.0115,
+      "direction": "at_most",
+      "limit": 0.05,
+      "limit_source": "criteria",
+      "passed": true
+     },
+     {
+      "rule": "ece at most baseline",
+      "metric": "ece",
+      "value": 0.0507,
+      "direction": "at_most",
+      "limit": 0.0864,
+      "limit_source": "baseline EXP_000",
+      "passed": true
+     }
+    ],
+    "eligible": true,
+    "within_tie_margin": true,
+    "outcome": "indistinguishable from the best on the selection metric; not chosen"
+   },
+   {
+    "experiment_id": "EXP_005",
+    "model_family": "random_forest",
+    "model_name": "Random Forest",
+    "validation_primary": 0.5681,
+    "selection_value": 0.3466,
+    "selection_ci": [
+     0.316,
+     0.396
+    ],
+    "diff_vs_best": -0.0136,
+    "diff_ci": [
+     -0.0231,
+     0.0082
+    ],
+    "train_seconds": 1.69,
+    "predict_ms_per_1k_rows": 24.99,
+    "model_size_bytes": 115295630,
+    "interpretability": "medium",
+    "metrics": {
+     "recall_at_budget": 0.3466,
+     "severe_delay_capture_at_budget": 0.3881,
+     "precision_at_budget": 0.6345,
+     "pr_auc": 0.5681,
+     "roc_auc": 0.8428,
+     "brier": 0.1146,
+     "ece": 0.0493,
+     "log_loss": 0.3691
+    },
+    "vs_baseline": {
+     "metric": "recall_at_budget",
+     "diff": 0.1126,
+     "diff_ci": [
+      0.0555,
+      0.1487
+     ],
+     "min_margin": 0.02,
+     "must_be_significant": true,
+     "meets_requirement": true
+    },
+    "checks": [
+     {
+      "rule": "overfit_gap at most 0.05",
+      "metric": "overfit_gap",
+      "value": 0.1572,
+      "direction": "at_most",
+      "limit": 0.05,
+      "limit_source": "criteria",
+      "passed": false
+     },
+     {
+      "rule": "ece at most baseline",
+      "metric": "ece",
+      "value": 0.0493,
+      "direction": "at_most",
+      "limit": 0.0864,
+      "limit_source": "baseline EXP_000",
+      "passed": true
+     }
+    ],
+    "eligible": false,
+    "within_tie_margin": null,
+    "outcome": "not eligible"
+   },
+   {
+    "experiment_id": "EXP_006",
+    "model_family": "random_forest",
+    "model_name": "Random Forest",
+    "validation_primary": 0.5754,
+    "selection_value": 0.345,
+    "selection_ci": [
+     0.3144,
+     0.384
+    ],
+    "diff_vs_best": -0.0152,
+    "diff_ci": [
+     -0.0308,
+     0.0008
+    ],
+    "train_seconds": 1.17,
+    "predict_ms_per_1k_rows": 26.48,
+    "model_size_bytes": 10092083,
+    "interpretability": "medium",
+    "metrics": {
+     "recall_at_budget": 0.345,
+     "severe_delay_capture_at_budget": 0.3866,
+     "precision_at_budget": 0.6325,
+     "pr_auc": 0.5754,
+     "roc_auc": 0.8481,
+     "brier": 0.1184,
+     "ece": 0.0595,
+     "log_loss": 0.3692
+    },
+    "vs_baseline": {
+     "metric": "recall_at_budget",
+     "diff": 0.111,
+     "diff_ci": [
+      0.0485,
+      0.1408
+     ],
+     "min_margin": 0.02,
+     "must_be_significant": true,
+     "meets_requirement": true
+    },
+    "checks": [
+     {
+      "rule": "overfit_gap at most 0.05",
+      "metric": "overfit_gap",
+      "value": 0.0431,
+      "direction": "at_most",
+      "limit": 0.05,
+      "limit_source": "criteria",
+      "passed": true
+     },
+     {
+      "rule": "ece at most baseline",
+      "metric": "ece",
+      "value": 0.0595,
+      "direction": "at_most",
+      "limit": 0.0864,
+      "limit_source": "baseline EXP_000",
+      "passed": true
+     }
+    ],
+    "eligible": true,
+    "within_tie_margin": true,
+    "outcome": "indistinguishable from the best on the selection metric; not chosen"
+   },
+   {
+    "experiment_id": "EXP_007",
+    "model_family": "random_forest",
+    "model_name": "Random Forest",
+    "validation_primary": 0.5746,
+    "selection_value": 0.3466,
+    "selection_ci": [
+     0.3146,
+     0.3835
+    ],
+    "diff_vs_best": -0.0136,
+    "diff_ci": [
+     -0.0305,
+     0.0017
+    ],
+    "train_seconds": 2.29,
+    "predict_ms_per_1k_rows": 39.38,
+    "model_size_bytes": 20266994,
+    "interpretability": "medium",
+    "metrics": {
+     "recall_at_budget": 0.3466,
+     "severe_delay_capture_at_budget": 0.3953,
+     "precision_at_budget": 0.6354,
+     "pr_auc": 0.5746,
+     "roc_auc": 0.8481,
+     "brier": 0.1185,
+     "ece": 0.0595,
+     "log_loss": 0.3694
+    },
+    "vs_baseline": {
+     "metric": "recall_at_budget",
+     "diff": 0.1126,
+     "diff_ci": [
+      0.0483,
+      0.1432
+     ],
+     "min_margin": 0.02,
+     "must_be_significant": true,
+     "meets_requirement": true
+    },
+    "checks": [
+     {
+      "rule": "overfit_gap at most 0.05",
+      "metric": "overfit_gap",
+      "value": 0.0436,
+      "direction": "at_most",
+      "limit": 0.05,
+      "limit_source": "criteria",
+      "passed": true
+     },
+     {
+      "rule": "ece at most baseline",
+      "metric": "ece",
+      "value": 0.0595,
+      "direction": "at_most",
+      "limit": 0.0864,
+      "limit_source": "baseline EXP_000",
+      "passed": true
+     }
+    ],
+    "eligible": true,
+    "within_tie_margin": true,
+    "outcome": "indistinguishable from the best on the selection metric; not chosen"
+   },
+   {
+    "experiment_id": "EXP_008",
+    "model_family": "hist_gradient_boosting",
+    "model_name": "Histogram Gradient Boosting",
+    "validation_primary": 0.561,
+    "selection_value": 0.3411,
+    "selection_ci": [
+     0.3074,
+     0.3829
+    ],
+    "diff_vs_best": -0.0192,
+    "diff_ci": [
+     -0.0414,
+     0.0024
+    ],
+    "train_seconds": 3.91,
+    "predict_ms_per_1k_rows": 16.86,
+    "model_size_bytes": 1078291,
+    "interpretability": "medium",
+    "metrics": {
+     "recall_at_budget": 0.3411,
+     "severe_delay_capture_at_budget": 0.3852,
+     "precision_at_budget": 0.6252,
+     "pr_auc": 0.561,
+     "roc_auc": 0.8468,
+     "brier": 0.1164,
+     "ece": 0.0611,
+     "log_loss": 0.3732
+    },
+    "vs_baseline": {
+     "metric": "recall_at_budget",
+     "diff": 0.107,
+     "diff_ci": [
+      0.0444,
+      0.1402
+     ],
+     "min_margin": 0.02,
+     "must_be_significant": true,
+     "meets_requirement": true
+    },
+    "checks": [
+     {
+      "rule": "overfit_gap at most 0.05",
+      "metric": "overfit_gap",
+      "value": 0.129,
+      "direction": "at_most",
+      "limit": 0.05,
+      "limit_source": "criteria",
+      "passed": false
+     },
+     {
+      "rule": "ece at most baseline",
+      "metric": "ece",
+      "value": 0.0611,
+      "direction": "at_most",
+      "limit": 0.0864,
+      "limit_source": "baseline EXP_000",
+      "passed": true
+     }
+    ],
+    "eligible": false,
+    "within_tie_margin": null,
+    "outcome": "not eligible"
+   },
+   {
+    "experiment_id": "EXP_009",
+    "model_family": "hist_gradient_boosting",
+    "model_name": "Histogram Gradient Boosting",
+    "validation_primary": 0.5872,
+    "selection_value": 0.3562,
+    "selection_ci": [
+     0.3214,
+     0.3934
+    ],
+    "diff_vs_best": -0.004,
+    "diff_ci": [
+     -0.0256,
+     0.0154
+    ],
+    "train_seconds": 2.18,
+    "predict_ms_per_1k_rows": 8.33,
+    "model_size_bytes": 501583,
+    "interpretability": "medium",
+    "metrics": {
+     "recall_at_budget": 0.3562,
+     "severe_delay_capture_at_budget": 0.4026,
+     "precision_at_budget": 0.653,
+     "pr_auc": 0.5872,
+     "roc_auc": 0.859,
+     "brier": 0.1122,
+     "ece": 0.0549,
+     "log_loss": 0.3538
+    },
+    "vs_baseline": {
+     "metric": "recall_at_budget",
+     "diff": 0.1222,
+     "diff_ci": [
+      0.0596,
+      0.1536
+     ],
+     "min_margin": 0.02,
+     "must_be_significant": true,
+     "meets_requirement": true
+    },
+    "checks": [
+     {
+      "rule": "overfit_gap at most 0.05",
+      "metric": "overfit_gap",
+      "value": 0.0437,
+      "direction": "at_most",
+      "limit": 0.05,
+      "limit_source": "criteria",
+      "passed": true
+     },
+     {
+      "rule": "ece at most baseline",
+      "metric": "ece",
+      "value": 0.0549,
+      "direction": "at_most",
+      "limit": 0.0864,
+      "limit_source": "baseline EXP_000",
+      "passed": true
+     }
+    ],
+    "eligible": true,
+    "within_tie_margin": true,
+    "outcome": "indistinguishable from the best on the selection metric; not chosen"
+   },
+   {
+    "experiment_id": "EXP_010",
+    "model_family": "hist_gradient_boosting",
+    "model_name": "Histogram Gradient Boosting",
+    "validation_primary": 0.5895,
+    "selection_value": 0.3594,
+    "selection_ci": [
+     0.3193,
+     0.3995
+    ],
+    "diff_vs_best": -0.0008,
+    "diff_ci": [
+     -0.0201,
+     0.0149
+    ],
+    "train_seconds": 4.44,
+    "predict_ms_per_1k_rows": 16.55,
+    "model_size_bytes": 890440,
+    "interpretability": "medium",
+    "metrics": {
+     "recall_at_budget": 0.3594,
+     "severe_delay_capture_at_budget": 0.4084,
+     "precision_at_budget": 0.6589,
+     "pr_auc": 0.5895,
+     "roc_auc": 0.8598,
+     "brier": 0.112,
+     "ece": 0.0552,
+     "log_loss": 0.3531
+    },
+    "vs_baseline": {
+     "metric": "recall_at_budget",
+     "diff": 0.1254,
+     "diff_ci": [
+      0.0624,
+      0.155
+     ],
+     "min_margin": 0.02,
+     "must_be_significant": true,
+     "meets_requirement": true
+    },
+    "checks": [
+     {
+      "rule": "overfit_gap at most 0.05",
+      "metric": "overfit_gap",
+      "value": 0.0456,
+      "direction": "at_most",
+      "limit": 0.05,
+      "limit_source": "criteria",
+      "passed": true
+     },
+     {
+      "rule": "ece at most baseline",
+      "metric": "ece",
+      "value": 0.0552,
+      "direction": "at_most",
+      "limit": 0.0864,
+      "limit_source": "baseline EXP_000",
+      "passed": true
+     }
+    ],
+    "eligible": true,
+    "within_tie_margin": true,
+    "outcome": "indistinguishable from the best on the selection metric; not chosen"
+   }
+  ],
+  "steps": [
+   {
+    "name": "Gates",
+    "result": [
+     "EXP_001",
+     "EXP_002",
+     "EXP_004",
+     "EXP_006",
+     "EXP_007",
+     "EXP_009",
+     "EXP_010"
+    ],
+    "text": "Two gates were agreed: a train-minus-validation ROC-AUC gap of at most 0.05, from the plan's overfitting threshold, and an ECE no worse than the rule baseline's 0.0864. EXP_005 (random forest, gap 0.1572) and EXP_008 (gradient boosting, gap 0.129) fail the overfitting gate. Every completed run passes the calibration gate. 7 of 9 completed runs remain."
+   },
+   {
+    "name": "Best on the selection metric",
+    "result": [
+     "EXP_002"
+    ],
+    "text": "EXP_002 has the highest recall at the 10% budget among eligible runs, 0.3602 with interval 0.3233 to 0.403. EXP_004 has the same value, 0.3602."
+   },
+   {
+    "name": "Indistinguishable from the best",
+    "result": [
+     "EXP_002",
+     "EXP_004",
+     "EXP_006",
+     "EXP_007",
+     "EXP_009",
+     "EXP_010"
+    ],
+    "text": "A run is meaningfully worse only if it trails by at least 0.01 and the 95% paired day-block interval of the difference lies below zero. Only EXP_001 is: it trails by 0.0184, interval -0.0341 to -0.0036. EXP_004 (0.0, interval -0.0038 to 0.0026), EXP_010 (-0.0008, interval -0.0201 to 0.0149) and EXP_009 (-0.004, interval -0.0256 to 0.0154) are level in practice. EXP_007 (-0.0136) and EXP_006 (-0.0152) trail by more than 0.01, but their intervals reach just above zero (0.0017 and 0.0008), so under the agreed rule they stay in."
+   },
+   {
+    "name": "Beats the baseline",
+    "result": [
+     "EXP_002",
+     "EXP_004",
+     "EXP_006",
+     "EXP_007",
+     "EXP_009",
+     "EXP_010"
+    ],
+    "text": "The rule baseline EXP_000 catches 0.234 of late orders at the 10% budget. All six contenders beat it by at least the agreed 0.02 with an interval above zero. The smallest advantage among them is EXP_006's, 0.111 with interval 0.0485 to 0.1408. EXP_002's is 0.1262, interval 0.0614 to 0.1597."
+   },
+   {
+    "name": "Tie-break 1: interpretability",
+    "result": [
+     "EXP_002",
+     "EXP_004"
+    ],
+    "text": "Ops IT will maintain the model, so the agreed first tie-break is interpretability. The plan rates logistic regression high and both tree families medium. EXP_002 and EXP_004 are kept, and EXP_006, EXP_007, EXP_009 and EXP_010 drop out."
+   },
+   {
+    "name": "Tie-break 2: scoring time",
+    "result": [
+     "EXP_002",
+     "EXP_004"
+    ],
+    "text": "Both score at 0.13 ms per thousand rows, so scoring time does not separate them."
+   },
+   {
+    "name": "Tie-break 3: model size",
+    "result": [
+     "EXP_002"
+    ],
+    "text": "EXP_002 is 1072 bytes and EXP_004 is 1076 bytes, so the rule picks EXP_002. The margin makes no practical difference, and the fourth tie-break, training time, points the same way (0.09 s against 1.19 s). The full tie-break order is EXP_002, EXP_004, EXP_009, EXP_010, EXP_006, EXP_007. This matches the rule outcome."
+   }
+  ],
+  "rule_outcome": "EXP_002",
+  "deviation": null,
+  "selected_experiment_id": "EXP_002"
+ },
+ "final_selection": {
+  "status": "approved",
+  "experiment_id": "EXP_002",
+  "model_family": "logistic_regression",
+  "model_name": "Logistic Regression",
+  "hyperparameters": {
+   "C": 1.0,
+   "penalty": "l2",
+   "solver": "lbfgs",
+   "max_iter": 2000
+  },
+  "feature_set": "interactions",
+  "validation_metrics": {
+   "pr_auc": 0.588,
+   "roc_auc": 0.8555,
+   "brier": 0.1119,
+   "log_loss": 0.3536,
+   "ece": 0.051,
+   "recall_at_10pct_budget": 0.3602,
+   "precision_at_10pct_budget": 0.6603,
+   "prevalence": 0.1834,
+   "n": 6827
+  },
+  "test_metrics": {
+   "pr_auc": 0.5606,
+   "roc_auc": 0.8259,
+   "brier": 0.1306,
+   "log_loss": 0.4075,
+   "ece": 0.0591,
+   "recall_at_10pct_budget": 0.3108,
+   "precision_at_10pct_budget": 0.65,
+   "prevalence": 0.2093,
+   "n": 4597
+  },
+  "baseline_test_metrics": {
+   "pr_auc": 0.3457,
+   "roc_auc": 0.6816,
+   "brier": 0.1681,
+   "log_loss": 0.5386,
+   "ece": 0.112,
+   "recall_at_10pct_budget": 0.2058,
+   "precision_at_10pct_budget": 0.4258,
+   "prevalence": 0.2093,
+   "n": 4597
+  },
+  "test_evaluated_at": "2026-12-13T15:22:51",
+  "test_curves_path": "04_models/EXP_002/test_curves.json",
+  "selection_reason": "We agreed five success metrics before any result was read: BM1, the 45-minute delivery attainment rate; BM2, the severe-delay rate (total delivery time over 60 minutes); BM3, the late-delivery complaint rate; BM8, late-order warning coverage at actionable lead time; and BM9, dispatcher alert load. Only BM8 can be measured offline. Our selection metric is recall at a 10% alert budget, which serves BM1 and is the offline estimate of BM8, while the fixed budget holds BM9 equal across runs. On recall at a 10% alert budget we select EXP_002 (Logistic Regression) because it passes both gates, has the highest recall among eligible runs (0.3602, interval 0.3233 to 0.403), beats the zone x hour rule baseline by 0.1262 (interval 0.0614 to 0.1597), and, among the six runs statistically tied with it, the agreed tie-break picks it: it is one of the two runs rated high on interpretability, it scores fastest (0.13 ms per thousand rows), and it is the smaller of those two (1072 against 1076 bytes).",
+  "business_implications": "At a 10% alert budget on the test period, flagging the riskiest orders would have caught 31.1% of late orders with 65.0% of flags correct, against 20.6% and 42.6% for the zone x hour rule.",
+  "known_limitations": [
+   "Test PR-AUC is 0.5606 vs validation 0.5880; test prevalence is 0.2093 vs 0.1834 in validation.",
+   "Trained only on orders placed before September 2026. The late share was 0.0942 in training, 0.1834 in validation and 0.2093 in test, so retrain or recalibrate before use.",
+   "Scores only at placement; it cannot react to what happens after the order is placed.",
+   "The client has not set the alert budget; 10% is the plan's working assumption. At a 5% budget the leader changes to random forest EXP_006 (0.2045 against 0.2013 for EXP_002), and the evidence has no intervals at other budgets. If the client sets a tighter budget, rerun the evidence at that budget under the same criteria before deployment. At 20% EXP_002 still leads (0.5895).",
+   "EXP_002's lead was built in September 2026. In October, after the change and closer to what production will look like, it is the lowest contender (0.2868 against 0.2965 for EXP_010). That gap is below the 0.01 meaningful difference, and the evidence has no single-month interval. The validation window holds only one post-change month (61 days in all). If the pilot shows a gradient boosting run meaningfully ahead on post-change data under the agreed rule, revisit the choice.",
+   "Recall at the budget falls in October for every run (EXP_002 from 0.4451 to 0.2868) as the late share rises from 0.1022 to 0.2555, so the window-wide 0.3602 may overstate the share of late orders dispatchers will be warned about.",
+   "East, with a late share of 0.3874, gets every contender's lowest recall (0.2218 for EXP_002). Dispatchers there will be warned about the smallest share of their late orders.",
+   "Calibration is pooled over a window whose late share moves from 0.1022 to 0.2555. Nothing shows whether displayed probabilities hold in the October regime, so calibration must be checked in shadow mode.",
+   "EXP_002's training logs numerical warnings with the lbfgs solver (divide by zero, invalid value, overflow). The recorded metrics were reproduced, and the finalize step stops unless the refit reproduces them. EXP_004 is an equivalent fallback (difference 0.0, interval -0.0038 to 0.0026) with no recorded warnings.",
+   "EXP_002 uses zone interaction terms. Production scoring must build them exactly as training did, or scores will shift without any error.",
+   "Offline recall is a necessary condition for BM1, BM2 and BM3, not proof. Their effect can be measured only in the controlled pilot, and once dispatchers act on warnings, measured coverage (BM8) is contaminated by those actions.",
+   "Score freshness against the client's within-minutes requirement depends on the live zone-load features, not on scoring time, and must be confirmed in shadow mode. Ops IT should also confirm that distance_km does not come from driver GPS, whose use is unapproved."
+  ],
+  "business_success_criteria": {
+   "status": "unverified",
+   "detail": "BM1 (total delivery time under 45 minutes) can only be checked in the shadow-mode pilot with dispatcher actions; offline metrics measure ranking quality only."
+  },
+  "artifacts": {
+   "model_weights": "04_models/EXP_002/model.pkl",
+   "preprocessing": "04_models/EXP_002/preprocessing.pkl",
+   "model_config": "04_models/EXP_002/model_config.json",
+   "model_card": "05_selection/model_card.md",
+   "training_history": "04_models/EXP_002/training_history.json",
+   "experiment_logs": [
+    "03_experiments/registry.jsonl",
+    "03_experiments/run_log.txt"
+   ]
+  }
+ }
+}

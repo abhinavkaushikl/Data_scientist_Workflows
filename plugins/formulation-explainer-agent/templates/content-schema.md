@@ -57,9 +57,12 @@ The sketches below are annotated: `//` comments and `true or false` explain the 
   "chapters": [
     {"id": "problem", "nav": "Business problem", "title": "Understanding the business problem",
      "takeaway": "One or two sentences: the point of this chapter", "blocks": [ ... ]}
-  ]
+  ],
+  "human_feedback": { ... }                               // the agent's feedback record, both checkpoints completed
 }
 ```
+
+`human_feedback` is the record described in the agent's "Human feedback checkpoints" section. The template shows each `user_input` item under "What you asked for", near the top: the user's words, verbatim, and the `handling` you recorded. Plain text only, like every other field.
 
 Glossary definitions explain a term in plain words. They never add facts, numbers or conclusions that aren't in the formulation.
 

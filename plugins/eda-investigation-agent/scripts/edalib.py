@@ -1134,8 +1134,12 @@ def chow_test(values, k):
     """Chow F-test for a change in mean at index k."""
     y = _num(values)
     n = y.size
+    if not 2 <= k <= n - 2:
+        raise EdaError(f"chow_test: k={k} must leave at least two values on each side (n={n})")
     rss_p = float(((y - y.mean()) ** 2).sum())
     rss_s = float(((y[:k] - y[:k].mean()) ** 2).sum() + ((y[k:] - y[k:].mean()) ** 2).sum())
+    if rss_s <= 1e-12 * max(rss_p, 1e-300):
+        return {"f": None if rss_p <= 0 else float("inf"), "p": 1.0 if rss_p <= 0 else 0.0, "n": int(n), "k": int(k)}
     f = ((rss_p - rss_s) / 1) / (rss_s / (n - 2))
     return {"f": f, "p": f_sf(f, 1, n - 2), "n": int(n), "k": int(k)}
 
@@ -1146,7 +1150,8 @@ def cusum(values, x=None):
     ok = np.isfinite(y)
     s = np.full(y.size, np.nan)
     d = y[ok] - y[ok].mean()
-    s[ok] = np.cumsum(d) / (y[ok].std() * math.sqrt(ok.sum()))
+    sd = y[ok].std()
+    s[ok] = np.cumsum(d) / (sd * math.sqrt(ok.sum())) if sd > 0 else 0.0
     i = int(np.nanargmax(np.abs(s)))
     return {"values": s.tolist(), "peak_index": i, "peak_at": x[i] if x is not None else i, "peak": float(s[i])}
 

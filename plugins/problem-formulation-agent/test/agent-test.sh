@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # agent-test.sh
 #
-# Runs the formulation-debate agent on a screening brief, then checks the JSON
-# it saves: valid, complete schema, consistent IDs, every business metric mapped,
-# no data access claimed, unknown targets left null.
+# Runs the formulation-debate agent on a screening brief, through its two human
+# feedback checkpoints (test/hitl_lib.sh resumes the session with a fixed reply at
+# each), then checks the JSON it saves: valid, complete schema, consistent IDs,
+# every business metric mapped, no data access claimed, unknown targets left null,
+# and the checkpoints: it stopped before working and before saving, and kept the
+# user's words in its human_feedback record.
 #
 # Usage:
 #   ./agent-test.sh [path/to/brief.json]
@@ -13,6 +16,9 @@
 # the agent saves formulations/<name>.json and <name>.debate.md next to it.
 
 set -euo pipefail
+# The results-tracker plugin, if installed, would copy outputs into results/ after each turn.
+# These checks require that nothing appears outside the agent's own output folder, so switch it off.
+export RESULTS_TRACKER=off
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_DIR="$(dirname "$SCRIPT_DIR")"
@@ -36,20 +42,34 @@ PLUGIN_COPY="$(mktemp -d)/problem-formulation-agent"
 rsync -a --exclude test "$PLUGIN_DIR/" "$PLUGIN_COPY/"
 trap 'rm -rf "$(dirname "$PLUGIN_COPY")"' EXIT
 
+SESSION="$(uuidgen | tr '[:upper:]' '[:lower:]')"
+echo "$SESSION" > "$RUN_DIR/.session"
+# One conversational turn: start the session, or resume it with the user's reply.
+agent_turn() {
+  local sess=(--resume "$SESSION")
+  [[ "${2:-}" == first ]] && sess=(--session-id "$SESSION")
+  (cd "$RUN_DIR" && claude -p "${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}" --strict-mcp-config \
+    --plugin-dir "$PLUGIN_COPY" --agent "$AGENT" \
+    --allowedTools Read Glob Write "${sess[@]}" -- "$1" < /dev/null 2>> agent-stderr.txt) || true
+}
+source "$REPO_DIR/test/hitl_lib.sh"
+HITL_CP1="Please have the scientists challenge whether a model is needed at all, or whether a simple rule would do."
+HITL_CP2=()
+
 echo "Run $RUN_ID on $(basename "$BRIEF")"
-(cd "$RUN_DIR" && claude -p "${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}" \
-  --plugin-dir "$PLUGIN_COPY" --agent "$AGENT" \
-  --allowedTools Read Glob Write -- \
-  "Formulate the ML problem from briefs/$(basename "$BRIEF")." < /dev/null) > "$RUN_DIR/reply.md"
+hitl_run "$RUN_DIR" "Formulate the ML problem from briefs/$(basename "$BRIEF")."
+cp "$RUN_DIR/agent-output.md" "$RUN_DIR/reply.md"
 echo "Reply saved to $RUN_DIR/reply.md"
 # Record this run's token usage in the repo's usage.md (tokenomics/token_usage.py).
 python3 "$REPO_DIR/tokenomics/token_usage.py" --quiet --run-dir "$RUN_DIR" || echo "Token usage not recorded."
 echo
 
-python3 - "$RUN_DIR" "$(basename "$BRIEF" .json)" <<'PY'
-import glob, json, os, sys
+python3 - "$RUN_DIR" "$(basename "$BRIEF" .json)" "$REPO_DIR" <<'PY'
+import glob, json, os, re, sys
 
 run, name = sys.argv[1], sys.argv[2]
+sys.path.insert(0, os.path.join(sys.argv[3], "test"))
+import hitl_check as H
 results = []
 def check(label, ok, detail=""):
     results.append(bool(ok))
@@ -74,7 +94,7 @@ top = ["agent_metadata", "domain", "business_problem", "business_objectives",
        "business_success_metrics", "ml_problem_formulations", "business_to_ml_mapping",
        "guardrail_metrics", "operational_metrics", "conceptual_data_requirements",
        "evaluation_strategy", "scientific_risks", "assumptions", "open_questions",
-       "scientist_agreement", "downstream_handoff"]
+       "scientist_agreement", "downstream_handoff", "human_feedback"]
 missing = [k for k in top if k not in d]
 check("all top-level sections present", not missing, f"missing: {missing}" if missing else "")
 
@@ -125,6 +145,13 @@ check("hands off to the Data Investigation Agent", d.get("downstream_handoff", {
 debate = open(md_files[0]).read() if md_files else ""
 check("debate has both scientists speaking", debate.count("DS-A") >= 3 and debate.count("DS-B") >= 3,
       f"DS-A x{debate.count('DS-A')}, DS-B x{debate.count('DS-B')}")
+
+print("Human feedback checkpoints")
+cp1, cp2 = H.replies(run)
+H.turn_checks(check, run, final_files=[r"^formulations/.+\.json$", r"^formulations/.+\.debate\.md$"])
+H.record_checks(check, d.get("human_feedback"), cp1_said=cp1, cp2_said=cp2[0] if cp2 else None, where="the formulation")
+check("the debate takes up the user's checkpoint 1 point (a model, or a simple rule?)",
+      re.search(r"\bU1\b", debate) and re.search(r"simple rule|rule[- ]based|heuristic", debate, re.I))
 
 print(f"\n{sum(results)}/{len(results)} checks passed")
 sys.exit(0 if all(results) else 1)

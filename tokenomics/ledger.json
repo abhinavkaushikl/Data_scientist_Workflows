@@ -361,18 +361,18 @@
    "completed": true,
    "where": "repo root",
    "start": "2026-12-08T20:44:18.869Z",
-   "end": "2026-12-10T21:07:23.670Z",
+   "end": "2026-12-11T11:56:04.790Z",
    "models": {
     "claude-opus-5-5": {
-     "input": 348,
-     "output": 399071,
-     "cache_read": 36333924,
+     "input": 688,
+     "output": 662648,
+     "cache_read": 71855578,
      "cache_write_5m": 0,
-     "cache_write_1h": 1120384,
-     "api_calls": 161
+     "cache_write_1h": 1927241,
+     "api_calls": 320
     }
    },
-   "cost_usd": 24.212669
+   "cost_usd": 43.044756
   },
   "af339721-80b6-463d-b53a-7b0454eb5a8b": {
    "key": "af339721-80b6-463d-b53a-7b0454eb5a8b",
@@ -427,18 +427,18 @@
    "completed": true,
    "where": "repo root",
    "start": "2026-12-10T19:40:12.776Z",
-   "end": "2026-12-10T21:07:54.581Z",
+   "end": "2026-12-14T07:38:07.476Z",
    "models": {
     "claude-opus-5-5": {
-     "input": 182,
-     "output": 191143,
-     "cache_read": 15719087,
+     "input": 1314,
+     "output": 981525,
+     "cache_read": 133715977,
      "cache_write_5m": 0,
-     "cache_write_1h": 302147,
-     "api_calls": 84
+     "cache_write_1h": 2544208,
+     "api_calls": 634
     }
    },
-   "cost_usd": 9.384581
+   "cost_usd": 66.732615
   },
   "5fde3914-5b48-4a52-af45-34da298959e2": {
    "key": "5fde3914-5b48-4a52-af45-34da298959e2",
@@ -556,21 +556,637 @@
    "subagent": null,
    "kind": "development",
    "agent": null,
-   "completed": false,
+   "completed": true,
    "where": "repo root",
    "start": "2026-12-10T21:07:06.756Z",
-   "end": "2026-12-10T21:07:42.535Z",
+   "end": "2026-12-12T18:54:46.926Z",
    "models": {
     "claude-opus-5-5": {
-     "input": 6,
-     "output": 3407,
-     "cache_read": 122473,
+     "input": 130,
+     "output": 122805,
+     "cache_read": 8798842,
      "cache_write_5m": 0,
-     "cache_write_1h": 37020,
+     "cache_write_1h": 486790,
+     "api_calls": 60
+    }
+   },
+   "cost_usd": 8.110708
+  },
+  "6ce9e139-4b6a-478b-8278-4d94631c4959": {
+   "key": "6ce9e139-4b6a-478b-8278-4d94631c4959",
+   "session": "6ce9e139",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "eda-investigation-agent:eda-investigator",
+   "completed": true,
+   "where": "eda-investigation-agent test run 20261211-161022",
+   "start": "2026-12-11T10:40:26.755Z",
+   "end": "2026-12-11T11:10:14.116Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 100,
+     "output": 234424,
+     "cache_read": 8797896,
+     "cache_write_5m": 0,
+     "cache_write_1h": 396745,
+     "api_calls": 50
+    }
+   },
+   "cost_usd": 9.622419
+  },
+  "eb20b9c7-89e3-4b26-859c-b5566e85af6d": {
+   "key": "eb20b9c7-89e3-4b26-859c-b5566e85af6d",
+   "session": "eb20b9c7",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "experimentation-dag-agent:experimentation-dag",
+   "completed": true,
+   "where": "experimentation-dag-agent test run 20261213-020558",
+   "start": "2026-12-12T20:35:59.096Z",
+   "end": "2026-12-12T20:38:05.237Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 32,
+     "output": 14886,
+     "cache_read": 897896,
+     "cache_write_5m": 0,
+     "cache_write_1h": 92788,
+     "api_calls": 16
+    }
+   },
+   "cost_usd": 1.219731
+  },
+  "c57e5e64-7627-4e4c-883a-b144e5f6d051": {
+   "key": "c57e5e64-7627-4e4c-883a-b144e5f6d051",
+   "session": "c57e5e64",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "experimentation-dag-agent:experimentation-dag",
+   "completed": true,
+   "where": "experimentation-dag-agent test run 20261213-021228",
+   "start": "2026-12-12T20:42:28.958Z",
+   "end": "2026-12-12T20:43:36.384Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 14,
+     "output": 8135,
+     "cache_read": 160742,
+     "cache_write_5m": 0,
+     "cache_write_1h": 37172,
+     "api_calls": 7
+    }
+   },
+   "cost_usd": 0.49228
+  },
+  "44b565e2-02ba-45a1-9fa1-4bffbf683bca": {
+   "key": "44b565e2-02ba-45a1-9fa1-4bffbf683bca",
+   "session": "44b565e2",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "experimentation-dag-agent:experimentation-dag",
+   "completed": true,
+   "where": "experimentation-dag-agent test run 20261213-142059",
+   "start": "2026-12-13T08:51:01.014Z",
+   "end": "2026-12-13T08:51:58.319Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 12,
+     "output": 7146,
+     "cache_read": 125143,
+     "cache_write_5m": 0,
+     "cache_write_1h": 37016,
+     "api_calls": 6
+    }
+   },
+   "cost_usd": 0.464125
+  },
+  "49065507-cb41-4bc9-beba-26aeaf7123bd": {
+   "key": "49065507-cb41-4bc9-beba-26aeaf7123bd",
+   "session": "49065507",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "decisive-agent:decisive",
+   "completed": true,
+   "where": "decisive-agent test run 20261213-150035",
+   "start": "2026-12-13T09:30:36.160Z",
+   "end": "2026-12-13T09:40:25.042Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 46,
+     "output": 24388,
+     "cache_read": 974829,
+     "cache_write_5m": 0,
+     "cache_write_1h": 96980,
+     "api_calls": 20
+    }
+   },
+   "cost_usd": 1.45875
+  },
+  "49065507-cb41-4bc9-beba-26aeaf7123bd/agent-ae7d521e9245bfbb7": {
+   "key": "49065507-cb41-4bc9-beba-26aeaf7123bd/agent-ae7d521e9245bfbb7",
+   "session": "49065507",
+   "subagent": "decisive-agent:criteria-analyst",
+   "kind": "agent",
+   "agent": "decisive-agent:criteria-analyst",
+   "completed": true,
+   "where": "decisive-agent test run 20261213-150035",
+   "start": "2026-12-13T09:30:53.129Z",
+   "end": "2026-12-13T09:34:02.599Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 16,
+     "output": 22379,
+     "cache_read": 386347,
+     "cache_write_5m": 79462,
+     "cache_write_1h": 0,
+     "api_calls": 8
+    }
+   },
+   "cost_usd": 0.922223
+  },
+  "49065507-cb41-4bc9-beba-26aeaf7123bd/agent-a3fac5dee8a4002f4": {
+   "key": "49065507-cb41-4bc9-beba-26aeaf7123bd/agent-a3fac5dee8a4002f4",
+   "session": "49065507",
+   "subagent": "decisive-agent:performance-analyst",
+   "kind": "agent",
+   "agent": "decisive-agent:performance-analyst",
+   "completed": true,
+   "where": "decisive-agent test run 20261213-150035",
+   "start": "2026-12-13T09:34:27.771Z",
+   "end": "2026-12-13T09:37:54.885Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 22,
+     "output": 25762,
+     "cache_read": 540890,
+     "cache_write_5m": 77195,
+     "cache_write_1h": 0,
+     "api_calls": 11
+    }
+   },
+   "cost_usd": 1.009481
+  },
+  "49065507-cb41-4bc9-beba-26aeaf7123bd/agent-a238775ff9942e66d": {
+   "key": "49065507-cb41-4bc9-beba-26aeaf7123bd/agent-a238775ff9942e66d",
+   "session": "49065507",
+   "subagent": "decisive-agent:robustness-analyst",
+   "kind": "agent",
+   "agent": "decisive-agent:robustness-analyst",
+   "completed": true,
+   "where": "decisive-agent test run 20261213-150035",
+   "start": "2026-12-13T09:34:31.968Z",
+   "end": "2026-12-13T09:38:06.382Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 20,
+     "output": 24865,
+     "cache_read": 509598,
+     "cache_write_5m": 83495,
+     "cache_write_1h": 0,
+     "api_calls": 10
+    }
+   },
+   "cost_usd": 1.016775
+  },
+  "49065507-cb41-4bc9-beba-26aeaf7123bd/agent-a15201608c09e5069": {
+   "key": "49065507-cb41-4bc9-beba-26aeaf7123bd/agent-a15201608c09e5069",
+   "session": "49065507",
+   "subagent": "decisive-agent:operations-analyst",
+   "kind": "agent",
+   "agent": "decisive-agent:operations-analyst",
+   "completed": true,
+   "where": "decisive-agent test run 20261213-150035",
+   "start": "2026-12-13T09:34:35.913Z",
+   "end": "2026-12-13T09:37:13.640Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 18,
+     "output": 18369,
+     "cache_read": 420926,
+     "cache_write_5m": 70051,
+     "cache_write_1h": 0,
+     "api_calls": 9
+    }
+   },
+   "cost_usd": 0.801892
+  },
+  "d66680b1-fc9d-4030-b084-206b2b0440dc": {
+   "key": "d66680b1-fc9d-4030-b084-206b2b0440dc",
+   "session": "d66680b1",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "decisive-agent:decisive",
+   "completed": true,
+   "where": "decisive-agent test run 20261213-151239",
+   "start": "2026-12-13T09:42:40.392Z",
+   "end": "2026-12-13T09:51:19.003Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 36,
+     "output": 25551,
+     "cache_read": 739884,
+     "cache_write_5m": 0,
+     "cache_write_1h": 92059,
+     "api_calls": 15
+    }
+   },
+   "cost_usd": 1.395613
+  },
+  "d66680b1-fc9d-4030-b084-206b2b0440dc/agent-ae8083deb00ffe951": {
+   "key": "d66680b1-fc9d-4030-b084-206b2b0440dc/agent-ae8083deb00ffe951",
+   "session": "d66680b1",
+   "subagent": "decisive-agent:criteria-analyst",
+   "kind": "agent",
+   "agent": "decisive-agent:criteria-analyst",
+   "completed": true,
+   "where": "decisive-agent test run 20261213-151239",
+   "start": "2026-12-13T09:42:53.186Z",
+   "end": "2026-12-13T09:45:26.384Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 10,
+     "output": 17871,
+     "cache_read": 215805,
+     "cache_write_5m": 76140,
+     "cache_write_1h": 0,
+     "api_calls": 5
+    }
+   },
+   "cost_usd": 0.781321
+  },
+  "d66680b1-fc9d-4030-b084-206b2b0440dc/agent-a8bf522f6cbb4cb32": {
+   "key": "d66680b1-fc9d-4030-b084-206b2b0440dc/agent-a8bf522f6cbb4cb32",
+   "session": "d66680b1",
+   "subagent": "decisive-agent:performance-analyst",
+   "kind": "agent",
+   "agent": "decisive-agent:performance-analyst",
+   "completed": true,
+   "where": "decisive-agent test run 20261213-151239",
+   "start": "2026-12-13T09:45:49.354Z",
+   "end": "2026-12-13T09:48:50.535Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 16,
+     "output": 22909,
+     "cache_read": 362125,
+     "cache_write_5m": 66824,
+     "cache_write_1h": 0,
+     "api_calls": 8
+    }
+   },
+   "cost_usd": 0.864789
+  },
+  "d66680b1-fc9d-4030-b084-206b2b0440dc/agent-ab0a8960d6e241d8f": {
+   "key": "d66680b1-fc9d-4030-b084-206b2b0440dc/agent-ab0a8960d6e241d8f",
+   "session": "d66680b1",
+   "subagent": "decisive-agent:robustness-analyst",
+   "kind": "agent",
+   "agent": "decisive-agent:robustness-analyst",
+   "completed": true,
+   "where": "decisive-agent test run 20261213-151239",
+   "start": "2026-12-13T09:45:53.983Z",
+   "end": "2026-12-13T09:48:07.122Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 10,
+     "output": 16172,
+     "cache_read": 151303,
+     "cache_write_5m": 55322,
+     "cache_write_1h": 0,
+     "api_calls": 5
+    }
+   },
+   "cost_usd": 0.630351
+  },
+  "d66680b1-fc9d-4030-b084-206b2b0440dc/agent-a127a83718aea5628": {
+   "key": "d66680b1-fc9d-4030-b084-206b2b0440dc/agent-a127a83718aea5628",
+   "session": "d66680b1",
+   "subagent": "decisive-agent:operations-analyst",
+   "kind": "agent",
+   "agent": "decisive-agent:operations-analyst",
+   "completed": true,
+   "where": "decisive-agent test run 20261213-151239",
+   "start": "2026-12-13T09:45:58.532Z",
+   "end": "2026-12-13T09:48:30.137Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 14,
+     "output": 17655,
+     "cache_read": 303470,
+     "cache_write_5m": 77125,
+     "cache_write_1h": 0,
+     "api_calls": 7
+    }
+   },
+   "cost_usd": 0.799475
+  },
+  "0b1ad5e8-cbaa-4817-b026-8372138d9315": {
+   "key": "0b1ad5e8-cbaa-4817-b026-8372138d9315",
+   "session": "0b1ad5e8",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "experimentation-dag-agent:experimentation-dag",
+   "completed": false,
+   "where": "experimentation-dag-agent test run 20261213-152332",
+   "start": "2026-12-13T09:53:33.246Z",
+   "end": "2026-12-13T09:53:36.315Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 2,
+     "output": 224,
+     "cache_read": 2963,
+     "cache_write_5m": 0,
+     "cache_write_1h": 15756,
+     "api_calls": 1
+    }
+   },
+   "cost_usd": 0.131129
+  },
+  "74d932e9-d349-498e-a70f-6defa25563da": {
+   "key": "74d932e9-d349-498e-a70f-6defa25563da",
+   "session": "74d932e9",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "experimentation-dag-agent:experimentation-dag",
+   "completed": true,
+   "where": "experimentation-dag-agent test run 20261214-115607",
+   "start": "2026-12-14T06:26:08.949Z",
+   "end": "2026-12-14T06:27:29.532Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 16,
+     "output": 9648,
+     "cache_read": 200431,
+     "cache_write_5m": 0,
+     "cache_write_1h": 45942,
+     "api_calls": 8
+    }
+   },
+   "cost_usd": 0.600646
+  },
+  "b2f6120b-d70f-48f5-8266-577c7063fe69": {
+   "key": "b2f6120b-d70f-48f5-8266-577c7063fe69",
+   "session": "b2f6120b",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "experimentation-dag-agent:experimentation-dag",
+   "completed": true,
+   "where": "experimentation-dag-agent test run 20261214-124920",
+   "start": "2026-12-14T07:19:21.672Z",
+   "end": "2026-12-14T07:22:38.204Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 34,
+     "output": 24060,
+     "cache_read": 623362,
+     "cache_write_5m": 0,
+     "cache_write_1h": 72021,
+     "api_calls": 15
+    }
+   },
+   "cost_usd": 1.182176
+  },
+  "adf1da22-e5a7-49bf-8d49-26520e11edb8": {
+   "key": "adf1da22-e5a7-49bf-8d49-26520e11edb8",
+   "session": "adf1da22",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "decisive-agent:decisive",
+   "completed": true,
+   "where": "decisive-agent test run 20261214-125324",
+   "start": "2026-12-14T07:23:25.516Z",
+   "end": "2026-12-14T07:38:06.788Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 32,
+     "output": 10003,
+     "cache_read": 834486,
+     "cache_write_5m": 0,
+     "cache_write_1h": 110169,
+     "api_calls": 13
+    }
+   },
+   "cost_usd": 1.248437
+  },
+  "c1b52d1b-972b-4b5b-a02a-f68bb208a944": {
+   "key": "c1b52d1b-972b-4b5b-a02a-f68bb208a944",
+   "session": "c1b52d1b",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "formulation-explainer-agent:formulation-explainer",
+   "completed": false,
+   "where": "formulation-explainer-agent test run 20261214-125331",
+   "start": "2026-12-14T07:23:32.070Z",
+   "end": "2026-12-14T07:38:06.334Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 10,
+     "output": 12487,
+     "cache_read": 191572,
+     "cache_write_5m": 0,
+     "cache_write_1h": 95217,
+     "api_calls": 4
+    }
+   },
+   "cost_usd": 1.04983
+  },
+  "6f73dd58-59a7-4f51-941d-c4e61e454f5d": {
+   "key": "6f73dd58-59a7-4f51-941d-c4e61e454f5d",
+   "session": "6f73dd58",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "problem-formulation-agent:formulation-debate",
+   "completed": false,
+   "where": "problem-formulation-agent test run 20261214-125331",
+   "start": "2026-12-14T07:23:32.070Z",
+   "end": "2026-12-14T07:38:05.949Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 8,
+     "output": 664,
+     "cache_read": 54930,
+     "cache_write_5m": 0,
+     "cache_write_1h": 28969,
      "api_calls": 3
     }
    },
-   "cost_usd": 0.388819
+   "cost_usd": 0.25605
+  },
+  "adf1da22-e5a7-49bf-8d49-26520e11edb8/agent-afa4cc65767edd8d7": {
+   "key": "adf1da22-e5a7-49bf-8d49-26520e11edb8/agent-afa4cc65767edd8d7",
+   "session": "adf1da22",
+   "subagent": "decisive-agent:criteria-analyst",
+   "kind": "agent",
+   "agent": "decisive-agent:criteria-analyst",
+   "completed": true,
+   "where": "decisive-agent test run 20261214-125324",
+   "start": "2026-12-14T07:24:11.018Z",
+   "end": "2026-12-14T07:26:34.305Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 12,
+     "output": 17388,
+     "cache_read": 253672,
+     "cache_write_5m": 79300,
+     "cache_write_1h": 0,
+     "api_calls": 6
+    }
+   },
+   "cost_usd": 0.795042
+  },
+  "adf1da22-e5a7-49bf-8d49-26520e11edb8/agent-a91dc68b49c745619": {
+   "key": "adf1da22-e5a7-49bf-8d49-26520e11edb8/agent-a91dc68b49c745619",
+   "session": "adf1da22",
+   "subagent": "decisive-agent:performance-analyst",
+   "kind": "agent",
+   "agent": "decisive-agent:performance-analyst",
+   "completed": true,
+   "where": "decisive-agent test run 20261214-125324",
+   "start": "2026-12-14T07:26:54.340Z",
+   "end": "2026-12-14T07:29:26.437Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 14,
+     "output": 19214,
+     "cache_read": 307028,
+     "cache_write_5m": 64408,
+     "cache_write_1h": 0,
+     "api_calls": 7
+    }
+   },
+   "cost_usd": 0.767782
+  },
+  "adf1da22-e5a7-49bf-8d49-26520e11edb8/agent-a60506f0d8a6e08d6": {
+   "key": "adf1da22-e5a7-49bf-8d49-26520e11edb8/agent-a60506f0d8a6e08d6",
+   "session": "adf1da22",
+   "subagent": "decisive-agent:robustness-analyst",
+   "kind": "agent",
+   "agent": "decisive-agent:robustness-analyst",
+   "completed": true,
+   "where": "decisive-agent test run 20261214-125324",
+   "start": "2026-12-14T07:26:59.283Z",
+   "end": "2026-12-14T07:38:06.175Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 10,
+     "output": 20850,
+     "cache_read": 150445,
+     "cache_write_5m": 65596,
+     "cache_write_1h": 0,
+     "api_calls": 5
+    }
+   },
+   "cost_usd": 0.775109
+  },
+  "adf1da22-e5a7-49bf-8d49-26520e11edb8/agent-a147ffedc64cf280e": {
+   "key": "adf1da22-e5a7-49bf-8d49-26520e11edb8/agent-a147ffedc64cf280e",
+   "session": "adf1da22",
+   "subagent": "decisive-agent:operations-analyst",
+   "kind": "agent",
+   "agent": "decisive-agent:operations-analyst",
+   "completed": true,
+   "where": "decisive-agent test run 20261214-125324",
+   "start": "2026-12-14T07:27:04.283Z",
+   "end": "2026-12-14T07:30:08.556Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 24,
+     "output": 20344,
+     "cache_read": 621192,
+     "cache_write_5m": 78055,
+     "cache_write_1h": 0,
+     "api_calls": 12
+    }
+   },
+   "cost_usd": 0.921489
+  },
+  "4eb97eef-044e-4f1c-a96a-af31435f246c": {
+   "key": "4eb97eef-044e-4f1c-a96a-af31435f246c",
+   "session": "4eb97eef",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "problem-screening-agent:problem-screener",
+   "completed": false,
+   "where": "problem-screening-agent test run 20261214-125719",
+   "start": "2026-12-14T07:27:19.770Z",
+   "end": "2026-12-14T07:38:06.330Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 66,
+     "output": 7373,
+     "cache_read": 614181,
+     "cache_write_5m": 0,
+     "cache_write_1h": 42985,
+     "api_calls": 17
+    }
+   },
+   "cost_usd": 0.61444
+  },
+  "1bc2722f-8d7d-4e7d-ae1f-b48b57ab679b": {
+   "key": "1bc2722f-8d7d-4e7d-ae1f-b48b57ab679b",
+   "session": "1bc2722f",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "data-connector-agent:data-connector",
+   "completed": false,
+   "where": "data-connector-agent test run 20261214-125719",
+   "start": "2026-12-14T07:27:19.954Z",
+   "end": "2026-12-14T07:30:19.554Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 60,
+     "output": 12577,
+     "cache_read": 2027028,
+     "cache_write_5m": 0,
+     "cache_write_1h": 126988,
+     "api_calls": 19
+    }
+   },
+   "cost_usd": 1.67309
+  },
+  "a3fdd2b6-8ec8-42dc-8231-36e7cd606f87": {
+   "key": "a3fdd2b6-8ec8-42dc-8231-36e7cd606f87",
+   "session": "a3fdd2b6",
+   "subagent": null,
+   "kind": "development",
+   "agent": null,
+   "completed": false,
+   "where": "repo root",
+   "start": "2026-12-14T07:27:40.938Z",
+   "end": "2026-12-14T07:30:00.999Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 66,
+     "output": 930,
+     "cache_read": 481824,
+     "cache_write_5m": 0,
+     "cache_write_1h": 33356,
+     "api_calls": 17
+    }
+   },
+   "cost_usd": 0.382077
+  },
+  "8ca7d93a-b5cb-42bc-a34d-b5497977b046": {
+   "key": "8ca7d93a-b5cb-42bc-a34d-b5497977b046",
+   "session": "8ca7d93a",
+   "subagent": null,
+   "kind": "development",
+   "agent": null,
+   "completed": false,
+   "where": "repo root",
+   "start": "2026-12-14T07:28:07.199Z",
+   "end": "2026-12-14T07:38:06.371Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 42,
+     "output": 1311,
+     "cache_read": 182672,
+     "cache_write_5m": 0,
+     "cache_write_1h": 20772,
+     "api_calls": 11
+    }
+   },
+   "cost_usd": 0.229098
   }
  }
 }

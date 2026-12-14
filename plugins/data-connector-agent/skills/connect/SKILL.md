@@ -1,6 +1,6 @@
 ---
 name: connect
-description: Start an interactive Data Connector Agent session that finds where a formulation's data lives (local files, databases and warehouses, cloud storage, REST APIs), connects read-only, maps every data requirement to real sources, and saves a client-approved connection map to connections/.
+description: Start an interactive Data Connector Agent session that finds where a formulation's data lives (local files, databases and warehouses, cloud storage, REST APIs), connects read-only, maps every data requirement to real sources, and saves a client-approved connection map to connections/. It has two human feedback checkpoints: before the search, and before the map is saved.
 argument-hint: "[formulations/<name>.json]"
 disable-model-invocation: true
 allowed-tools: Read, Glob, Write

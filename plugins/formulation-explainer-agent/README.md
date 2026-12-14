@@ -43,6 +43,19 @@ A guided reader, not a long scroll:
 
 [templates/report-template.html](templates/report-template.html) is a fixed, self-contained renderer: CSS and JavaScript with no external dependencies, in light and dark mode, responsive down to phone width. The agent doesn't write HTML. It writes the report content as JSON, following [templates/content-schema.md](templates/content-schema.md), and drops it into the template's data block. Every report therefore has the same layout and interaction, and the agent can't break it.
 
+## Human feedback checkpoints
+
+The agent stops twice for you, as every agent in the pipeline does:
+
+1. **Checkpoint 1, before it starts.** After reading the formulation, the content schema and the template, and before planning any chapter. It says what it understood, then asks one question and waits:
+   > Before I write the explanation, is there anything about who will read it, or what it should emphasise, simplify or leave out, that I should know?
+2. **Checkpoint 2, before it finalizes.** After planning every chapter, and before writing the content or saving the HTML. It summarizes what it investigated, found and decided, its recommendations and what is unresolved, then asks:
+   > Before I finalize this stage and pass the results to the next agent, is there anything you would like me to add, modify or investigate further?
+
+   It finalizes only when you approve or say there is nothing to add. If you ask for changes, it makes them, says what changed and asks again.
+
+Your words are kept verbatim, classified (business fact, preference, requirement, hypothesis, technical approach or correction) and acted on. They are recorded in the report content's `human_feedback` record. The report shows them near the top, under "What you asked for". Your input shapes the explanation, never the science: a request to change a scientific decision goes to `pending_items` for the formulation stage. Nothing you say is dropped: what it can't use goes in `pending_items` or `unresolved_conflicts` for a later stage. It also lists the earlier stages' user requirements it honoured, in `inherited_from_upstream`.
+
 ## Running it
 
 Run from the folder that contains `formulations/`:
@@ -75,4 +88,5 @@ The test runs the agent on a formulation, by default the newest in `formulations
 - The page is the template with only the title and data block changed, loads nothing external, and its data block is valid JSON with no `</`.
 - All eight chapters are present. Every BM, ML and MAP ID, risk, assumption, open question and unresolved disagreement is in the content, and both scientists speak.
 - It states that no data was examined, names no algorithm the formulation doesn't, and claims no causal link.
-- If Google Chrome is installed, it renders the page headless and confirms that the chapters and the traceability grid actually appear.
+- If Google Chrome is installed, it renders the page headless and confirms that the chapters and the traceability grid actually appear, and that the user's checkpoint 1 words show under "What you asked for".
+- The checkpoints. It plays the user with `test/hitl_lib.sh`, which resumes the agent's session with a fixed reply at each checkpoint, and `test/hitl_check.py` checks the checkpoints: the agent stopped at checkpoint 1 before writing anything, stopped at checkpoint 2 with the agreed question before any deliverable existed, and kept each reply verbatim in a complete record. At checkpoint 1 the test's user says the readers are dispatch managers and asks for plain words.

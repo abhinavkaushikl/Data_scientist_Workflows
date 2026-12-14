@@ -1,0 +1,26 @@
+{
+ "experiment_id": "EXP_002",
+ "learning_curve": null,
+ "training_metrics": {
+  "pr_auc": 0.3873,
+  "roc_auc": 0.844,
+  "brier": 0.0699,
+  "log_loss": 0.2385,
+  "ece": 0.0042,
+  "recall_at_10pct_budget": 0.4188,
+  "precision_at_10pct_budget": 0.3945,
+  "prevalence": 0.0942,
+  "n": 37522
+ },
+ "validation_metrics": {
+  "pr_auc": 0.588,
+  "roc_auc": 0.8555,
+  "brier": 0.1119,
+  "log_loss": 0.3536,
+  "ece": 0.051,
+  "recall_at_10pct_budget": 0.3602,
+  "precision_at_10pct_budget": 0.6603,
+  "prevalence": 0.1834,
+  "n": 6827
+ }
+}

@@ -1,0 +1,302 @@
+{
+  "schema_version": "1.0",
+  "problem": "grocery-delivery-delays",
+  "about": "Every recorded version of every result for this problem, with its lineage. Written by the results tracker (plugins/results-tracker); don't edit it by hand.",
+  "current": {
+    "brief": {
+      "version": 1,
+      "file": "briefs/2026-12-09-grocery-delivery-delays.json",
+      "snapshot": "versions/brief/v1/2026-12-09-grocery-delivery-delays.json",
+      "sha256": "a06e1c26674e0caf203525d6b436ca5e26a43843f5075f5036ebf1cfd19c294e",
+      "recorded_at": "2026-12-11T20:14:43+05:30",
+      "in_working_folder": true,
+      "status": "approved"
+    },
+    "formulation": {
+      "version": 1,
+      "file": "formulations/2026-12-09-grocery-delivery-delays.json",
+      "snapshot": "versions/formulation/v1/2026-12-09-grocery-delivery-delays.json",
+      "sha256": "bf3bae0038f4670adec543859a06fb326957cf932e10bfbad28effaf47029119",
+      "recorded_at": "2026-12-11T20:14:43+05:30",
+      "in_working_folder": true
+    },
+    "formulation-debate": {
+      "version": 1,
+      "file": "formulations/2026-12-09-grocery-delivery-delays.debate.md",
+      "snapshot": "versions/formulation-debate/v1/2026-12-09-grocery-delivery-delays.debate.md",
+      "sha256": "06597ed3bd3bcb34f543dd3493e6ed38f2c0f41436decc93e6ba71e26deb9120",
+      "recorded_at": "2026-12-11T20:14:43+05:30",
+      "in_working_folder": true
+    },
+    "explanation": {
+      "version": 1,
+      "file": "explanations/2026-12-09-grocery-delivery-delays.html",
+      "snapshot": "versions/explanation/v1/2026-12-09-grocery-delivery-delays.html",
+      "sha256": "2226e5e55f33b805317a2c5e20fca05ee12ba80897b4648c5456452d3bd2ec35",
+      "recorded_at": "2026-12-11T20:14:43+05:30",
+      "in_working_folder": true
+    },
+    "eda-findings": {
+      "version": 1,
+      "file": "eda/2026-12-11-grocery-delivery-delays.json",
+      "snapshot": "versions/eda-findings/v1/2026-12-11-grocery-delivery-delays.json",
+      "sha256": "e624eb3e40c8b49de5ebc96f438f9232abe07bfc00dc0be7455320bf428b9493",
+      "recorded_at": "2026-12-11T20:14:43+05:30",
+      "in_working_folder": true
+    },
+    "eda-report": {
+      "version": 1,
+      "file": "eda/2026-12-11-grocery-delivery-delays.html",
+      "snapshot": "versions/eda-report/v1/2026-12-11-grocery-delivery-delays.html",
+      "sha256": "8f72a7e4a4c0a75c96152ae312b80a3591ec9fe46000c82e98d33780fa8392ad",
+      "recorded_at": "2026-12-11T20:14:43+05:30",
+      "in_working_folder": true
+    }
+  },
+  "artifacts": {
+    "brief": {
+      "stage": 1,
+      "label": "Brief",
+      "produced_by": "problem-screening-agent:problem-screener",
+      "versions": [
+        {
+          "version": 1,
+          "file": "briefs/2026-12-09-grocery-delivery-delays.json",
+          "snapshot": "versions/brief/v1/2026-12-09-grocery-delivery-delays.json",
+          "sha256": "a06e1c26674e0caf203525d6b436ca5e26a43843f5075f5036ebf1cfd19c294e",
+          "bytes": 4884,
+          "written_at": "2026-12-09T01:15:07+05:30",
+          "recorded_at": "2026-12-11T20:14:43+05:30",
+          "recorded_by": "manual",
+          "change": "first version",
+          "built_from": [],
+          "status": "approved"
+        }
+      ]
+    },
+    "formulation": {
+      "stage": 2,
+      "label": "Formulation",
+      "produced_by": "problem-formulation-agent:formulation-debate",
+      "versions": [
+        {
+          "version": 1,
+          "file": "formulations/2026-12-09-grocery-delivery-delays.json",
+          "snapshot": "versions/formulation/v1/2026-12-09-grocery-delivery-delays.json",
+          "sha256": "bf3bae0038f4670adec543859a06fb326957cf932e10bfbad28effaf47029119",
+          "bytes": 87301,
+          "written_at": "2026-12-09T01:31:37+05:30",
+          "recorded_at": "2026-12-11T20:14:43+05:30",
+          "recorded_by": "manual",
+          "change": "first version",
+          "built_from": [
+            {
+              "artifact": "brief",
+              "version": 1,
+              "file": "briefs/2026-12-09-grocery-delivery-delays.json",
+              "basis": "recorded in the file"
+            }
+          ]
+        }
+      ]
+    },
+    "formulation-debate": {
+      "stage": 2,
+      "label": "Formulation debate",
+      "produced_by": "problem-formulation-agent:formulation-debate",
+      "versions": [
+        {
+          "version": 1,
+          "file": "formulations/2026-12-09-grocery-delivery-delays.debate.md",
+          "snapshot": "versions/formulation-debate/v1/2026-12-09-grocery-delivery-delays.debate.md",
+          "sha256": "06597ed3bd3bcb34f543dd3493e6ed38f2c0f41436decc93e6ba71e26deb9120",
+          "bytes": 23116,
+          "written_at": "2026-12-09T01:31:37+05:30",
+          "recorded_at": "2026-12-11T20:14:43+05:30",
+          "recorded_by": "manual",
+          "change": "first version",
+          "built_from": [
+            {
+              "artifact": "brief",
+              "version": 1,
+              "file": "briefs/2026-12-09-grocery-delivery-delays.json",
+              "basis": "inferred: newest version written before this file"
+            }
+          ]
+        }
+      ]
+    },
+    "explanation": {
+      "stage": 3,
+      "label": "Explainer report",
+      "produced_by": "formulation-explainer-agent:formulation-explainer",
+      "versions": [
+        {
+          "version": 1,
+          "file": "explanations/2026-12-09-grocery-delivery-delays.html",
+          "snapshot": "versions/explanation/v1/2026-12-09-grocery-delivery-delays.html",
+          "sha256": "2226e5e55f33b805317a2c5e20fca05ee12ba80897b4648c5456452d3bd2ec35",
+          "bytes": 170188,
+          "written_at": "2026-12-11T01:09:24+05:30",
+          "recorded_at": "2026-12-11T20:14:43+05:30",
+          "recorded_by": "manual",
+          "change": "first version",
+          "built_from": [
+            {
+              "artifact": "formulation",
+              "version": 1,
+              "file": "formulations/2026-12-09-grocery-delivery-delays.json",
+              "basis": "inferred: newest version written before this file"
+            }
+          ]
+        }
+      ]
+    },
+    "eda-findings": {
+      "stage": 5,
+      "label": "EDA findings",
+      "produced_by": "eda-investigation-agent:eda-investigator",
+      "versions": [
+        {
+          "version": 1,
+          "file": "eda/2026-12-11-grocery-delivery-delays.json",
+          "snapshot": "versions/eda-findings/v1/2026-12-11-grocery-delivery-delays.json",
+          "sha256": "e624eb3e40c8b49de5ebc96f438f9232abe07bfc00dc0be7455320bf428b9493",
+          "bytes": 81598,
+          "written_at": "2026-12-11T16:44:57+05:30",
+          "recorded_at": "2026-12-11T20:14:43+05:30",
+          "recorded_by": "manual",
+          "change": "first version",
+          "built_from": [
+            {
+              "artifact": "formulation",
+              "version": 1,
+              "file": "formulations/2026-12-09-grocery-delivery-delays.json",
+              "basis": "inferred: newest version written before this file"
+            }
+          ]
+        }
+      ]
+    },
+    "eda-report": {
+      "stage": 5,
+      "label": "EDA report",
+      "produced_by": "eda-investigation-agent:eda-investigator",
+      "versions": [
+        {
+          "version": 1,
+          "file": "eda/2026-12-11-grocery-delivery-delays.html",
+          "snapshot": "versions/eda-report/v1/2026-12-11-grocery-delivery-delays.html",
+          "sha256": "8f72a7e4a4c0a75c96152ae312b80a3591ec9fe46000c82e98d33780fa8392ad",
+          "bytes": 191021,
+          "written_at": "2026-12-11T16:44:57+05:30",
+          "recorded_at": "2026-12-11T20:14:43+05:30",
+          "recorded_by": "manual",
+          "change": "first version",
+          "built_from": [
+            {
+              "artifact": "formulation",
+              "version": 1,
+              "file": "formulations/2026-12-09-grocery-delivery-delays.json",
+              "basis": "inferred: newest version written before this file"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "history": [
+    {
+      "at": "2026-12-11T20:14:43+05:30",
+      "event": "recorded",
+      "artifact": "brief",
+      "version": 1,
+      "file": "briefs/2026-12-09-grocery-delivery-delays.json",
+      "detail": "first version"
+    },
+    {
+      "at": "2026-12-11T20:14:43+05:30",
+      "event": "recorded",
+      "artifact": "formulation",
+      "version": 1,
+      "file": "formulations/2026-12-09-grocery-delivery-delays.json",
+      "detail": "first version"
+    },
+    {
+      "at": "2026-12-11T20:14:43+05:30",
+      "event": "recorded",
+      "artifact": "formulation-debate",
+      "version": 1,
+      "file": "formulations/2026-12-09-grocery-delivery-delays.debate.md",
+      "detail": "first version"
+    },
+    {
+      "at": "2026-12-11T20:14:43+05:30",
+      "event": "recorded",
+      "artifact": "explanation",
+      "version": 1,
+      "file": "explanations/2026-12-09-grocery-delivery-delays.html",
+      "detail": "first version"
+    },
+    {
+      "at": "2026-12-11T20:14:43+05:30",
+      "event": "recorded",
+      "artifact": "eda-findings",
+      "version": 1,
+      "file": "eda/2026-12-11-grocery-delivery-delays.json",
+      "detail": "first version"
+    },
+    {
+      "at": "2026-12-11T20:14:43+05:30",
+      "event": "recorded",
+      "artifact": "eda-report",
+      "version": 1,
+      "file": "eda/2026-12-11-grocery-delivery-delays.html",
+      "detail": "first version"
+    }
+  ],
+  "files": {
+    "briefs/2026-12-09-grocery-delivery-delays.json": {
+      "artifact": "brief",
+      "sha256": "a06e1c26674e0caf203525d6b436ca5e26a43843f5075f5036ebf1cfd19c294e",
+      "size": 4884,
+      "mtime_ns": 1796759107017970533,
+      "present": true
+    },
+    "formulations/2026-12-09-grocery-delivery-delays.json": {
+      "artifact": "formulation",
+      "sha256": "bf3bae0038f4670adec543859a06fb326957cf932e10bfbad28effaf47029119",
+      "size": 87301,
+      "mtime_ns": 1796760097938597755,
+      "present": true
+    },
+    "formulations/2026-12-09-grocery-delivery-delays.debate.md": {
+      "artifact": "formulation-debate",
+      "sha256": "06597ed3bd3bcb34f543dd3493e6ed38f2c0f41436decc93e6ba71e26deb9120",
+      "size": 23116,
+      "mtime_ns": 1796760097938040253,
+      "present": true
+    },
+    "explanations/2026-12-09-grocery-delivery-delays.html": {
+      "artifact": "explanation",
+      "sha256": "2226e5e55f33b805317a2c5e20fca05ee12ba80897b4648c5456452d3bd2ec35",
+      "size": 170188,
+      "mtime_ns": 1796931564403420610,
+      "present": true
+    },
+    "eda/2026-12-11-grocery-delivery-delays.json": {
+      "artifact": "eda-findings",
+      "sha256": "e624eb3e40c8b49de5ebc96f438f9232abe07bfc00dc0be7455320bf428b9493",
+      "size": 81598,
+      "mtime_ns": 1796987697349557436,
+      "present": true
+    },
+    "eda/2026-12-11-grocery-delivery-delays.html": {
+      "artifact": "eda-report",
+      "sha256": "8f72a7e4a4c0a75c96152ae312b80a3591ec9fe46000c82e98d33780fa8392ad",
+      "size": 191021,
+      "mtime_ns": 1796987697347558179,
+      "present": true
+    }
+  }
+}

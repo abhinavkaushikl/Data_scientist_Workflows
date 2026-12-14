@@ -1,0 +1,11 @@
+{
+  "description": "Allowlist guard for the Decisive Agent and its four analysts. guard.py acts only when the running agent is one of decisive-agent's agents and exits silently everywhere else.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Grep|Glob|Write|Edit|MultiEdit|NotebookEdit|WebFetch|WebSearch|Agent|Task|mcp__.*",
+        "hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.py\"", "timeout": 10}]
+      }
+    ]
+  }
+}

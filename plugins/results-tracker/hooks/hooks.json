@@ -1,0 +1,15 @@
+{
+  "description": "Results tracker: when a turn or a subagent finishes, track.py records any new or changed stage result (briefs/, formulations/, explanations/, connections/, eda/) in results/. It does nothing in a folder without dated stage results, prints nothing, never blocks, and is switched off by RESULTS_TRACKER=off.",
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/track.py\" --hook", "timeout": 60}]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/track.py\" --hook", "timeout": 60}]
+      }
+    ]
+  }
+}

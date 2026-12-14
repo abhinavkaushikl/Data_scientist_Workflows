@@ -182,6 +182,26 @@ SQLITE_WRITE_DOT = re.compile(r"\.(?:import|backup|save|output|once|restore|clon
 # ---------------------------------------------------------------- helpers
 
 
+def project_root(cwd):
+    """The project folder: where connections/ and eda/ live, even after the agent cd's into a subfolder.
+
+    The hook's cwd follows the shell, so a `cd eda/<run>/analysis` would otherwise move the project root and
+    switch off the connection map's rules. Walk up from cwd to the folder holding connections/, stopping at
+    CLAUDE_PROJECT_DIR when cwd is inside it; fall back to CLAUDE_PROJECT_DIR, then cwd.
+    """
+    cwd = os.path.normpath(cwd)
+    top = os.path.normpath(os.environ["CLAUDE_PROJECT_DIR"]) if os.environ.get("CLAUDE_PROJECT_DIR") else None
+    inside = top and (cwd == top or cwd.startswith(top.rstrip("/") + "/"))
+    d = cwd
+    while True:
+        if os.path.isdir(os.path.join(d, "connections")):
+            return d
+        if (inside and d == top) or os.path.dirname(d) == d:
+            break
+        d = os.path.dirname(d)
+    return top if inside else cwd
+
+
 def blocked_objects(cwd):
     """Objects the connection maps in connections/ mark sensitive and not approved."""
     out = set()
@@ -232,12 +252,13 @@ def source_locations(cwd):
     return locs
 
 
-def readable(path, cwd):
+def readable(path, cwd, proj=None):
     """Reads are allowed inside the project, the plugin, temp folders and the connection map's sources."""
     if not path:
         return True
+    proj = proj or project_root(cwd)
     full = os.path.normpath(os.path.join(cwd, os.path.expanduser(path)))
-    roots = [os.path.normpath(cwd), PLUGIN_ROOT, "/tmp", "/private/tmp", "/var/folders"] + source_locations(cwd)
+    roots = [os.path.normpath(proj), PLUGIN_ROOT, "/tmp", "/private/tmp", "/var/folders"] + source_locations(proj)
     if os.environ.get("TMPDIR"):
         roots.append(os.path.normpath(os.environ["TMPDIR"]))
     return any(full == r or full.startswith(r.rstrip("/") + "/") for r in roots)
@@ -315,14 +336,14 @@ def skeleton(cmd):
     return "".join(res)
 
 
-def allowed_target(path, cwd):
+def allowed_target(path, cwd, proj=None):
     p = path.strip("'\"")
     if p in ("/dev/null", "/dev/stdout", "/dev/stderr", "-") or p.startswith("/dev/fd/"):
         return True
     if p.startswith(("$TMPDIR", "${TMPDIR")):
         return True
     full = os.path.normpath(os.path.join(cwd, os.path.expanduser(p)))
-    proj = os.path.normpath(cwd)
+    proj = os.path.normpath(proj or project_root(cwd))
     outd = os.path.join(proj, OUT)
     if full == outd or full.startswith(outd + "/"):
         return True
@@ -338,11 +359,12 @@ def segments(skel):
     return [s.strip() for s in re.split(r"\|\||&&|[;|&\n]|\$\(|`|\(|\)", skel) if s.strip()]
 
 
-def shell_check(cmd, cwd):
+def shell_check(cmd, cwd, proj=None):
     """Return (decision, reason) or None for a Bash command."""
     skel = skeleton(cmd)
+    proj = proj or project_root(cwd)
 
-    obj = blocked_in(cmd, cwd)
+    obj = blocked_in(cmd, proj)
     if obj:
         return "deny", f"'{obj}' is marked sensitive and not approved for use in the connection map. Record that it exists and was not analysed; do not query it."
     if re.search(r"\bpython3?\b", skel):
@@ -375,7 +397,7 @@ def shell_check(cmd, cwd):
     for m in re.finditer(r"(?<![0-9&<>=-])(?:\d?>>?|&>>?)\s*([^\s|;&<>()]+)", skel):
         if re.search(r"\.(?:py|sh|zsh|bash)['\"]?$", m.group(1)):
             return "deny", "write scripts with the Write tool, so they can be checked before they run."
-        if not allowed_target(m.group(1), cwd):
+        if not allowed_target(m.group(1), cwd, proj):
             return "deny", f"output is redirected into '{m.group(1)}'. Redirect only to /dev/null, a temp folder or eda/."
     for seg in segments(skel):
         try:
@@ -406,7 +428,7 @@ def shell_check(cmd, cwd):
             for t in dest:
                 if re.search(r"\.(?:py|sh)$", t):
                     return "deny", "write scripts with the Write tool, so they can be checked before they run."
-                if not allowed_target(t, cwd):
+                if not allowed_target(t, cwd, proj):
                     return "deny", f"`{name}` would write into '{t}'. Copy only into a temp folder or eda/."
         if name in ("aws", "gsutil") or (name == "gcloud" and "storage" in toks):
             if "cp" in toks[1:4]:
@@ -415,11 +437,11 @@ def shell_check(cmd, cwd):
                 dest = pos[-1] if len(pos) > 1 else ""
                 if re.match(r"^(s3|gs)://", dest):
                     return "deny", "this copies data into cloud storage. The EDA agent only reads."
-                if dest and not allowed_target(dest, cwd):
+                if dest and not allowed_target(dest, cwd, proj):
                     return "deny", f"downloads go to a temp folder or stdout ('-'), not '{dest}'."
         if name in ("az",) and "download" in toks:
             for i, t in enumerate(toks):
-                if t in ("--file", "-f", "--destination", "-d") and i + 1 < len(toks) and not allowed_target(toks[i + 1], cwd):
+                if t in ("--file", "-f", "--destination", "-d") and i + 1 < len(toks) and not allowed_target(toks[i + 1], cwd, proj):
                     return "deny", "downloads go to a temp folder, not into the project."
     if INSTALL.search(skel):
         return "ask", "installing a package changes this machine. Confirm with the user first."
@@ -451,10 +473,11 @@ def mcp_check(tool, tin):
     return None
 
 
-def write_check(tin, cwd):
+def write_check(tin, cwd, proj=None):
     path = tin.get("file_path") or tin.get("notebook_path") or ""
+    proj = proj or project_root(cwd)
     full = os.path.normpath(os.path.join(cwd, os.path.expanduser(path)))
-    root = os.path.join(cwd, OUT)
+    root = os.path.join(proj, OUT)
     if not (full.startswith(root + os.sep)):
         return "deny", f"the EDA agent only writes inside {root}/. '{path}' is outside it."
     if os.path.basename(os.path.dirname(full)) == "results":
@@ -468,9 +491,9 @@ def write_check(tin, cwd):
         for rx, why in SCRIPT_DENY:
             if rx.search(content):
                 return "deny", f"this script is not allowed: {why}."
-    obj = blocked_in(content, cwd) if full.endswith(".py") else None
+    obj = blocked_in(content, proj) if full.endswith(".py") else None
     if obj:
-        return "deny", f"'{obj}' is marked sensitive and not approved for use in the connection map; scripts must not read it."
+        return "deny", f"'{obj}' is marked sensitive and not approved for use in the connection map; scripts must not name or read it, not even in a comment. Record it in the findings as an unavailable analysis instead."
     why = inline_secret(content)
     if why or re.search(r'"(?:password|passwd|secret|token|api_?key|access_?key|secret_?key|private_?key|client_secret)"\s*:\s*"(?![$<{])[^"]{6,}"', str(tin.get("content", "")), re.I):
         return "deny", f"{why or 'a secret value is written into the file'}. Record the environment variable's name instead, never its value."
@@ -519,16 +542,17 @@ def decide(inp):
     tool = inp.get("tool_name", "")
     tin = inp.get("tool_input") or {}
     cwd = inp.get("cwd") or os.getcwd()
+    proj = project_root(cwd)
     if tool == "Bash":
-        return shell_check(str(tin.get("command", "")), cwd)
+        return shell_check(str(tin.get("command", "")), cwd, proj)
     if tool in ("Read", "Grep", "Glob", "LS"):
         target = str(tin.get("file_path") or tin.get("path") or "")
         f = secret_file_in(" " + target)
         if f and tool == "Read":
             return "deny", f"'{f}' looks like a secrets or credentials file; the EDA agent never reads those."
-        if not readable(target, cwd):
-            return "deny", f"'{target}' is outside the project, the plugin and the connection map's sources. Read only the formulation, the connection map, the data sources and the plugin's files."
-        if tool == "Read" and blocked_in(target, cwd):
+        if not readable(target, cwd, proj):
+            return "deny", f"'{target}' is outside the project, the plugin and the connection map's sources. Read only the formulation, the connection map, the data sources and the plugin's files (the plugin is at {PLUGIN_ROOT})."
+        if tool == "Read" and blocked_in(target, proj):
             return "deny", "this file holds data marked sensitive and not approved for use."
         if tool == "Grep" and re.search(r"(?i)password|secret|token|api_?key|access_?key|BEGIN .*PRIVATE", str(tin.get("pattern", ""))):
             return "deny", "searching files for secrets is not allowed."
@@ -536,7 +560,7 @@ def decide(inp):
     if tool in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
         if tool != "Write":
             return "deny", f"{tool} is not used by the EDA agent; it writes its files whole with Write."
-        return write_check(tin, cwd)
+        return write_check(tin, cwd, proj)
     if tool.startswith("mcp__"):
         return mcp_check(tool, tin)
     if tool in ("WebFetch",):
@@ -553,14 +577,14 @@ def main():
     agent = str(inp.get("agent_type") or "").lower()
     if not (force or agent == AGENT or agent.endswith(":" + AGENT)):
         return 0
-    cwd = inp.get("cwd") or os.getcwd()
+    proj = project_root(inp.get("cwd") or os.getcwd())
     if inp.get("hook_event_name") == "PostToolUse":
-        audit(inp, cwd)
+        audit(inp, proj)
         return 0
     res = decide(inp)
     if res:
         out(*res)
-        audit(inp, cwd, *res)
+        audit(inp, proj, *res)
     return 0
 
 

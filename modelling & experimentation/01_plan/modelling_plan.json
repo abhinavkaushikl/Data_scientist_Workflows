@@ -1,0 +1,180 @@
+{
+ "plan_id": "PLAN_ML1_AT_PLACEMENT_V1",
+ "created_at": "2026-12-13T14:43:05",
+ "project": "grocery-delivery-delays",
+ "source_formulation": "formulations/2026-12-09-grocery-delivery-delays.json",
+ "ml_problem_id": "ML1",
+ "business_problem": "Customer complaints about late grocery deliveries have risen; dispatch managers need early warnings of orders likely to take 45 minutes or more, against a target of under 45 minutes.",
+ "business_objective": "Total delivery time under 45 minutes, with dispatch managers warned early about orders at risk.",
+ "ml_problem_type": "Binary classification",
+ "prediction_target": "Y = 1 if total delivery time (placed to delivered) is 45 minutes or more, else 0",
+ "prediction_unit": "One on-demand order, scored once at the moment it is placed",
+ "scope_notes": [
+  "Only the at-placement landmark is modelled here. Later landmarks need in-flight event features and are left for a later plan.",
+  "Scheduled-slot orders are excluded (a different population).",
+  "Cancelled orders are excluded from the label, as in the formulation; how to treat them is still an open client decision."
+ ],
+ "primary_metric": {
+  "name": "pr_auc",
+  "direction": "higher_is_better",
+  "why": "Late orders are the minority class, and the formulation lists PR-AUC with prevalence for ML1."
+ },
+ "secondary_metrics": [
+  "roc_auc",
+  "brier",
+  "log_loss",
+  "ece"
+ ],
+ "business_metrics": [
+  {
+   "name": "recall_at_10pct_budget",
+   "meaning": "Share of late orders caught if the riskiest 10% of orders are flagged"
+  },
+  {
+   "name": "precision_at_10pct_budget",
+   "meaning": "Share of flagged orders that do turn out late"
+  }
+ ],
+ "assumptions": [
+  "The alert budget B is unknown; 10% of orders is used as a working assumption.",
+  "Daily weather stands in for the morning forecast, so precipitation has slight look-ahead within a day."
+ ],
+ "data_splitting": {
+  "strategy": "temporal hold-out by order placement time",
+  "train": "2025-09-01 to 2026-08-31 (37522 orders)",
+  "validation": "2026-09-01 to 2026-10-31 (6827 orders; spans the October 2026 change)",
+  "test": "2026-11-01 to 2026-12-07 (4597 orders; scored once, for the selected model and the baseline)"
+ },
+ "features": {
+  "names": [
+   "hour",
+   "day_of_week",
+   "is_weekend",
+   "is_holiday",
+   "item_count",
+   "basket_value_gbp",
+   "distance_km",
+   "precipitation_mm",
+   "orders_placed_zone_last_60m",
+   "open_orders_zone",
+   "drivers_rostered_zone",
+   "open_orders_per_rostered_driver",
+   "recent_mean_delivery_min_zone_2h",
+   "recent_late_share_zone_2h",
+   "zone_central",
+   "zone_east",
+   "zone_north",
+   "zone_south",
+   "zone_west",
+   "store_S1",
+   "store_S2",
+   "store_S3",
+   "store_S4",
+   "weather_dry",
+   "weather_light_rain",
+   "weather_heavy_rain",
+   "weather_snow"
+  ],
+  "point_in_time": "Every feature uses only orders, events and rosters known before the order was placed; recent performance uses only orders delivered before then."
+ },
+ "baseline": {
+  "experiment_id": "EXP_000",
+  "name": "Zone x hour late-rate rule",
+  "approach": "Predict the training-window share of late orders for the order's zone and hour of day (zone share, then the overall share, when fewer than 30 orders).",
+  "why": "The formulation says ML is justified only if it clearly beats a rule. At placement no elapsed-time rule applies, so the rule uses zone and hour, which a dispatcher could keep in a lookup table.",
+  "training_strategy": "Late shares per zone and hour are computed from the training window only.",
+  "validation_methodology": "Scored on the validation window with the same metrics as every model."
+ },
+ "candidate_algorithms": [
+  {
+   "model_family": "logistic_regression",
+   "model_name": "Logistic Regression",
+   "interpretability": "high",
+   "why_shortlisted": "A transparent, well-calibrated linear benchmark. If it matches the tree models, its coefficients are easier for dispatch managers and Ops IT to trust and maintain.",
+   "assumptions": [
+    "Log-odds of a late delivery are linear in the (scaled) features",
+    "Interactions, such as load mattering more in some zones, exist only if added as features"
+   ],
+   "advantages": [
+    "Fast to train and score",
+    "Coefficients are interpretable",
+    "Usually well calibrated"
+   ],
+   "limitations": [
+    "Misses non-linear and interaction effects unless they are engineered",
+    "Sensitive to feature scaling and correlated inputs"
+   ],
+   "expected_to_improve": [
+    "pr_auc",
+    "brier",
+    "recall_at_10pct_budget"
+   ]
+  },
+  {
+   "model_family": "random_forest",
+   "model_name": "Random Forest",
+   "interpretability": "medium",
+   "why_shortlisted": "Captures non-linear load effects and zone-by-hour interactions without feature engineering, and is robust to outliers in distance and basket size.",
+   "assumptions": [
+    "Training rows are exchangeable within the training window",
+    "Relationships seen before September 2026 persist into the validation window"
+   ],
+   "advantages": [
+    "Models interactions automatically",
+    "Little tuning needed for a reasonable result",
+    "Robust to feature scale"
+   ],
+   "limitations": [
+    "Deep trees overfit and produce poorly calibrated, extreme probabilities",
+    "Large models: memory and scoring time grow with trees and depth",
+    "Can't extrapolate beyond load levels seen in training"
+   ],
+   "expected_to_improve": [
+    "pr_auc",
+    "roc_auc",
+    "recall_at_10pct_budget"
+   ]
+  },
+  {
+   "model_family": "hist_gradient_boosting",
+   "model_name": "Histogram Gradient Boosting",
+   "interpretability": "medium",
+   "why_shortlisted": "Gradient-boosted trees (scikit-learn's LightGBM-style learner) usually give the best accuracy on tabular data like this, train fast, and support early stopping.",
+   "assumptions": [
+    "Training rows are exchangeable within the training window",
+    "An internal early-stopping split is representative of the training period"
+   ],
+   "advantages": [
+    "Strong accuracy on tabular data",
+    "Fast training with binned features",
+    "Built-in early stopping and L2 regularisation"
+   ],
+   "limitations": [
+    "Overfits without early stopping or regularisation",
+    "Less transparent than a linear model; needs SHAP or similar to explain",
+    "Can't extrapolate beyond load levels seen in training"
+   ],
+   "expected_to_improve": [
+    "pr_auc",
+    "brier",
+    "recall_at_10pct_budget"
+   ]
+  }
+ ],
+ "max_model_families": 3,
+ "experiment_budget": {
+  "per_family": 4,
+  "total": 12
+ },
+ "decision_rules": {
+  "primary_metric": "pr_auc",
+  "overfitting_metric": "roc_auc",
+  "overfitting_metric_why": "PR-AUC depends on prevalence, and the late share rises sharply in the validation window (October 2026), so a train-minus-validation PR-AUC gap mixes overfitting with the shift. ROC-AUC does not depend on prevalence, so its gap is used to judge overfitting.",
+  "overfitting_gap_threshold": 0.05,
+  "improvement_threshold": 0.005,
+  "tie_margin": 0.005,
+  "baseline_margin_required": 0.02,
+  "alert_budget_share": 0.1,
+  "selection": "Chosen by the decisive agent against the success metrics agreed in the formulation. Its criteria (selection metric, gates, what counts as a meaningful difference, tie-break) are written before it reads any result, in 05_selection/decision/criteria.json."
+ }
+}

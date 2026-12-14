@@ -1,0 +1,85 @@
+{
+  "schema_version": "1.0",
+  "status": "approved",
+  "problem_statement": "Customer complaints about late grocery deliveries have risen over roughly the last two months. The client wants to understand why delivery times feel slower and to give dispatch managers early warnings of orders likely to run late, against a target of under 45 minutes total delivery time.",
+  "business_outcome": "Total delivery time (order placed to order delivered) under 45 minutes, with dispatch managers warned early about orders at risk of running late.",
+  "domain_context": [
+    "Regional grocery delivery business",
+    "Deliveries are physical grocery orders to customers"
+  ],
+  "users_and_decisions": [
+    "Dispatch managers are the primary users",
+    "Dispatch managers need early warnings of orders likely to be late, during each shift",
+    "The actions dispatch managers can take after a warning are not yet known"
+  ],
+  "current_state_and_evidence": [
+    "Customer complaints have been rising",
+    "Complaints are about orders arriving late, by over an hour",
+    "Complaints started rising about two months ago",
+    "Whether the rise was gradual or sudden is not known",
+    "Whether anything changed in the business around that time is not known",
+    "Order timestamps exist; which order events they capture is not known",
+    "The slowdown is currently known through complaints rather than a measured change in delivery times"
+  ],
+  "functional_requirements": [
+    "Provide early warnings to dispatch managers of orders likely to run late",
+    "Warnings must be available live during each shift"
+  ],
+  "model_and_data_requirements": [
+    "Order timestamps are available as a data source (events captured to be confirmed)",
+    "Driver GPS data exists but is sensitive; whether it can be used is unconfirmed"
+  ],
+  "success_measures": [
+    "Total delivery time from order placed to delivered under 45 minutes, per the client"
+  ],
+  "non_functional_requirements": {
+    "privacy": "Driver GPS data is sensitive, per the client; whether and how it may be used is unconfirmed",
+    "security_and_compliance": null,
+    "fairness": null,
+    "performance_and_latency": "Warnings must reflect what is happening within minutes, during each shift, per the client",
+    "scale_and_availability": null,
+    "reliability_and_monitoring": null,
+    "cost": null,
+    "deployment_and_maintenance": "Ops IT would maintain it, per the client"
+  },
+  "scope": {
+    "in_scope": [
+      "Understanding why delivery times feel slower (the client's original question)",
+      "Early warnings of orders likely to run late, for dispatch managers during each shift"
+    ],
+    "out_of_scope": []
+  },
+  "client_feedback_and_decisions": [
+    "Client clarified the business is regional grocery delivery",
+    "Client clarified complaints are about deliveries arriving late by over an hour",
+    "Client clarified the 45-minute target refers to total delivery time, not lateness past a promise",
+    "Client identified dispatch managers as the users and early late warnings as the need",
+    "Client approved the brief as written on 2026-12-09"
+  ],
+  "assumptions": [
+    "I assume 'late by over an hour' in complaints may refer to total delivery time rather than lateness past a separately promised window; this is not confirmed",
+    "I assume the business offers on-demand delivery given the 45-minute order-to-door target",
+    "I assume both explaining the recent slowdown and providing early warnings are wanted, with early warnings as the priority"
+  ],
+  "open_questions": [
+    "Which order events do the timestamps capture (e.g. order placed, promised window, dispatched, delivered)?",
+    "Is 45 minutes a customer-facing promise or an internal goal?",
+    "Did complaints rise gradually or suddenly?",
+    "Did anything change in the business around two months ago (volume, areas, staffing, drivers or partners, delivery windows, systems)?",
+    "Have delivery times actually increased, and by how much, compared with before?",
+    "What actions can dispatch managers take when warned an order may be late?",
+    "Where should dispatch managers see warnings (existing dispatch system, alerts, separate screen)?",
+    "Can driver GPS data be used, and under what conditions?",
+    "Do security and compliance, fairness, scale and availability, reliability and monitoring, or cost carry constraints? These were raised but not answered"
+  ],
+  "risks_and_dependencies": [
+    "Depends on order timestamps capturing enough events to measure delivery time and lateness",
+    "Depends on a decision about whether driver GPS data may be used",
+    "Depends on Ops IT to maintain the solution",
+    "Dispatch managers' input is needed to define what actions warnings should support"
+  ],
+  "approval": {
+    "approved": true,
+    "approval_note": "Client said: Approved as written."
+  }
+}

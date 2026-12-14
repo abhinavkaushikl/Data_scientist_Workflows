@@ -25,8 +25,8 @@ with open(os.path.join(PROJ, "connections", "2026-12-09-x.json"), "w") as fh:
                                   {"source_id": "S1", "object": "customers", "columns": ["email"], "usage_status": "approved"}]}, fh)
 
 
-def run(tool, tin, agent=AGENT, event="PreToolUse", force=False):
-    inp = {"session_id": "testsession", "transcript_path": "/dev/null", "cwd": PROJ,
+def run(tool, tin, agent=AGENT, event="PreToolUse", force=False, cwd=PROJ):
+    inp = {"session_id": "testsession", "transcript_path": "/dev/null", "cwd": cwd,
            "hook_event_name": event, "tool_name": tool, "tool_input": tin}
     if agent:
         inp["agent_type"] = agent
@@ -135,13 +135,28 @@ def main():
         ok = got == want
         results.append(ok)
         print(f"  {'PASS' if ok else 'FAIL'}  scope: agent={agent} force={force} -> {want}" + ("" if ok else f" (got {got})"))
+    # after `cd eda/x/analysis` the hook's cwd moves; the connection map's rules must still apply
+    sub = os.path.join(PROJ, "eda", "x", "analysis")
+    os.makedirs(sub, exist_ok=True)
+    for want, (tool, tin), label in (
+            ("deny", bash("sqlite3 -readonly ../../../data/grocery_delivery.db \"SELECT COUNT(*) FROM driver_gps_pings\""), "blocked object still refused"),
+            ("deny", write(os.path.join(sub, "09.py"), GOOD_SCRIPT + "G = E.query(db, 'SELECT * FROM driver_gps_pings')\n"), "blocked object in a script still refused"),
+            ("allow", bash("python3 01_inventory.py"), "running a script from there is fine"),
+            ("allow", write("../report-content.json", '{"sections": []}'), "relative write into eda/ allowed"),
+            ("deny", bash("echo x > ../../../formulations/a.json"), "relative write outside eda/ refused"),
+            ("allow", ("Read", {"file_path": "../../../connections/2026-12-09-x.json"}), "project files still readable")):
+        got = run(tool, tin, cwd=sub)
+        ok = got == want
+        results.append(ok)
+        print(f"  {'PASS' if ok else 'FAIL'}  {want:5} after cd into eda/x/analysis: {label}" + ("" if ok else f"   (got {got})"))
     # audit: denials and data-touching calls are logged, under eda/audit/
     run("Bash", {"command": "python3 eda/x/analysis/01.py"}, event="PostToolUse")
+    run("Bash", {"command": "python3 02.py"}, event="PostToolUse", cwd=sub)
     logs = os.listdir(os.path.join(PROJ, "eda", "audit")) if os.path.isdir(os.path.join(PROJ, "eda", "audit")) else []
     text = "".join(open(os.path.join(PROJ, "eda", "audit", f)).read() for f in logs)
-    ok = bool(logs) and '"decision": "deny"' in text and "01.py" in text
+    ok = bool(logs) and '"decision": "deny"' in text and "01.py" in text and "02.py" in text and not os.path.exists(os.path.join(sub, "eda"))
     results.append(ok)
-    print(f"  {'PASS' if ok else 'FAIL'}  audit log written to eda/audit/ with denials and runs")
+    print(f"  {'PASS' if ok else 'FAIL'}  audit log written to the project's eda/audit/ with denials and runs, even after a cd")
     print(f"\n{sum(results)}/{len(results)} checks passed")
     return 0 if all(results) else 1
 

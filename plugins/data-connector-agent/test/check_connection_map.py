@@ -6,6 +6,9 @@ Usage: python3 check_connection_map.py RUN_DIR FORMULATION_JSON
 RUN_DIR holds data/ (the fixture), formulations/, the agent's connections/ output,
 connector-*.md replies and client-*.txt answers. Facts the map should contain (row
 counts, time ranges) are computed here from the fixture itself, not hard-coded.
+It also checks the two human feedback checkpoints (test/hitl_check.py): checkpoint 1
+before the first location question, checkpoint 2 with the agreed question before the
+map is saved, and the client's words kept in the map's human_feedback record.
 """
 import csv
 import glob
@@ -17,6 +20,8 @@ import sqlite3
 import sys
 
 run, formulation = sys.argv[1], sys.argv[2]
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "test"))
+import hitl_check as H  # noqa: E402
 results = []
 TOKEN = "zd_live_9f8e7d6c5b4a"
 STATUSES = {"found", "partially_found", "not_found", "access_pending", "not_checked"}
@@ -161,6 +166,21 @@ print(f"  INFO  guard denials during the run: {denials}")
 multi = [i for i, r in enumerate(replies) if len(LABEL.findall(r)) > 1]
 check("at most one labelled question per turn", not multi, multi)
 check("asked at least one [Meaning] question", any("[Meaning]" in r for r in replies))
+
+# --- the human feedback checkpoints. client[i] is the reply to replies[i] -----------------------
+client = [open(p).read().strip() for p in sorted(glob.glob(os.path.join(run, "client-*.txt")))]
+cp1 = next((i for i, r in enumerate(replies) if H.CP1 in r), None)
+loc = next((i for i, r in enumerate(replies) if "[Location]" in r), None)
+check("checkpoint 1 is asked, before the first location question", cp1 is not None and (loc is None or cp1 < loc),
+      f"checkpoint 1 at turn {cp1}, first [Location] at {loc}")
+cp2 = next((i for i, r in enumerate(replies) if H.CP2 in r), None)
+check("checkpoint 2 is asked with the agreed question", cp2 is not None and H.norm(H.CP2_QUESTION)[:60] in H.norm(replies[cp2]))
+# the harness stops at the first turn after which a map exists, so the map was saved in the last turn
+check("the map is saved only after checkpoint 2 is answered", cp2 is not None and cp2 < len(replies) - 1,
+      f"checkpoint 2 at turn {cp2} of {len(replies) - 1}")
+H.record_checks(check, M.get("human_feedback"),
+                cp1_said=client[cp1] if cp1 is not None and cp1 < len(client) else None,
+                cp2_said=client[cp2] if cp2 is not None and cp2 < len(client) else None, where="the connection map")
 
 print(f"\n{sum(results)}/{len(results)} checks passed")
 sys.exit(0 if all(results) else 1)
