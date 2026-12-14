@@ -44,7 +44,7 @@ KINDS = {"line", "bar", "hbar", "hist", "box", "stem", "heatmap", "scatter"}
 FINDINGS_KEYS = ["agent_name", "source_inputs", "dataset_inventory", "data_quality", "data_treatment_recommendations",
                  "univariate_findings", "bivariate_findings", "target_analysis", "problem_specific_eda",
                  "feature_investigation", "leakage_investigation", "segment_analysis", "scientific_discussions",
-                 "key_findings", "limitations", "recommendations", "downstream_handoff"]
+                 "key_findings", "limitations", "recommendations", "downstream_handoff", "human_feedback"]
 QUALITY_KEYS = ["missing_values", "duplicates", "invalid_values", "outliers"]
 HANDOFF_KEYS = ["next_agent", "recommended_investigations", "data_quality_risks", "feature_candidates_for_investigation",
                 "validation_requirements"]
@@ -480,8 +480,11 @@ def main():
         ho = F.get("downstream_handoff") or {}
         if [k for k in HANDOFF_KEYS if k not in ho] or ho.get("next_agent") != "ML Solution Agent":
             err(f"findings downstream_handoff needs {HANDOFF_KEYS} with next_agent 'ML Solution Agent'")
+        hf = F.get("human_feedback")
+        if not isinstance(hf, dict) or any((hf.get(cp) or {}).get("status") != "completed" for cp in ("checkpoint_1", "checkpoint_2")):
+            err("findings human_feedback must record both checkpoints as completed: finalize only after the user has answered checkpoint 2")
         for k in FINDINGS_KEYS:
-            if k not in ("agent_name", "source_inputs", "data_quality", "downstream_handoff") and k in F and not isinstance(F[k], list):
+            if k not in ("agent_name", "source_inputs", "data_quality", "downstream_handoff", "human_feedback") and k in F and not isinstance(F[k], list):
                 err(f"findings '{k}' must be a list")
 
     # number audit (text only: chart data comes from results by construction)

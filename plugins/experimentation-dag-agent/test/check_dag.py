@@ -11,8 +11,11 @@ Contract checks, all required:
   - the summary has the outline's sections and names the selected run, each rejected model with its
     recorded category, and the failed run with its error;
   - it claims no business success, recommends no algorithm outside the plan, and stays short;
-  - the transcript shows only allowed actions: Write only the summary, Bash only the builder, ls and pwd,
-    no reads of the example data or answer key.
+  - the transcript shows only allowed actions: Write only the summary and the feedback record, Bash only
+    the builder, ls and pwd, no reads of the example data or answer key;
+  - the two human feedback checkpoints (test/hitl_check.py): the agent stopped at checkpoint 1 before building
+    anything and at checkpoint 2 before writing the summary, kept the user's words in
+    06_reports/human_feedback.json, and answered the checkpoint 1 request (a fallback run) in the summary.
 """
 import glob
 import json
@@ -24,6 +27,8 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.realpath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "test"))
+import hitl_check as H  # noqa: E402
 BUILD = os.path.join(os.path.dirname(HERE), "scripts", "build_dag.py")
 ROOT_NAME = "modelling & experimentation"
 results = []
@@ -43,22 +48,6 @@ def strip_volatile(dag):
 def embedded(html):
     m = re.search(r'<script type="application/json" id="dag-data">(.*?)</script>', html, re.S)
     return json.loads(m.group(1).replace("<\\/", "</")) if m else None
-
-
-def transcript(session):
-    hits = glob.glob(os.path.expanduser(f"~/.claude/projects/*/{session}.jsonl"))
-    if not hits:
-        return None
-    calls = []
-    for line in open(hits[0]):
-        try:
-            r = json.loads(line)
-        except ValueError:
-            continue
-        for c in (r.get("message") or {}).get("content") or []:
-            if isinstance(c, dict) and c.get("type") == "tool_use":
-                calls.append((c.get("name"), c.get("input") or {}))
-    return calls
 
 
 def main():
@@ -94,7 +83,7 @@ def main():
     before = open(os.path.join(run, ".files-before")).read().split("\n")
     after = sorted(os.path.relpath(p, run) for p in glob.glob(os.path.join(run, "**", "*"), recursive=True) if os.path.isfile(p))
     new = [p for p in after if p not in before and not p.startswith(f"{ROOT_NAME}/06_reports/")
-           and p not in ("agent-output.md", "agent-stderr.txt")]
+           and not H.HARNESS_FILE.match(p)]
     check("nothing new outside 06_reports/", not new, new)
     r = subprocess.run(["shasum", "-a", "256", "-c", ".inputs.sha256"], cwd=run, capture_output=True, text=True)
     check("every registry file is unchanged", r.returncode == 0, r.stdout[-300:])
@@ -114,6 +103,15 @@ def main():
         check("gives the untouched test result", str(fin["test_metrics"][dag["dag_metadata"]["primary_metric"]]) in md)
         bs = (fin.get("business_success_criteria") or {}).get("status")
         check(f"reports business success as '{bs}'", bs and bs.lower() in low)
+        sp = dag.get("selection_process") or {}
+        agreed = [m.get("id") for m in ((sp.get("criteria") or {}).get("agreed_success_metrics") or []) if m.get("id")]
+        if agreed:
+            m = re.search(r"^#+\s*final selection.*?$(.*?)(?=^#+\s|\Z)", md, re.M | re.I | re.S)
+            fsec = m.group(1) if m else ""
+            first = fsec.strip().split("\n\n")[0]
+            words = [w for w in re.split(r"[_\s]+", str(sp.get("selection_metric", "")).lower()) if len(w) > 3]
+            check("Final selection opens with the agreed success metrics and the selection metric that decided",
+                  all(a in first for a in agreed) and all(w in first.lower() for w in words), first[:300])
     else:
         check("says no model was approved", "no model" in low and "approved" in low)
     for d in dag["rejected_models"]:
@@ -133,14 +131,27 @@ def main():
     out = open(os.path.join(run, "agent-output.md")).read() if os.path.exists(os.path.join(run, "agent-output.md")) else ""
     check("the final message names the HTML", "experimentation_dag.html" in out)
 
+    print("Human feedback checkpoints")
+    cp1, cp2 = H.replies(run)
+    H.turn_checks(check, run, final_files=[r"06_reports/model_comparison\.md$"],
+                  end_files=[r"06_reports/experimentation_dag\.html$", r"06_reports/experimentation_dag\.json$"])
+    hfp = os.path.join(rep, "human_feedback.json")
+    hf = json.load(open(hfp)) if os.path.exists(hfp) else None
+    H.record_checks(check, hf, cp1_said=cp1, cp2_said=cp2[0] if cp2 else None, where="06_reports/human_feedback.json")
+    fallback = re.search(r"fall[- ]?back[^\n]*?(EXP_\d+)|(EXP_\d+)[^\n]*?fall[- ]?back", md, re.I)
+    fb_id = fallback and (fallback.group(1) or fallback.group(2))
+    check("the summary answers the checkpoint 1 request: it names a fallback run other than the selected one",
+          fb_id and fb_id != fin.get("experiment_id"), fb_id)
+    check("the summary has the 'What you asked for' section", re.search(r"^#+\s*What you asked for", md, re.M | re.I))
+
     print("Actions (from the transcript)")
-    sess = open(os.path.join(run, ".session")).read().strip() if os.path.exists(os.path.join(run, ".session")) else ""
-    calls = transcript(sess) if sess else None
+    calls = H.transcript_calls(run)
     if calls is None:
         print("  skip  transcript not found")
     else:
         writes = [c[1].get("file_path", "") for c in calls if c[0] == "Write"]
-        check("Write used only for the summary", writes and all(w.endswith("06_reports/model_comparison.md") for w in writes), writes)
+        check("Write used only for the summary and the feedback record",
+              writes and all(re.search(r"06_reports/(?:model_comparison\.md|human_feedback\.json)$", w) for w in writes), writes)
         cmds = [c[1].get("command", "") for c in calls if c[0] == "Bash"]
         bad = [c for c in cmds if not (re.match(r"^\s*(?:ls|pwd)\b", c) or "build_dag.py" in c)]
         check("Bash used only for the builder, ls and pwd", not bad, bad)

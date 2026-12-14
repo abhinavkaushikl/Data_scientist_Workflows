@@ -1,6 +1,8 @@
 # Model card: Logistic Regression EXP_002
 
 - **Problem:** Y = 1 if total delivery time (placed to delivered) is 45 minutes or more, else 0 (one on-demand order, scored once at the moment it is placed).
+- **Why this model:** We agreed five success metrics before any result was read: BM1, the 45-minute delivery attainment rate; BM2, the severe-delay rate (total delivery time over 60 minutes); BM3, the late-delivery complaint rate; BM8, late-order warning coverage at actionable lead time; and BM9, dispatcher alert load. Only BM8 can be measured offline. Our selection metric is recall at a 10% alert budget, which serves BM1 and is the offline estimate of BM8, while the fixed budget holds BM9 equal across runs. On recall at a 10% alert budget we select EXP_002 (Logistic Regression) because it passes both gates, has the highest recall among eligible runs (0.3602, interval 0.3233 to 0.403), beats the zone x hour rule baseline by 0.1262 (interval 0.0614 to 0.1597), and, among the six runs statistically tied with it, the agreed tie-break picks it: it is one of the two runs rated high on interpretability, it scores fastest (0.13 ms per thousand rows), and it is the smaller of those two (1072 against 1076 bytes).
+- **Decision record:** 05_selection/decision/decision.md (criteria agreed before the results, evidence, analysts' assessments).
 - **Training data:** 2025-09-01 to 2026-08-31 (37522 orders). Dataset version: grocery_delivery.db sha256:0e46f887efa0 / ml1_at_placement features v1 sha256:5203dd3ea85d.
 - **Hyperparameters:** `{"C": 1.0, "penalty": "l2", "solver": "lbfgs", "max_iter": 2000}`, feature set `interactions` (42 features).
 - **Validation (2026-09-01 to 2026-10-31 (6827 orders; spans the October 2026 change)):** PR-AUC 0.588, ROC-AUC 0.8555, Brier 0.1119, recall at 10% alert budget 0.3602, precision 0.6603.
@@ -8,9 +10,16 @@
 - **Intended use:** ranking newly placed on-demand orders by risk of taking 45 minutes or more, for dispatch managers.
 - **Not for:** scheduled-slot orders, judging individual drivers, or deciding on refunds.
 - **Limitations:**
-  - Test PR-AUC is 0.5606 vs validation 0.5880; test prevalence is 0.2093 vs 0.1834 in validation, after the October 2026 change.
-  - Scores only at placement; it cannot react to what happens after the order is placed.
+  - Test PR-AUC is 0.5606 vs validation 0.5880; test prevalence is 0.2093 vs 0.1834 in validation.
   - Trained only on orders placed before September 2026. The late share was 0.0942 in training, 0.1834 in validation and 0.2093 in test, so retrain or recalibrate before use.
-  - The 10% alert budget is an assumption; the client hasn't set one.
-  - Cancelled orders are excluded from the label; the client hasn't decided how to treat them.
+  - Scores only at placement; it cannot react to what happens after the order is placed.
+  - The client has not set the alert budget; 10% is the plan's working assumption. At a 5% budget the leader changes to random forest EXP_006 (0.2045 against 0.2013 for EXP_002), and the evidence has no intervals at other budgets. If the client sets a tighter budget, rerun the evidence at that budget under the same criteria before deployment. At 20% EXP_002 still leads (0.5895).
+  - EXP_002's lead was built in September 2026. In October, after the change and closer to what production will look like, it is the lowest contender (0.2868 against 0.2965 for EXP_010). That gap is below the 0.01 meaningful difference, and the evidence has no single-month interval. The validation window holds only one post-change month (61 days in all). If the pilot shows a gradient boosting run meaningfully ahead on post-change data under the agreed rule, revisit the choice.
+  - Recall at the budget falls in October for every run (EXP_002 from 0.4451 to 0.2868) as the late share rises from 0.1022 to 0.2555, so the window-wide 0.3602 may overstate the share of late orders dispatchers will be warned about.
+  - East, with a late share of 0.3874, gets every contender's lowest recall (0.2218 for EXP_002). Dispatchers there will be warned about the smallest share of their late orders.
+  - Calibration is pooled over a window whose late share moves from 0.1022 to 0.2555. Nothing shows whether displayed probabilities hold in the October regime, so calibration must be checked in shadow mode.
+  - EXP_002's training logs numerical warnings with the lbfgs solver (divide by zero, invalid value, overflow). The recorded metrics were reproduced, and the finalize step stops unless the refit reproduces them. EXP_004 is an equivalent fallback (difference 0.0, interval -0.0038 to 0.0026) with no recorded warnings.
+  - EXP_002 uses zone interaction terms. Production scoring must build them exactly as training did, or scores will shift without any error.
+  - Offline recall is a necessary condition for BM1, BM2 and BM3, not proof. Their effect can be measured only in the controlled pilot, and once dispatchers act on warnings, measured coverage (BM8) is contaminated by those actions.
+  - Score freshness against the client's within-minutes requirement depends on the live zone-load features, not on scoring time, and must be confirmed in shadow mode. Ops IT should also confirm that distance_km does not come from driver GPS, whose use is unapproved.
 - **Business success:** unverified. A model score doesn't shorten deliveries by itself; this needs the formulation's shadow-mode pilot with defined dispatcher actions.

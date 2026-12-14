@@ -1,0 +1,71 @@
+{
+ "analyst": "operations",
+ "question": "What does it take to run, explain and maintain each contender within the client's non-functional requirements: complexity, cost, scoring latency, interpretability for an Ops IT team, and privacy?",
+ "summary": "Through the operations lens the two logistic regressions, EXP_002 and EXP_004, are the strongest of the six contenders. Each has 44 coefficients, scores at 0.13 ms per 1,000 orders and is about the size of the rule baseline (1072 and 1076 bytes against 1149), so Ops IT can read it, explain it to dispatch managers and retrain it in seconds. The tree contenders carry far more machinery (EXP_006 and EXP_007 have 125352 and 251756 nodes, EXP_009 and EXP_010 have 4247 and 7626 leaves) and need attribution tooling to explain, although none comes near a latency problem against a within-minutes freshness requirement. Privacy does not separate the contenders, because none uses driver GPS. The agreed tie-break gives EXP_002, which agrees with rule_outcome, but the deciding step is a model-size difference from EXP_004 that makes no practical difference.",
+ "findings": [
+  {
+   "finding": "Complexity. Among the contenders the logistic regressions carry the least machinery: EXP_002 has 44 coefficients, all non-zero, and EXP_004 has 44 with 35 non-zero after L1. The random forests carry 200 trees with 125352 nodes (EXP_006) and 400 trees with 251756 nodes (EXP_007), both grown to depth 12. The gradient-boosting runs carry 137 trees with 4247 leaves (EXP_009) and 246 trees with 7626 leaves (EXP_010). Every tree contender has thousands of decision points, against a few dozen coefficients for the linear runs.",
+   "experiment_ids": ["EXP_002", "EXP_004", "EXP_006", "EXP_007", "EXP_009", "EXP_010"],
+   "evidence": ["candidates[EXP_002].complexity", "candidates[EXP_004].complexity", "candidates[EXP_006].complexity", "candidates[EXP_007].complexity", "candidates[EXP_009].complexity", "candidates[EXP_010].complexity"]
+  },
+  {
+   "finding": "Scoring latency. Scoring takes 0.13 ms per 1,000 orders for EXP_002 and EXP_004, 8.33 for EXP_009, 16.55 for EXP_010, 26.48 for EXP_006 and 39.38 for EXP_007. The client asked for warnings that reflect what is happening within minutes. Even the slowest contender scores in milliseconds, so none comes near a latency problem. As the criteria record, the freshness risk lies in refreshing the live zone-load and recent-performance features, and shadow mode is where it gets checked. Model scoring is not the risk. EXP_002 scores faster than the rule baseline (0.13 against 0.19 ms).",
+   "experiment_ids": ["EXP_002", "EXP_004", "EXP_006", "EXP_007", "EXP_009", "EXP_010"],
+   "evidence": ["candidates[EXP_002].cost.predict_ms_per_1k_rows", "candidates[EXP_004].cost.predict_ms_per_1k_rows", "candidates[EXP_006].cost.predict_ms_per_1k_rows", "candidates[EXP_007].cost.predict_ms_per_1k_rows", "candidates[EXP_009].cost.predict_ms_per_1k_rows", "candidates[EXP_010].cost.predict_ms_per_1k_rows", "baseline.cost", "criteria.nfr_constraints[performance_and_latency]"]
+  },
+  {
+   "finding": "Model size. EXP_002 is 1072 bytes and EXP_004 is 1076 bytes, both smaller than the rule baseline's 1149, so Ops IT can version, ship and roll them back as easily as the lookup table. The boosting runs are 501583 bytes (EXP_009) and 890440 bytes (EXP_010). The forests are the heaviest artefacts to deploy and load: 10092083 bytes for EXP_006 and 20266994 for EXP_007. EXP_007 doubles EXP_006's trees and size for a selection value of 0.3466 against 0.345.",
+   "experiment_ids": ["EXP_002", "EXP_004", "EXP_006", "EXP_007", "EXP_009", "EXP_010"],
+   "evidence": ["candidates[EXP_002].cost.model_size_bytes", "candidates[EXP_004].cost.model_size_bytes", "candidates[EXP_006].cost.model_size_bytes", "candidates[EXP_007].cost.model_size_bytes", "candidates[EXP_009].cost.model_size_bytes", "candidates[EXP_010].cost.model_size_bytes", "baseline.cost.model_size_bytes", "candidates[EXP_006].selection_value", "candidates[EXP_007].selection_value"]
+  },
+  {
+   "finding": "Retraining. Training takes 0.09 s for EXP_002 and 1.19 s for EXP_004. The forests take 1.17 s (EXP_006) and 2.29 s (EXP_007), and the boosting runs 2.18 s (EXP_009) and 4.44 s (EXP_010). Training cost therefore does not limit how often any contender can be refreshed, and drift will set the cadence instead. The validation late share rose from 0.1022 in September to 0.2555 in October, and every contender's recall at the budget fell between those months: EXP_002 from 0.4451 to 0.2868, and EXP_010 from 0.4543 to 0.2965. Period spreads run from 0.1396 (EXP_006) and 0.1407 (EXP_007) up to 0.1583 (EXP_002). The evidence cannot fix a retraining cadence. It does show that month-by-month monitoring is needed whichever run is chosen, and that no family is markedly steadier than another.",
+   "experiment_ids": ["EXP_002", "EXP_004", "EXP_006", "EXP_007", "EXP_009", "EXP_010"],
+   "evidence": ["candidates[EXP_002].cost.train_seconds", "candidates[EXP_004].cost.train_seconds", "candidates[EXP_006].cost.train_seconds", "candidates[EXP_007].cost.train_seconds", "candidates[EXP_009].cost.train_seconds", "candidates[EXP_010].cost.train_seconds", "validation.by_month", "candidates[EXP_002].by_month", "candidates[EXP_010].by_month", "candidates[EXP_002].period_spread", "candidates[EXP_006].period_spread", "candidates[EXP_007].period_spread"]
+  },
+  {
+   "finding": "Interpretability and maintenance. The client said Ops IT would maintain the model, not a data science team. The plan rates logistic regression high on interpretability and both tree families medium, and notes that gradient boosting needs SHAP or similar to explain. With EXP_002 or EXP_004, Ops IT can show a dispatch manager which terms pushed an order into the alert budget, including the zone x load and zone x peak-hour interaction terms, and can check a retrain by comparing coefficients. With the tree contenders, each warning needs an attribution tool to explain, and nobody can check a retrain by reading the model.",
+   "experiment_ids": ["EXP_002", "EXP_004", "EXP_006", "EXP_007", "EXP_009", "EXP_010"],
+   "evidence": ["candidates[EXP_002].interpretability", "candidates[EXP_004].interpretability", "candidates[EXP_006].interpretability", "candidates[EXP_009].interpretability", "plan.candidate_algorithms", "criteria.nfr_constraints[deployment_and_maintenance]", "criteria.tie_break_order[interpretability].why"]
+  },
+  {
+   "finding": "Retraining hygiene. The registry records numerical warnings while fitting EXP_002 with the lbfgs solver (divide by zero, invalid value and overflow in matmul). It records none for EXP_004, which uses L1 with liblinear. Every recorded validation metric was reproduced from the saved scores, so the warnings did not corrupt this run. A team without data-science support will still see them at every retrain, and needs to be told whether they matter.",
+   "experiment_ids": ["EXP_002", "EXP_004"],
+   "evidence": ["registry[EXP_002].training_warnings", "registry[EXP_004].training_warnings", "registry[EXP_002].hyperparameters", "registry[EXP_004].hyperparameters", "metrics_verified"]
+  },
+  {
+   "finding": "Feature pipeline. EXP_002 and EXP_004 use the interactions feature set, so production scoring must build the zone x load and zone x peak-hour terms exactly as training did. The tree contenders use the base features only. It is one small extra step, but Ops IT must test it, because a mismatch between training and serving would silently shift scores.",
+   "experiment_ids": ["EXP_002", "EXP_004", "EXP_006", "EXP_007", "EXP_009", "EXP_010"],
+   "evidence": ["registry[EXP_002].feature_set", "registry[EXP_004].feature_set", "registry[EXP_006].feature_set", "registry[EXP_009].feature_set"]
+  },
+  {
+   "finding": "Privacy. The plan's features include no driver GPS-derived feature and no personal identifier. Location enters only through zone and store indicators and distance_km, and the load and roster features are zone aggregates. The tree contenders use the base features, and the logistic contenders add zone interactions of those same features. So the contenders do not differ on privacy, and all of them meet the criteria's rule that a selectable run uses no driver GPS.",
+   "experiment_ids": ["EXP_002", "EXP_004", "EXP_006", "EXP_007", "EXP_009", "EXP_010"],
+   "evidence": ["plan.features", "criteria.nfr_constraints[privacy]", "registry[EXP_002].feature_set", "registry[EXP_006].feature_set"]
+  },
+  {
+   "finding": "Tie-break. Applying tie_break_order to the six contenders: interpretability keeps EXP_002 and EXP_004 (high) over the four medium tree runs. Scoring time ties them at 0.13 ms. Model size then picks EXP_002, at 1072 bytes against 1076, and train seconds would agree (0.09 against 1.19). This matches rule_outcome, EXP_002, and its full ranking: EXP_002, EXP_004, EXP_009, EXP_010, EXP_006, EXP_007. The deciding margin makes no operational difference, so through this lens EXP_002 and EXP_004 are equally fit to run.",
+   "experiment_ids": ["EXP_002", "EXP_004", "EXP_006", "EXP_007", "EXP_009", "EXP_010"],
+   "evidence": ["criteria.tie_break_order", "contenders", "rule_outcome", "candidates[EXP_002].cost", "candidates[EXP_004].cost", "candidates[EXP_002].interpretability", "candidates[EXP_004].interpretability"]
+  },
+  {
+   "finding": "Non-contenders. EXP_001 is the simplest model in the registry: 29 coefficients, 949 bytes and 0.06 s to train. But it is meaningfully worse than the best (difference -0.0184, interval -0.0341 to -0.0036), so dropping the interaction terms is not an option under the agreed rules. EXP_005 would have been the hardest model to run: 115295630 bytes, 1440366 nodes and depth 39. It failed the overfitting gate (0.1572 against 0.05), as did EXP_008 (0.129), so operations need not weigh either.",
+   "experiment_ids": ["EXP_001", "EXP_005", "EXP_008"],
+   "evidence": ["candidates[EXP_001].complexity", "candidates[EXP_001].cost", "candidates[EXP_001].diff_vs_best", "candidates[EXP_001].diff_ci", "candidates[EXP_005].complexity", "candidates[EXP_005].cost", "candidates[EXP_005].gates", "candidates[EXP_008].gates"]
+  }
+ ],
+ "favoured": ["EXP_002", "EXP_004"],
+ "concerns": [
+  "The tie-break between EXP_002 and EXP_004 comes down to 1072 against 1076 bytes, which makes no operational difference. If the lead wants a stronger reason, EXP_004 offers sparser coefficients (35 non-zero) and training with no warnings, and EXP_002 offers faster training (0.09 against 1.19 s).",
+  "EXP_002's training records numerical warnings (divide by zero, invalid value and overflow in matmul). Ops IT needs a documented check, such as the refit reproducing its recorded validation metrics, so that a retrain with these warnings is accepted or stopped on evidence rather than guesswork.",
+  "The interaction terms in EXP_002 and EXP_004 must be built identically in the live feature pipeline. A mismatch between training and serving would shift scores without any error.",
+  "The evidence cannot set a retraining cadence. The late share rose from 0.1022 to 0.2555 between the two validation months, and every contender's recall at the budget fell with it, so monthly monitoring by period and zone is needed from the start. The 10% alert budget is a working assumption, not a client-set number, so Ops IT must be able to change the threshold without retraining.",
+  "Costs are single measurements on the experimentation machine. The criteria leave score freshness against the within-minutes requirement to shadow mode, and the live zone-load features, not model scoring, are where freshness can fail.",
+  "The plan does not say how distance_km is derived. Ops IT should confirm that it comes from store and delivery addresses, not driver GPS, because the client has not confirmed whether GPS may be used, and any run that depended on it would be unselectable."
+ ],
+ "by_family": {
+  "logistic_regression": "The easiest family to run and hand over: EXP_002 and EXP_004 have 44 coefficients each, score at 0.13 ms per 1,000 orders and are smaller than the rule baseline, so Ops IT can explain, debug and retrain them without data-science support.",
+  "random_forest": "Explainable only with attribution tooling, and the heaviest contenders to deploy: EXP_006 and EXP_007 are 10092083 and 20266994 bytes and the slowest to score (26.48 and 39.38 ms per 1,000 orders), though still far inside a within-minutes requirement.",
+  "hist_gradient_boosting": "Medium interpretability, and the plan says it needs SHAP or similar to explain; EXP_009 and EXP_010 carry 4247 and 7626 leaves and score at 8.33 and 16.55 ms per 1,000 orders, workable for Ops IT to run but much harder to explain to dispatch managers than a linear model."
+ }
+}

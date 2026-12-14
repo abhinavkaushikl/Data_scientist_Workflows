@@ -1,0 +1,79 @@
+{
+ "status": "approved",
+ "selected_experiment_id": "EXP_002",
+ "selection_statement": "We agreed five success metrics before any result was read: BM1, the 45-minute delivery attainment rate; BM2, the severe-delay rate (total delivery time over 60 minutes); BM3, the late-delivery complaint rate; BM8, late-order warning coverage at actionable lead time; and BM9, dispatcher alert load. Only BM8 can be measured offline. Our selection metric is recall at a 10% alert budget, which serves BM1 and is the offline estimate of BM8, while the fixed budget holds BM9 equal across runs. On recall at a 10% alert budget we select EXP_002 (Logistic Regression) because it passes both gates, has the highest recall among eligible runs (0.3602, interval 0.3233 to 0.403), beats the zone x hour rule baseline by 0.1262 (interval 0.0614 to 0.1597), and, among the six runs statistically tied with it, the agreed tie-break picks it: it is one of the two runs rated high on interpretability, it scores fastest (0.13 ms per thousand rows), and it is the smaller of those two (1072 against 1076 bytes).",
+ "reasoning_steps": [
+  {
+   "name": "Gates",
+   "result": ["EXP_001", "EXP_002", "EXP_004", "EXP_006", "EXP_007", "EXP_009", "EXP_010"],
+   "text": "Two gates were agreed: a train-minus-validation ROC-AUC gap of at most 0.05, from the plan's overfitting threshold, and an ECE no worse than the rule baseline's 0.0864. EXP_005 (random forest, gap 0.1572) and EXP_008 (gradient boosting, gap 0.129) fail the overfitting gate. Every completed run passes the calibration gate. 7 of 9 completed runs remain."
+  },
+  {
+   "name": "Best on the selection metric",
+   "result": ["EXP_002"],
+   "text": "EXP_002 has the highest recall at the 10% budget among eligible runs, 0.3602 with interval 0.3233 to 0.403. EXP_004 has the same value, 0.3602."
+  },
+  {
+   "name": "Indistinguishable from the best",
+   "result": ["EXP_002", "EXP_004", "EXP_006", "EXP_007", "EXP_009", "EXP_010"],
+   "text": "A run is meaningfully worse only if it trails by at least 0.01 and the 95% paired day-block interval of the difference lies below zero. Only EXP_001 is: it trails by 0.0184, interval -0.0341 to -0.0036. EXP_004 (0.0, interval -0.0038 to 0.0026), EXP_010 (-0.0008, interval -0.0201 to 0.0149) and EXP_009 (-0.004, interval -0.0256 to 0.0154) are level in practice. EXP_007 (-0.0136) and EXP_006 (-0.0152) trail by more than 0.01, but their intervals reach just above zero (0.0017 and 0.0008), so under the agreed rule they stay in."
+  },
+  {
+   "name": "Beats the baseline",
+   "result": ["EXP_002", "EXP_004", "EXP_006", "EXP_007", "EXP_009", "EXP_010"],
+   "text": "The rule baseline EXP_000 catches 0.234 of late orders at the 10% budget. All six contenders beat it by at least the agreed 0.02 with an interval above zero. The smallest advantage among them is EXP_006's, 0.111 with interval 0.0485 to 0.1408. EXP_002's is 0.1262, interval 0.0614 to 0.1597."
+  },
+  {
+   "name": "Tie-break 1: interpretability",
+   "result": ["EXP_002", "EXP_004"],
+   "text": "Ops IT will maintain the model, so the agreed first tie-break is interpretability. The plan rates logistic regression high and both tree families medium. EXP_002 and EXP_004 are kept, and EXP_006, EXP_007, EXP_009 and EXP_010 drop out."
+  },
+  {
+   "name": "Tie-break 2: scoring time",
+   "result": ["EXP_002", "EXP_004"],
+   "text": "Both score at 0.13 ms per thousand rows, so scoring time does not separate them."
+  },
+  {
+   "name": "Tie-break 3: model size",
+   "result": ["EXP_002"],
+   "text": "EXP_002 is 1072 bytes and EXP_004 is 1076 bytes, so the rule picks EXP_002. The margin makes no practical difference, and the fourth tie-break, training time, points the same way (0.09 s against 1.19 s). The full tie-break order is EXP_002, EXP_004, EXP_009, EXP_010, EXP_006, EXP_007. This matches the rule outcome."
+  }
+ ],
+ "rejected": [
+  {
+   "model_family": "hist_gradient_boosting",
+   "best_experiment_id": "EXP_010",
+   "category": "computationally_expensive",
+   "strongest_result": "Recall at the 10% budget of 0.3594 (interval 0.3193 to 0.3995), only -0.0008 from the best with interval -0.0201 to 0.0149. It has the highest PR-AUC (0.5895) and ROC-AUC (0.8598), and it is ahead of EXP_002 within each month: 0.4543 against 0.4451 in September and 0.2965 against 0.2868 in October.",
+   "limitation": "Rated medium on interpretability; the plan says it needs SHAP or similar to explain. It has 246 trees and 7626 leaves, scores at 16.55 ms per thousand rows, is 890440 bytes and trains in 4.44 s, against 0.13 ms, 1072 bytes and 0.09 s for EXP_002. Its overfit gap, 0.0456, sits close to the 0.05 limit. EXP_008 in the same family failed the overfitting gate (0.129).",
+   "reason": "Statistically and practically tied with EXP_002 on the agreed metric, so the agreed tie-break decides. It loses on the first criterion, interpretability, and on every cost measure. It is the named challenger if the pilot shows that October-like conditions persist."
+  },
+  {
+   "model_family": "random_forest",
+   "best_experiment_id": "EXP_007",
+   "category": "computationally_expensive",
+   "strongest_result": "Recall at the 10% budget of 0.3466 (interval 0.3146 to 0.3835), statistically tied with the best. At a 5% budget a random forest leads, EXP_006 with 0.2045, which EXP_007 matches.",
+   "limitation": "Rated medium on interpretability. It has 400 trees and 251756 nodes, scores at 39.38 ms per thousand rows and is 20266994 bytes, against 0.13 ms and 1072 bytes for EXP_002. It trails the best by 0.0136, more than the 0.01 meaningful difference, and stays a contender only because its interval reaches 0.0017. Its ECE, 0.0595, is the highest among the contenders. EXP_005 in the same family failed the overfitting gate (0.1572).",
+   "reason": "Tied on the agreed metric only statistically, not practically. It loses on the first tie-break, interpretability, and is the heaviest and slowest contender to run."
+  }
+ ],
+ "follows_rule_outcome": true,
+ "deviation": null,
+ "risks": [
+  "The client has not set the alert budget; 10% is the plan's working assumption. At a 5% budget the leader changes to random forest EXP_006 (0.2045 against 0.2013 for EXP_002), and the evidence has no intervals at other budgets. If the client sets a tighter budget, rerun the evidence at that budget under the same criteria before deployment. At 20% EXP_002 still leads (0.5895).",
+  "EXP_002's lead was built in September 2026. In October, after the change and closer to what production will look like, it is the lowest contender (0.2868 against 0.2965 for EXP_010). That gap is below the 0.01 meaningful difference, and the evidence has no single-month interval. The validation window holds only one post-change month (61 days in all). If the pilot shows a gradient boosting run meaningfully ahead on post-change data under the agreed rule, revisit the choice.",
+  "Recall at the budget falls in October for every run (EXP_002 from 0.4451 to 0.2868) as the late share rises from 0.1022 to 0.2555, so the window-wide 0.3602 may overstate the share of late orders dispatchers will be warned about.",
+  "East, with a late share of 0.3874, gets every contender's lowest recall (0.2218 for EXP_002). Dispatchers there will be warned about the smallest share of their late orders.",
+  "Calibration is pooled over a window whose late share moves from 0.1022 to 0.2555. Nothing shows whether displayed probabilities hold in the October regime, so calibration must be checked in shadow mode.",
+  "EXP_002's training logs numerical warnings with the lbfgs solver (divide by zero, invalid value, overflow). The recorded metrics were reproduced, and the finalize step stops unless the refit reproduces them. EXP_004 is an equivalent fallback (difference 0.0, interval -0.0038 to 0.0026) with no recorded warnings.",
+  "EXP_002 uses zone interaction terms. Production scoring must build them exactly as training did, or scores will shift without any error.",
+  "Offline recall is a necessary condition for BM1, BM2 and BM3, not proof. Their effect can be measured only in the controlled pilot, and once dispatchers act on warnings, measured coverage (BM8) is contaminated by those actions.",
+  "Score freshness against the client's within-minutes requirement depends on the live zone-load features, not on scoring time, and must be confirmed in shadow mode. Ops IT should also confirm that distance_km does not come from driver GPS, whose use is unapproved."
+ ],
+ "no_model_reason": null,
+ "analyst_findings": {
+  "performance": "EXP_002 and EXP_004 lead at 0.3602; EXP_010 (0.3594) and EXP_009 (0.3562) are tied with them statistically and practically, and EXP_006 and EXP_007 statistically. Only EXP_001 is meaningfully worse. Every contender beats the rule baseline (0.234) by a wide margin. PR-AUC, ROC-AUC, the within-month figures and the 5% budget lean slightly to other runs within overlapping intervals, so performance alone cannot separate logistic regression from gradient boosting.",
+  "robustness": "EXP_005 (0.1572) and EXP_008 (0.129) fail the overfitting gate. The logistic runs are the most robust contenders: overfit gap -0.0115, the lowest ECE (0.051 and 0.0507), and no zone where they fall behind; the tree contenders pass the gap gate with little headroom (0.0431 to 0.0456). Recall falls in October and in east for every run, a budget effect of the higher late share. EXP_002's lead is fragile and was built in September.",
+  "operations": "EXP_002 and EXP_004 are the easiest to run and hand to Ops IT: 44 coefficients, 0.13 ms per thousand rows, and smaller than the rule baseline. The tree contenders need attribution tooling to explain, though none comes near a latency problem, and none uses driver GPS. The deciding margin between EXP_002 and EXP_004 (1072 against 1076 bytes) makes no operational difference, and EXP_002's training warnings need a documented check."
+ }
+}

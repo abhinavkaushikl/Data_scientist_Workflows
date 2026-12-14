@@ -1,0 +1,177 @@
+{
+ "written_by": "criteria-analyst",
+ "written_before_results": true,
+ "ml_problem_id": "ML1",
+ "sources": [
+  "briefs/2026-12-09-grocery-delivery-delays.json",
+  "formulations/2026-12-09-grocery-delivery-delays.json",
+  "modelling & experimentation/01_plan/modelling_plan.json"
+ ],
+ "agreed_success_metrics": [
+  {
+   "id": "BM1",
+   "name": "45-minute delivery attainment rate",
+   "quote": "BM1: 45-minute delivery attainment rate (client-stated threshold)",
+   "measurable_offline": false,
+   "how_offline_evidence_relates": "History shows the attainment rate itself, but no offline data can show how a model changes it: that needs dispatcher actions, which are not yet defined, and the controlled switchback or cluster pilot in MAP1. Offline, the nearest stand-in is recall at the alert budget for ML1's target (T >= 45 minutes, scored at placement): the share of orders heading past 45 minutes that dispatchers would be warned about within their attention budget. It is a necessary condition for BM1 to improve, not a sufficient one."
+  },
+  {
+   "id": "BM2",
+   "name": "Severe-delay rate (total delivery time over 60 minutes)",
+   "quote": "BM2: Severe-delay rate (total delivery time over 60 minutes)",
+   "measurable_offline": false,
+   "how_offline_evidence_relates": "The model's effect on the severe-delay rate can only be measured by comparing pilot arms (MAP4). Offline, severe-delay capture at the same alert budget (MAP4's Capture60) shows whether ML1's 45-minute warnings reach the orders that end up over 60 minutes. ML1 is not trained on that threshold, so this is reported as a supporting metric."
+  },
+  {
+   "id": "BM3",
+   "name": "Late-delivery complaint rate per 1,000 delivered orders",
+   "quote": "BM3: Late-delivery complaint rate per 1,000 delivered orders",
+   "measurable_offline": false,
+   "how_offline_evidence_relates": "No offline metric measures it. Complaints are not the ML1 label, and the link from lateness to complaints runs through complaint propensity (BM7). MAP5 says the only route by which ML1 can affect complaints is acting on late orders, so recall at the alert budget is the only offline evidence that bears on it, and the link is weak and indirect. It can be judged only between pilot arms, after a complaint-maturity buffer."
+  },
+  {
+   "id": "BM8",
+   "name": "Late-order warning coverage at actionable lead time",
+   "quote": "ML recall at budget is effectively the offline version of this operational metric.",
+   "measurable_offline": true,
+   "how_offline_evidence_relates": "MAP10 ties it directly to ML1: recall at the alert budget, with lead time at least L, is the offline, no-intervention estimate of coverage. The plan scores each order once, at placement, so every warning is raised 45 minutes before the 45-minute mark, and the lead-time condition holds for any L up to 45 minutes. Recall at the budget on the validation window is therefore this metric's offline estimate. Once actions change outcomes in production, coverage measured there is contaminated."
+  },
+  {
+   "id": "BM9",
+   "name": "Dispatcher alert load",
+   "quote": "This metric defines the alert budget against which ML1 is thresholded.",
+   "measurable_offline": false,
+   "how_offline_evidence_relates": "Offline, the alert load is held fixed rather than measured: every run flags the same share of validation orders (the operating point), so runs are compared at equal dispatcher workload. Turning that share into warned orders per dispatcher-hour needs dispatcher staffing records and the capacity dispatch managers can handle. Neither is available, and the formulation leaves both to be confirmed in shadow mode and with dispatch managers."
+  }
+ ],
+ "selection_metric": {
+  "name": "recall_at_budget",
+  "why": "The formulation names recall at a fixed alert budget, with lead time at least L, as the metric that mirrors how ML1 will be used. Its agreed recommendation is to evaluate ML1 on recall at a fixed alert budget with lead time >= L, plus calibration, against a rule baseline. Recall at the budget answers the operational question directly: of the orders that will reach 45 minutes or more, what share would dispatch managers be warned about if they can attend to only the riskiest share of orders? That serves BM1, which only warned late orders can move, and it is the offline estimate of BM8 coverage (MAP10). The plan models only the at-placement landmark, so every warning comes 45 minutes before the mark and the lead-time condition is met for any L up to 45 minutes. The plan steered its experiments by PR-AUC, which is threshold-free and depends on prevalence. The formulation does name an operational metric, so PR-AUC is reported as a supporting metric and does not decide.",
+  "quote": "This most closely mirrors the operational use. Missed or late warnings cannot contribute to BM1",
+  "traces_to": [
+   "BM1",
+   "BM8",
+   "BM3",
+   "MAP1",
+   "MAP10",
+   "MAP5",
+   "ML1",
+   "formulation.scientist_agreement.recommended_problem_formulation"
+  ]
+ },
+ "operating_point": {
+  "alert_budget_share": 0.1,
+  "severe_delay_minutes": 60,
+  "why": "The client has not set the alert budget. The formulation lists B, the warnings a dispatcher can handle per hour, as an unresolved decision and an open question. The 10% share is the plan's working assumption: its assumptions say the alert budget B is unknown and 10% of orders is used instead, and its decision_rules record alert_budget_share 0.1. Because the share is an assumption, the evidence also reports recall at other budgets, to show whether the choice depends on it. The 60-minute severe-delay threshold is BM2's definition (total delivery time over 60 minutes). That definition rests on the formulation's own unconfirmed assumption that complaints about orders late by over an hour mean total time over 60 minutes. No lead time L is needed: scoring happens at placement, 45 minutes before the mark."
+ },
+ "supporting_metrics": [
+  {
+   "name": "severe_delay_capture_at_budget",
+   "why": "MAP4 asks for the severe-delay capture rate of ML1 alerts at the same budget, because ML1 is not trained on the 60-minute threshold and must not miss the most damaging cases. This speaks to agreed metric BM2. It is reported and does not decide, because severe delays are rare and the estimate is wide.",
+   "traces_to": ["BM2", "MAP4"]
+  },
+  {
+   "name": "precision_at_budget",
+   "why": "MAP11 and MAP12 use precision at the operating threshold: at a fixed load, higher precision means less wasted dispatcher attention and less alert fatigue. On a single validation set, with a fixed budget share, it moves in step with recall at the budget, so it adds interpretation (the share of warnings that are real) rather than a separate ranking.",
+   "traces_to": ["BM9", "BM10", "MAP11", "MAP12"]
+  },
+  {
+   "name": "pr_auc",
+   "why": "The formulation lists PR-AUC per landmark, with prevalence reported, for ML1, and the plan used it as its primary metric to steer experiments. It is threshold-free and depends on prevalence, which shifts across the validation window, so it is reported but does not decide.",
+   "traces_to": ["MAP1", "plan.primary_metric", "formulation.evaluation_strategy.offline_evaluation"]
+  },
+  {
+   "name": "roc_auc",
+   "why": "The formulation's offline evaluation asks for ROC-AUC per landmark. It measures ranking quality independent of prevalence, and so shows how well the alert budget is spent across the regime change.",
+   "traces_to": ["MAP1", "formulation.evaluation_strategy.offline_evaluation"]
+  },
+  {
+   "name": "brier",
+   "why": "The formulation asks for the Brier score with calibration for ML1, because stable thresholds and dispatcher trust need probabilities that mean what they say.",
+   "traces_to": ["MAP1", "formulation.evaluation_strategy.offline_evaluation"]
+  },
+  {
+   "name": "ece",
+   "why": "Expected calibration error is named in MAP1 and in MAP12 (calibration of displayed risk). It is also used in a gate, and reported here with its interval.",
+   "traces_to": ["MAP1", "MAP12"]
+  },
+  {
+   "name": "log_loss",
+   "why": "Listed among the plan's secondary metrics. It is a proper scoring rule for the probabilities, reported alongside the Brier score.",
+   "traces_to": ["plan.secondary_metrics"]
+  },
+  {
+   "name": "period_spread",
+   "why": "The formulation asks for performance reported separately before and after October 2026, to test stability across the regime change. The validation window spans that change, so the spread of the selection metric across validation months shows how stable the choice is. No source sets a limit, so it is reported and is not a gate.",
+   "traces_to": ["formulation.evaluation_strategy.temporal_validation_requirements"]
+  }
+ ],
+ "gates": [
+  {
+   "metric": "overfit_gap",
+   "direction": "at_most",
+   "limit": 0.05,
+   "why": "The plan's decision rules set an overfitting gap threshold of 0.05 on ROC-AUC (train minus validation). They use ROC-AUC because it does not depend on prevalence, and the late share shifts across the validation window. A run that loses more ranking quality than that between training and validation has learned patterns that do not carry forward, and is not selectable.",
+   "traces_to": ["plan.decision_rules.overfitting_gap_threshold", "plan.decision_rules.overfitting_metric"]
+  },
+  {
+   "metric": "ece",
+   "direction": "at_most",
+   "limit": "baseline",
+   "why": "The agreed formulation is a calibrated classifier, and the formulation says stable thresholds and dispatcher trust require calibrated risk, and that calibrated displayed risk supports consistent dispatcher judgement (MAP12). No source gives a numeric calibration limit. The least the formulation supports is that a selectable model's probabilities are no less reliable than the rule baseline's late shares, which a dispatcher could read from a lookup table.",
+   "traces_to": ["MAP1", "MAP12", "formulation.scientist_agreement.recommended_problem_formulation"]
+  }
+ ],
+ "meaningful_difference": {
+  "method": "paired_bootstrap_ci",
+  "threshold": 0.01,
+  "confidence": 0.95,
+  "why": "Recall at the 10% budget is a share of late orders. One percentage point (0.01) is one late order in every hundred caught or missed, with dispatchers handling exactly the same number of warnings, so the gap is purely in where the same alerts land. Below that, the difference would not change what a dispatch manager sees over a shift. The plan's tie margin and improvement threshold (0.005) are on the PR-AUC scale, not on recall, so they are not reused. The validation window covers only two months, and the formulation asks for confidence intervals over days, so a run counts as meaningfully worse than the best only if it trails by at least 0.01 and the 95% paired day-block bootstrap interval of the difference lies below zero."
+ },
+ "baseline_requirement": {
+  "metric": "recall_at_budget",
+  "min_margin": 0.02,
+  "must_be_significant": true,
+  "why": "The formulation says ML is justified only if it clearly beats a rule baseline at equal alert budget and lead time, and that if the rule performs comparably, the rule should be preferred. MAP1 defines this as Delta_Recall at budget, with a bootstrap confidence interval over days. The plan's decision rules require a baseline margin of 0.02, and it is applied here on the selection metric: at least two more late orders in every hundred warned about at the same dispatcher workload, twice the meaningful difference. The interval of the advantage must lie above zero, as MAP1's confidence interval implies. If no run clears this, no model is approved and the rule is preferred.",
+  "quote": "ML1 and ML2 must be compared against a rule baseline (e.g. elapsed-time and stage-based rules) at equal alert budget and lead time; ML is justified only if it clearly beats the rule"
+ },
+ "tie_break_order": [
+  {
+   "criterion": "interpretability",
+   "prefer": "higher",
+   "why": "The client said Ops IT would maintain the model, not a data science team, and dispatch managers must trust its warnings to act on them. Among runs indistinguishable on recall at the budget, the one whose behaviour a maintainer can read and explain is cheaper to support, easier to debug when the drift the formulation expects arrives, and more likely to be trusted. This uses the plan's interpretability rating of each candidate algorithm."
+  },
+  {
+   "criterion": "predict_ms_per_1k_rows",
+   "prefer": "lower",
+   "why": "The client said warnings must reflect what is happening within minutes during each shift. Faster scoring leaves more of that window for refreshing live features, which the formulation identifies as the main freshness risk. It comes second because the client set no numeric latency limit, and freshness is checked in shadow mode."
+  },
+  {
+   "criterion": "model_size_bytes",
+   "prefer": "lower",
+   "why": "Ops IT will deploy and maintain the model. A smaller artefact is simpler to version, ship, load and roll back."
+  },
+  {
+   "criterion": "train_seconds",
+   "prefer": "lower",
+   "why": "A cost criterion. The formulation expects drift monitoring and retraining (regime shift, feedback loop), so training time is a recurring cost. The brief sets no cost requirement, so this comes last. It is a continuous measure, so it settles any tie that remains."
+  }
+ ],
+ "nfr_constraints": [
+  {
+   "nfr": "deployment_and_maintenance",
+   "quote": "Ops IT would maintain it, per the client",
+   "how_it_is_applied": "First tie-break, interpretability (higher preferred), and third, model size (smaller preferred)."
+  },
+  {
+   "nfr": "performance_and_latency",
+   "quote": "Warnings must reflect what is happening within minutes, during each shift, per the client",
+   "how_it_is_applied": "Second tie-break, scoring time per 1,000 rows (lower preferred). There is no gate, because the client gave no numeric limit. The formulation leaves verifying score freshness and latency against the within-minutes requirement to shadow mode."
+  },
+  {
+   "nfr": "privacy",
+   "quote": "Driver GPS data is sensitive, per the client; whether and how it may be used is unconfirmed",
+   "how_it_is_applied": "A run is selectable only if it uses no driver GPS-derived features, because GPS use is unapproved and the formulation says the core formulation must not depend on GPS. The plan's feature list contains no GPS-derived feature. Any run that added one would be excluded, whatever its metrics."
+  }
+ ]
+}

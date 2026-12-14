@@ -5,7 +5,10 @@
 # client-persona.md) answers every screener question in 3 words or fewer, until the
 # brief is approved or MAX_TURNS is reached. The screener runs inside
 # test/runs/<id>/, so the brief it saves lands in test/runs/<id>/briefs/.
-# The transcript is saved there too, and a set of checks is printed at the end.
+# The transcript is saved there too, and a set of checks is printed at the end,
+# including the two human feedback checkpoints (test/hitl_check.py): checkpoint 1
+# before the requirement questions, checkpoint 2 with the agreed question before the
+# brief is saved, and the client's words kept in the brief's human_feedback record.
 #
 # Usage:
 #   ./agent-test-skill.sh ["opening problem statement"]
@@ -16,7 +19,8 @@
 #   MODEL=sonnet                         model for both sides (default: your default)
 #
 # It loads the plugin from this folder with --plugin-dir, so it tests your local,
-# uncommitted edits, not the installed copy.
+# uncommitted edits, not the installed copy. Both sides run with --strict-mcp-config,
+# so no MCP server's tool definitions are sent with every turn.
 
 set -euo pipefail
 # The results-tracker plugin, if installed, would copy outputs into results/ after each turn.
@@ -54,7 +58,7 @@ screener() { # $1 = message, $2 = "first" on the opening turn
   local session_flag=(--resume "$SCREENER_SESSION")
   [[ "${2:-}" == "first" ]] && session_flag=(--session-id "$SCREENER_SESSION")
   # Runs inside the run folder, so the approved brief is saved to $RUN_DIR/briefs/.
-  (cd "$RUN_DIR" && claude -p "${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}" \
+  (cd "$RUN_DIR" && claude -p "${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}" --strict-mcp-config \
     --plugin-dir "$PLUGIN_COPY" --agent "$AGENT" --allowedTools Write \
     "${session_flag[@]}" "$1" < /dev/null)
 }
@@ -62,7 +66,7 @@ screener() { # $1 = message, $2 = "first" on the opening turn
 client() { # $1 = the screener's last message, $2 = "first" on the opening turn
   local session_flag=(--resume "$CLIENT_SESSION")
   [[ "${2:-}" == "first" ]] && session_flag=(--session-id "$CLIENT_SESSION")
-  claude -p "${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}" \
+  claude -p "${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}" --strict-mcp-config \
     --system-prompt "$PERSONA" --tools "" \
     "${session_flag[@]}" \
     "The data scientist says:
@@ -84,6 +88,7 @@ echo "CLIENT  > $OPENING"
 reply="$(screener "$OPENING" first)"
 turn=0
 printf '%s' "$reply" > "$RUN_DIR/screener-$(printf %02d $turn).md"
+(cd "$RUN_DIR" && find briefs -type f 2>/dev/null || true) > "$RUN_DIR/screener-$(printf %02d $turn).files"
 log "**Screener:**
 
 $reply"
@@ -105,6 +110,7 @@ while (( turn < MAX_TURNS )); do
 
   reply="$(screener "$answer")"
   printf '%s' "$reply" > "$RUN_DIR/screener-$(printf %02d $turn).md"
+  (cd "$RUN_DIR" && find briefs -type f 2>/dev/null || true) > "$RUN_DIR/screener-$(printf %02d $turn).files"
   log "**Screener:**
 
 $reply"
@@ -118,10 +124,12 @@ echo "Ended: $status after $turn client replies"
 # Record the screener's and the simulated client's token usage in the repo's usage.md.
 python3 "$PLUGIN_DIR/../../tokenomics/token_usage.py" --quiet \
   --session "$SCREENER_SESSION" --session "$CLIENT_SESSION" || echo "Token usage not recorded."
-python3 - "$RUN_DIR" <<'PY'
+python3 - "$RUN_DIR" "$PLUGIN_DIR/../.." <<'PY'
 import glob, json, os, re, sys
 
 run = sys.argv[1]
+sys.path.insert(0, os.path.join(sys.argv[2], "test"))
+import hitl_check as H
 screener = [open(p).read() for p in sorted(glob.glob(os.path.join(run, "screener-*.md")))]
 client = [open(p).read() for p in sorted(glob.glob(os.path.join(run, "client-*.txt")))]
 label = re.compile(r"\[(Problem & context|Functional|Non-functional)\]")
@@ -178,6 +186,21 @@ if saved:
 # 6. The simulated client stayed within 3 words.
 long = [c for c in client if len(re.findall(r"[\w'-]+", c)) > 3]
 check("client replies are 3 words or fewer", not long, f"too long: {long}" if long else "")
+
+# 7. The two human feedback checkpoints. client[i] is the reply to screener[i].
+cp1 = next((i for i, t in enumerate(screener) if H.CP1 in t), None)
+func = next((i for i, t in enumerate(screener) if "[Functional]" in t), None)
+check("checkpoint 1 is asked, before the requirement questions", cp1 is not None and (func is None or cp1 < func),
+      f"checkpoint 1 at turn {cp1}, first [Functional] at {func}")
+cp2 = next((i for i, t in enumerate(screener) if H.CP2 in t), None)
+check("checkpoint 2 is asked with the agreed question", cp2 is not None and H.norm(H.CP2_QUESTION)[:60] in H.norm(screener[cp2]))
+if cp2 is not None:
+    fp = os.path.join(run, f"screener-{cp2:02d}.files")
+    at_cp2 = open(fp).read().split() if os.path.exists(fp) else []
+    check("the brief is saved only after checkpoint 2 is answered", not at_cp2, ", ".join(at_cp2))
+H.record_checks(check, (brief or {}).get("human_feedback"),
+                cp1_said=client[cp1] if cp1 is not None and cp1 < len(client) else None,
+                cp2_said=client[cp2] if cp2 is not None and cp2 < len(client) else None, where="the brief")
 
 print(f"\n{sum(results)}/{len(results)} checks passed")
 sys.exit(0 if all(results) else 1)

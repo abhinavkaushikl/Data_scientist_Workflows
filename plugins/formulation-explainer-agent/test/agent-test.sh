@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # agent-test.sh
 #
-# Runs the formulation-explainer agent on a formulation JSON, then checks the
-# HTML it saves: the standard template with only its title and data block
+# Runs the formulation-explainer agent on a formulation JSON, through its two
+# human feedback checkpoints (test/hitl_lib.sh resumes the session with a fixed
+# reply at each), then checks the HTML it saves: the standard template with only its title and data block
 # changed, valid content JSON, every ID and every open question, risk and
 # assumption preserved, no algorithms the JSON doesn't name, and the
-# formulation JSON itself left byte-for-byte unchanged.
+# formulation JSON itself left byte-for-byte unchanged; and the checkpoints: it
+# stopped before working and before saving, kept the user's words in the content's
+# human_feedback record, and the page shows them under "What you asked for".
 #
 # Usage:
 #   ./agent-test.sh [path/to/formulation.json]
@@ -41,20 +44,34 @@ PLUGIN_COPY="$(mktemp -d)/formulation-explainer-agent"
 rsync -a --exclude test "$PLUGIN_DIR/" "$PLUGIN_COPY/"
 trap 'rm -rf "$(dirname "$PLUGIN_COPY")"' EXIT
 
+SESSION="$(uuidgen | tr '[:upper:]' '[:lower:]')"
+echo "$SESSION" > "$RUN_DIR/.session"
+# One conversational turn: start the session, or resume it with the user's reply.
+agent_turn() {
+  local sess=(--resume "$SESSION")
+  [[ "${2:-}" == first ]] && sess=(--session-id "$SESSION")
+  (cd "$RUN_DIR" && claude -p "${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}" --strict-mcp-config \
+    --plugin-dir "$PLUGIN_COPY" --agent "$AGENT" \
+    --allowedTools Read Glob Write "${sess[@]}" -- "$1" < /dev/null 2>> agent-stderr.txt) || true
+}
+source "$REPO_DIR/test/hitl_lib.sh"
+HITL_CP1="The readers are dispatch managers, so keep it non-technical and explain every metric in plain words."
+HITL_CP2=()
+
 echo "Run $RUN_ID on $(basename "$SRC")"
-(cd "$RUN_DIR" && claude -p "${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}" \
-  --plugin-dir "$PLUGIN_COPY" --agent "$AGENT" \
-  --allowedTools Read Glob Write -- \
-  "Explain the formulation in formulations/$(basename "$SRC") as an HTML report." < /dev/null) > "$RUN_DIR/reply.md"
+hitl_run "$RUN_DIR" "Explain the formulation in formulations/$(basename "$SRC") as an HTML report."
+cp "$RUN_DIR/agent-output.md" "$RUN_DIR/reply.md"
 echo "Reply saved to $RUN_DIR/reply.md"
 # Record this run's token usage in the repo's usage.md (tokenomics/token_usage.py).
 python3 "$REPO_DIR/tokenomics/token_usage.py" --quiet --run-dir "$RUN_DIR" || echo "Token usage not recorded."
 echo
 
-python3 - "$RUN_DIR" "$SRC" "$PLUGIN_DIR/templates/report-template.html" <<'PY'
+python3 - "$RUN_DIR" "$SRC" "$PLUGIN_DIR/templates/report-template.html" "$REPO_DIR" <<'PY'
 import glob, hashlib, json, os, re, shutil, subprocess, sys
 
 run, src, tpl_path = sys.argv[1], sys.argv[2], sys.argv[3]
+sys.path.insert(0, os.path.join(sys.argv[4], "test"))
+import hitl_check as H
 name = os.path.basename(src)
 results = []
 def check(label, ok, detail=""):
@@ -175,6 +192,11 @@ src_low = open(src).read().lower()
 new_algos = [a for a in algos if a in low and a not in src_low]
 check("no algorithms or tooling the formulation doesn't name", not new_algos, str(new_algos))
 
+print("Human feedback checkpoints")
+cp1, cp2 = H.replies(run)
+H.turn_checks(check, run, final_files=[r"^explanations/.+\.html$"])
+H.record_checks(check, c.get("human_feedback"), cp1_said=cp1, cp2_said=cp2[0] if cp2 else None, where="the content")
+
 chrome = next((p for p in ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", shutil.which("google-chrome") or "", shutil.which("chromium") or ""] if p and os.path.exists(p)), None)
 if chrome:
     try:
@@ -182,6 +204,9 @@ if chrome:
                              capture_output=True, text=True, timeout=90).stdout
         rendered = len(re.findall(r'<section class="ch" id="[a-z]', dom))
         check("renders in Chrome: chapters and traceability chain appear", rendered == len(chs) and 'aria-live="polite"><div class="chhead">' in dom, f"{rendered} chapters rendered")
+        vis = re.sub(r'<script[^>]*>.*?</script>', '', dom, flags=re.S)
+        check("the page shows the user's checkpoint 1 words under 'What you asked for'",
+              "What you asked for" in vis and cp1 and H.norm(cp1)[:40] in H.norm(re.sub(r"<[^>]+>", " ", vis)))
     except Exception as e:
         check("renders in Chrome", False, str(e))
 else:

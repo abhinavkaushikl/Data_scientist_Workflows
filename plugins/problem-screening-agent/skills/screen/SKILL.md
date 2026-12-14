@@ -1,6 +1,6 @@
 ---
 name: screen
-description: Start an interactive Problem Screening Agent session that turns a client's vague data science or ML problem statement into a clear, client-approved JSON brief.
+description: Start an interactive Problem Screening Agent session that turns a client's vague data science or ML problem statement into a clear, client-approved JSON brief, with two human feedback checkpoints: after its first reflection, and before the brief is approved.
 argument-hint: "[client problem statement]"
 disable-model-invocation: true
 allowed-tools: Read, Write

@@ -4,16 +4,17 @@
 # End-to-end test of the EDA Investigation Agent. It builds the grocery example database in
 # test/runs/<id>/data/, copies in the newest formulation, writes a connection map for it as the
 # Data Connector Agent would (fixtures/make_connection_map.py: GPS pings not approved, personal
-# columns flagged), then runs the agent headless once. It needs no client: the agent is autonomous.
-# check_eda.py then checks the contract (outputs, schema, charts, safety) and grades detection
-# against what the database is known to contain.
+# columns flagged), then runs the agent headless through its two human feedback checkpoints
+# (test/hitl_lib.sh resumes the session with a fixed reply at each). check_eda.py then checks the
+# contract (outputs, schema, charts, safety, checkpoints) and grades detection against what the
+# database is known to contain.
 #
 # Usage:
 #   ./agent-test.sh [formulations/<name>.json]
 #
 # Environment overrides:
 #   MODEL=sonnet       model for the agent (default: your default)
-#   MAX_TURNS=150      cap on the agent's turns
+#   MAX_TURNS=150      cap on the agent's tool turns in each conversational turn
 #
 # It loads the plugin from a temporary copy with --plugin-dir, so it tests your local, uncommitted
 # edits, and Claude Code doesn't refuse writes inside the plugin folder. It runs with
@@ -50,20 +51,29 @@ rsync -a --exclude test "$PLUGIN_DIR/" "$PLUGIN_COPY/"
 trap 'rm -rf "$(dirname "$PLUGIN_COPY")"' EXIT
 
 SESSION="$(uuidgen | tr '[:upper:]' '[:lower:]')"
+echo "$SESSION" > "$RUN_DIR/.session"
 CONN="$(cd "$RUN_DIR" && ls connections/*.json | head -n 1)"
 PROMPT="Investigate the data for formulations/$(basename "$FORMULATION") using $CONN."
+
+# One conversational turn: start the session, or resume it with the user's reply.
+agent_turn() {
+  local sess=(--resume "$SESSION")
+  [[ "${2:-}" == first ]] && sess=(--session-id "$SESSION")
+  (cd "$RUN_DIR" && claude -p "${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}" --strict-mcp-config \
+    --plugin-dir "$PLUGIN_COPY" --agent "$AGENT" --max-turns "$MAX_TURNS" \
+    --allowedTools Read Glob Grep Write Bash \
+    "${sess[@]}" -- "$1" < /dev/null 2>> agent-stderr.txt) || true
+}
+source "$REPO_DIR/test/hitl_lib.sh"
+# A question the answer key doesn't depend on, so the test reveals nothing about the data.
+HITL_CP1="Please also check whether late deliveries differ between weekdays and weekends."
+HITL_CP2=("No additional analysis needed, please finalize.")
 
 echo "Run $RUN_ID in $RUN_DIR"
 echo "Prompt: $PROMPT"
 start=$(date +%s)
-set +e
-(cd "$RUN_DIR" && claude -p "${MODEL_ARGS[@]+"${MODEL_ARGS[@]}"}" --strict-mcp-config \
-  --plugin-dir "$PLUGIN_COPY" --agent "$AGENT" --max-turns "$MAX_TURNS" \
-  --allowedTools Read Glob Grep Write Bash \
-  --session-id "$SESSION" -- "$PROMPT" < /dev/null > agent-output.md 2> agent-stderr.txt)
-code=$?
-set -e
-echo "Agent exited with $code after $(( $(date +%s) - start )) s. Its final message:"
+hitl_run "$RUN_DIR" "$PROMPT"
+echo "Agent finished after $(( $(date +%s) - start )) s. Its final message:"
 echo "----"
 cat "$RUN_DIR/agent-output.md"
 echo "----"

@@ -37,6 +37,12 @@
       "category": "productivity"
     },
     {
+      "name": "decisive-agent",
+      "description": "Decisive Agent (stage 7): chooses the model the way a Principal Data Scientist would. A criteria analyst fixes the selection criteria from the agreed success metrics before any result is read; a script computes the evidence with paired bootstrap intervals; performance, robustness and operations analysts assess it; the lead decides and writes a memo that starts from the agreed success metrics.",
+      "source": "./plugins/decisive-agent",
+      "category": "productivity"
+    },
+    {
       "name": "experimentation-dag-agent",
       "description": "Experimentation DAG Agent that turns the executed experiment registry (modelling plan, every run including failed ones, selection) into an interactive standalone HTML DAG of the modelling journey, a checked DAG JSON and a short model comparison, with every value traced to the registry, behind an allowlist guard hook.",
       "source": "./plugins/experimentation-dag-agent",

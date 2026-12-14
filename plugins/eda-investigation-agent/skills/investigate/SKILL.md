@@ -1,6 +1,6 @@
 ---
 name: investigate
-description: Run the Principal Data Scientist EDA Investigation Agent on a formulation and its approved connection map. It investigates the actual data read-only (quality, missingness, outliers, distributions, relationships, target, time series, leakage, segments) and saves a standalone HTML report with charts and scientist discussions, plus a findings JSON for the ML Solution Agent, in eda/.
+description: Run the Principal Data Scientist EDA Investigation Agent on a formulation and its approved connection map. It investigates the actual data read-only (quality, missingness, outliers, distributions, relationships, target, time series, leakage, segments) and saves a standalone HTML report with charts and scientist discussions, plus a findings JSON for the ML Solution Agent, in eda/. It asks you twice: before any analysis, for what you want examined, and before building the report, for changes.
 argument-hint: "[formulations/<name>.json] [connections/<name>.json]"
 disable-model-invocation: true
 allowed-tools: Read, Glob, Grep, Write, Bash(python3 *), Bash(mkdir -p eda/*), Bash(ls *)
@@ -30,7 +30,8 @@ hooks:
    - write only under `eda/`.
 
    Do not delegate to subagents. A guard hook checks every tool call while this skill is active. If it blocks something, adjust the analysis or record the limitation; don't work around it.
-3. Finish when the report and the findings JSON are built, as the instructions describe.
+3. Stop at its two human feedback checkpoints, as its instructions describe: ask the checkpoint question, end your turn and wait for the user's reply in this conversation. Never answer a checkpoint yourself, and never take silence as approval.
+4. Finish when the report and the findings JSON are built, as the instructions describe.
 
 The inputs follow. If they are empty, use the newest formulation in `formulations/` and its connection map in `connections/`:
 

@@ -2,6 +2,7 @@
 """Run real ML1 experiments on the grocery database and write the experiment registry.
 
     python3 scripts/run_grocery_experiments.py [--db data/grocery_delivery.db] [--out "modelling & experimentation"]
+    python3 scripts/run_grocery_experiments.py --finalize      (after the decisive agent has decided)
 
 A stand-in for stage 6 (the ML Solution Agent, not built yet). It runs actual
 scikit-learn experiments, so the Experimentation DAG agent has a real experiment history
@@ -11,9 +12,13 @@ plugins/experimentation-dag-agent/reference/registry-contract.md:
   01_plan/modelling_plan.json        the plan, written before any experiment runs
   03_experiments/registry.jsonl      one record per run, appended as each run ends
   03_experiments/run_log.txt         timestamped launch and finish lines
-  03_experiments/<EXP>/              config.json, metrics.json, curves.json per run
-  04_models/<EXP>/                   weights, preprocessing, config and history (best runs)
-  05_selection/selection.json        the comparison, decisions and final selection
+  03_experiments/<EXP>/              config.json, metrics.json, curves.json and validation_scores.npz per run
+  03_experiments/validation_outcomes.npz   each validation order's label, delivery minutes, day, month and zone
+
+The model is not chosen here. The decisive agent (plugins/decisive-agent) reads the agreed success metrics and
+this registry and writes 05_selection/decision/. Then --finalize acts on that decision and writes:
+  04_models/<EXP>/                   weights, preprocessing, config and history of the selected run
+  05_selection/selection.json        the comparison, the decisions and how the selection was made
   05_selection/model_card.md         the selected model's card
 
 Problem (from formulations/2026-12-09-grocery-delivery-delays.json, ML1): for each on-demand
@@ -24,14 +29,16 @@ How decisions are made, so that no reason is invented:
   - Each next experiment is chosen by the plan's decision rules, applied to the previous
     run's recorded metrics. Its launch_reason is written before it runs, quoting those numbers.
   - observed_outcome and conclusion are written after the run, from its own metrics.
-  - Selection follows the plan's selection rules; the test set is scored once, for the
-    selected model and the baseline only.
+  - Selection is the decisive agent's, against criteria written before it reads any result.
+    --finalize refits only the selected run, checks it reproduces its recorded validation metrics,
+    and scores the test set once, for the selected model and the baseline only.
   - EXP_003 asks for L1 regularisation with the lbfgs solver, which doesn't support it. This
     reproduces a common configuration mistake, so the registry contains a genuinely failed
     run and the recovery from it.
 """
 import argparse
 import bisect
+import shutil
 import datetime as dt
 import hashlib
 import json
@@ -69,12 +76,12 @@ RULES = {
                                "ROC-AUC does not depend on prevalence, so its gap is used to judge overfitting."),
     "overfitting_gap_threshold": 0.05,
     "improvement_threshold": 0.005,
+    "tie_margin": 0.005,
     "baseline_margin_required": 0.02,
     "alert_budget_share": 0.10,
-    "selection": ("Among completed experiments whose train-minus-validation ROC-AUC gap is at most 0.05 and whose "
-                  "validation Brier score is no worse than the baseline's, pick the highest validation PR-AUC. If two "
-                  "are within 0.005, prefer the one with the lower training time. Approve it only if it beats the "
-                  "rule baseline's validation PR-AUC by at least 0.02; otherwise no model is approved."),
+    "selection": ("Chosen by the decisive agent against the success metrics agreed in the formulation. Its criteria "
+                  "(selection metric, gates, what counts as a meaningful difference, tie-break) are written before it "
+                  "reads any result, in 05_selection/decision/criteria.json."),
 }
 FAMILIES = [
     {"model_family": "logistic_regression", "model_name": "Logistic Regression", "interpretability": "high",
@@ -159,7 +166,7 @@ def build_dataset(db):
               "precipitation_mm", "orders_placed_zone_last_60m", "open_orders_zone", "drivers_rostered_zone",
               "open_orders_per_rostered_driver", "recent_mean_delivery_min_zone_2h", "recent_late_share_zone_2h"]
              + [f"zone_{z}" for z in ZONES] + [f"store_{s}" for s in STORES] + [f"weather_{c}" for c in CONDITIONS])
-    rows, y, month, keys = [], [], [], []
+    rows, y, month, keys, mins, zone_of = [], [], [], [], [], []
     for oid, zone, store, typ, placed, items, basket, dist in orders:
         if typ != "on_demand" or oid not in ends or ends[oid][0] != "delivered":
             continue
@@ -180,11 +187,14 @@ def build_dataset(db):
                     + [int(zone == z) for z in ZONES] + [int(store == s) for s in STORES]
                     + [int(cond == c) for c in CONDITIONS])
         y.append(int(minutes(ends[oid][1]) - tau >= 45))
+        mins.append(round(minutes(ends[oid][1]) - tau, 2))
+        zone_of.append(zone)
         month.append(placed[:7])
         keys.append(placed)
     X, y, keys, month = np.array(rows, dtype=float), np.array(y), np.array(keys), np.array(month)
+    mins, zone_of = np.array(mins, dtype=float), np.array(zone_of)
     order = np.argsort(keys, kind="stable")
-    return X[order], y[order], keys[order], month[order], names
+    return X[order], y[order], keys[order], month[order], names, mins[order], zone_of[order]
 
 
 def add_interactions(X, names):
@@ -271,6 +281,19 @@ def loss_curve(model, family, Xtr, ytr, Xva, yva):
 
 # --------------------------------------------------------------------- runner
 
+def fit_model(family, hp, Xtr, ytr):
+    """Impute and scale, then fit the family's model with the run's hyperparameters and the fixed seed."""
+    pre = Pipeline([("impute", SimpleImputer(strategy="median", add_indicator=True)), ("scale", StandardScaler())])
+    Ztr = pre.fit_transform(Xtr)
+    model = {"logistic_regression": LogisticRegression, "random_forest": RandomForestClassifier,
+             "hist_gradient_boosting": HistGradientBoostingClassifier}[family](
+        **hp, random_state=SEED, **({"n_jobs": -1} if family == "random_forest" else {}))
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        model.fit(Ztr, ytr)
+    return model, pre, sorted({str(w.message)[:160] for w in caught})
+
+
 class Runner:
     def __init__(self, out, data):
         self.out, self.d = out, data
@@ -296,6 +319,12 @@ class Runner:
             json.dump(obj, fh, indent=1)
         return rel
 
+    def save_scores(self, rel, scores):
+        """The run's validation scores, one per validation order in time order, so later stages can resample them."""
+        path = os.path.join(self.out, *rel.split("/"))
+        np.savez_compressed(path, scores=np.asarray(scores, dtype=np.float64))
+        return rel
+
     def run(self, family, hp, feature_set, parent=None, changes=None, reason=None, expected=None):
         exp_id = f"EXP_{self.n:03d}"
         self.n += 1
@@ -317,16 +346,9 @@ class Runner:
                 ptr, pva = baseline_predict(model, d, "train"), baseline_predict(model, d, "validation")
                 iters, lc = None, None
             else:
-                pre = Pipeline([("impute", SimpleImputer(strategy="median", add_indicator=True)), ("scale", StandardScaler())])
-                Ztr, Zva = pre.fit_transform(Xtr), None
-                Zva = pre.transform(Xva)
-                model = {"logistic_regression": LogisticRegression, "random_forest": RandomForestClassifier,
-                         "hist_gradient_boosting": HistGradientBoostingClassifier}[family](
-                    **hp, random_state=SEED, **({"n_jobs": -1} if family == "random_forest" else {}))
-                with warnings.catch_warnings(record=True) as caught:
-                    warnings.simplefilter("always")
-                    model.fit(Ztr, ytr)
-                rec["training_warnings"] = sorted({str(w.message)[:160] for w in caught}) or None
+                model, pre, caught = fit_model(family, hp, Xtr, ytr)
+                Ztr, Zva = pre.transform(Xtr), pre.transform(Xva)
+                rec["training_warnings"] = caught or None
                 train_s = time.time() - t0
                 ptr, pva = model.predict_proba(Ztr)[:, 1], model.predict_proba(Zva)[:, 1]
                 iters = int(getattr(model, "n_iter_", [None])[0] if family == "logistic_regression" else
@@ -373,6 +395,7 @@ class Runner:
                 "metrics": self.save_json(f"{base}/metrics.json", {"training": tm, "validation": vm,
                                                                     "validation_primary_metric_by_period": by_month}),
                 "curves": self.save_json(f"{base}/curves.json", cur),
+                "validation_scores": self.save_scores(f"{base}/validation_scores.npz", pva),
                 "model_weights": None, "preprocessing": None,
             }
             rec["_model"], rec["_pre"] = model, pre
@@ -560,31 +583,49 @@ def tree_next(family, history, hp, step):
 
 # --------------------------------------------------------------------- main
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--db", default=os.path.join(ROOT, "data", "grocery_delivery.db"))
-    ap.add_argument("--out", default=os.path.join(ROOT, "modelling & experimentation"))
-    args = ap.parse_args()
-    out = os.path.abspath(args.out)
-    if not os.path.exists(args.db):
-        sys.exit(f"Database not found: {args.db}. Build it with python3 scripts/build_grocery_db.py")
-    t_start = time.time()
-    X, y, keys, month, names = build_dataset(args.db)
+def prepare(db):
+    """The point-in-time dataset, split by placement time, with each order's outcome kept for the decision's evidence."""
+    X, y, keys, month, names, mins, zone_of = build_dataset(db)
     Xi, names_i = add_interactions(X, names)
     parts = {"train": keys < TRAIN_END, "validation": (keys >= TRAIN_END) & (keys < VAL_END), "test": keys >= VAL_END}
-    db_hash = hashlib.sha256(open(args.db, "rb").read()).hexdigest()[:12]
+    db_hash = hashlib.sha256(open(db, "rb").read()).hexdigest()[:12]
     feat_hash = hashlib.sha256(X.tobytes() + y.tobytes()).hexdigest()[:12]
     split = {"strategy": "temporal hold-out by order placement time",
              "train": f"2025-09-01 to 2026-08-31 ({int(parts['train'].sum())} orders)",
              "validation": f"2026-09-01 to 2026-10-31 ({int(parts['validation'].sum())} orders; spans the October 2026 change)",
              "test": f"2026-11-01 to 2026-12-07 ({int(parts['test'].sum())} orders; scored once, for the selected model and the baseline)"}
-    d = {"X": {"base": {k: X[m] for k, m in parts.items()}, "interactions": {k: Xi[m] for k, m in parts.items()}},
-         "y": {k: y[m] for k, m in parts.items()}, "month": {k: month[m] for k, m in parts.items()},
-         "names": {"base": names, "interactions": names_i}, "col": {n: i for i, n in enumerate(names)},
-         "version": f"grocery_delivery.db sha256:{db_hash} / ml1_at_placement features v1 sha256:{feat_hash}",
-         "split": {k: v for k, v in split.items()}}
+    return {"X": {"base": {k: X[m] for k, m in parts.items()}, "interactions": {k: Xi[m] for k, m in parts.items()}},
+            "y": {k: y[m] for k, m in parts.items()}, "month": {k: month[m] for k, m in parts.items()},
+            "minutes": {k: mins[m] for k, m in parts.items()}, "zone": {k: zone_of[m] for k, m in parts.items()},
+            "day": {k: np.array([x[:10] for x in keys[m]]) for k, m in parts.items()},
+            "names": {"base": names, "interactions": names_i}, "col": {n: i for i, n in enumerate(names)},
+            "version": f"grocery_delivery.db sha256:{db_hash} / ml1_at_placement features v1 sha256:{feat_hash}",
+            "split": split}
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--db", default=os.path.join(ROOT, "data", "grocery_delivery.db"))
+    ap.add_argument("--out", default=os.path.join(ROOT, "modelling & experimentation"))
+    ap.add_argument("--finalize", action="store_true",
+                    help="act on 05_selection/decision/decision.json: refit the selected run, score the test set once, "
+                         "save the model and write 05_selection/selection.json")
+    args = ap.parse_args()
+    out = os.path.abspath(args.out)
+    if not os.path.exists(args.db):
+        sys.exit(f"Database not found: {args.db}. Build it with python3 scripts/build_grocery_db.py")
+    if args.finalize:
+        return finalize(args)
+    t_start = time.time()
+    d = prepare(args.db)
+    split, names = d["split"], d["names"]["base"]
 
     os.makedirs(out, exist_ok=True)
+    # A new run of experiments makes every later output stale: the decision, the selected model and the DAG.
+    for stale in ("04_models", "05_selection", "06_reports"):
+        if os.path.isdir(os.path.join(out, stale)):
+            shutil.rmtree(os.path.join(out, stale))
+            print(f"Removed {stale}/: it described the previous experiments.")
     plan = {
         "plan_id": "PLAN_ML1_AT_PLACEMENT_V1", "created_at": dt.datetime.now().isoformat(timespec="seconds"),
         "project": "grocery-delivery-delays", "source_formulation": FORMULATION, "ml_problem_id": "ML1",
@@ -709,153 +750,160 @@ def main():
             parent, hp = rec, new
         print(f"{family}:", [(r["experiment_id"], r["validation"]["metrics"]["pr_auc"], r["overfitting"]["flagged"]) for r in history])
 
-    select(R, d, out, plan, base)
+    np.savez_compressed(os.path.join(out, "03_experiments", "validation_outcomes.npz"),
+                        y=d["y"]["validation"], delivery_minutes=d["minutes"]["validation"],
+                        day=d["day"]["validation"], month=d["month"]["validation"], zone=d["zone"]["validation"])
     print(f"Done in {time.time() - t_start:.0f}s. Registry: {R.reg_path}")
+    print("Next: the decisive agent chooses the model (05_selection/decision/), then run this script with --finalize.")
 
 
-def select(R, d, out, plan, base):
-    regs = [r for r in R.registry if r["role"] == "experiment"]
-    done = [r for r in regs if r["status"] == "completed"]
+CATEGORIES = ("inferior", "unstable", "overfitted", "poorly_calibrated", "not_better_than_baseline",
+              "computationally_expensive", "failed")
+
+
+def finalize(args):
+    """Act on the decisive agent's decision: refit only the selected run, check it reproduces its recorded validation
+    metrics, score the untouched test set once (with the baseline), save the model and write selection.json.
+    Nothing is chosen here: every choice and reason comes from 05_selection/decision/."""
+    out = os.path.abspath(args.out)
+    ddir = os.path.join(out, "05_selection", "decision")
+    files = {k: os.path.join(ddir, f"{k}.json") for k in ("decision", "criteria", "evidence")}
+    missing = [k for k, p in files.items() if not os.path.exists(p)]
+    if missing:
+        sys.exit(f"Not found in {ddir}: {', '.join(m + '.json' for m in missing)}. Run the decisive agent first.")
+    decision, criteria, evidence = (json.load(open(files[k])) for k in ("decision", "criteria", "evidence"))
+    plan = json.load(open(os.path.join(out, "01_plan", "modelling_plan.json")))
+    reg_path = os.path.join(out, "03_experiments", "registry.jsonl")
+    if evidence.get("inputs", {}).get("registry_sha256") != hashlib.sha256(open(reg_path, "rb").read()).hexdigest():
+        sys.exit("The evidence was computed on a different registry. Rerun the decisive agent on these experiments.")
+    registry = [json.loads(line) for line in open(reg_path) if line.strip()]
+    by_id = {r["experiment_id"]: r for r in registry}
+    base = next(r for r in registry if r["role"] == "baseline")
+    approved = decision.get("status") == "approved"
+    sid = decision.get("selected_experiment_id") if approved else None
+    if approved and (sid not in by_id or by_id[sid]["status"] != "completed" or by_id[sid]["role"] != "experiment"):
+        sys.exit(f"decision.json selects {sid}, which is not a completed experiment in the registry.")
+    for rj in decision.get("rejected") or []:
+        if rj.get("category") not in CATEGORIES:
+            sys.exit(f"decision.json gives {rj.get('model_family')} the category {rj.get('category')!r}; use one of {', '.join(CATEGORIES)}.")
+    sel = evidence["selection_metric"]
+    ev = {c["experiment_id"]: c for c in evidence["candidates"]}
     bm = base["validation"]["metrics"]
-    families = [f["model_family"] for f in FAMILIES]
-    best = {}
-    for f in families:
-        rs = [r for r in done if r["model_family"] == f]
-        if rs:
-            best[f] = max(rs, key=lambda r: r["validation"]["metrics"]["pr_auc"])
-    eligible = [r for r in done if not r["overfitting"]["flagged"] and r["validation"]["metrics"]["brier"] <= bm["brier"]]
-    chosen = None
-    if eligible:
-        top = max(r["validation"]["metrics"]["pr_auc"] for r in eligible)
-        near = [r for r in eligible if top - r["validation"]["metrics"]["pr_auc"] <= RULES["improvement_threshold"]]
-        chosen = min(near, key=lambda r: r["cost"]["train_seconds"])
-        top_run = max(eligible, key=lambda r: r["validation"]["metrics"]["pr_auc"])
-        if chosen["validation"]["metrics"]["pr_auc"] < bm["pr_auc"] + RULES["baseline_margin_required"]:
-            chosen = None
 
     def stability(r):
         m = r["validation"]["primary_metric_by_period"]
         return round(max(m.values()) - min(m.values()), 4) if len(m) > 1 else None
 
-    comparison = [{"model_family": "rule_baseline", "model_name": base["model_name"], "best_experiment_id": "EXP_000",
-                   "experiments_run": 1, "failed_runs": 0, "best_validation": bm,
-                   "train_validation_gap": base["overfitting"]["train_minus_validation"],
-                   "overfitting_flagged": base["overfitting"]["flagged"], "primary_metric_spread_across_periods": stability(base),
-                   "train_seconds": base["cost"]["train_seconds"], "predict_ms_per_1k_rows": base["cost"]["predict_ms_per_1k_rows"],
-                   "model_size_bytes": base["cost"]["model_size_bytes"], "complexity": base["complexity"],
-                   "interpretability": "high"}]
-    for f in families:
-        rs = [r for r in regs if r["model_family"] == f]
-        b = best.get(f)
-        comparison.append({"model_family": f, "model_name": FAMILY[f]["model_name"],
-                           "best_experiment_id": b["experiment_id"] if b else None,
-                           "experiments_run": len(rs), "failed_runs": sum(r["status"] == "failed" for r in rs),
-                           "best_validation": b["validation"]["metrics"] if b else None,
-                           "train_validation_gap": b["overfitting"]["train_minus_validation"] if b else None,
-                           "overfitting_flagged": b["overfitting"]["flagged"] if b else None,
-                           "primary_metric_spread_across_periods": stability(b) if b else None,
-                           "train_seconds": b["cost"]["train_seconds"] if b else None,
-                           "predict_ms_per_1k_rows": b["cost"]["predict_ms_per_1k_rows"] if b else None,
-                           "model_size_bytes": b["cost"]["model_size_bytes"] if b else None,
-                           "complexity": b["complexity"] if b else None,
-                           "interpretability": FAMILY[f]["interpretability"]})
+    def row(fam, name, b, runs, interp):
+        return {"model_family": fam, "model_name": name, "best_experiment_id": b["experiment_id"] if b else None,
+                "best_by": sel["registry_key"] or sel["name"],
+                "experiments_run": len(runs), "failed_runs": sum(r["status"] == "failed" for r in runs),
+                "best_validation": b["validation"]["metrics"] if b else None,
+                "train_validation_gap": b["overfitting"]["train_minus_validation"] if b else None,
+                "overfitting_flagged": b["overfitting"]["flagged"] if b else None,
+                "primary_metric_spread_across_periods": stability(b) if b else None,
+                "train_seconds": b["cost"]["train_seconds"] if b else None,
+                "predict_ms_per_1k_rows": b["cost"]["predict_ms_per_1k_rows"] if b else None,
+                "model_size_bytes": b["cost"]["model_size_bytes"] if b else None,
+                "complexity": b["complexity"] if b else None, "interpretability": interp}
 
-    decisions = []
-    for f in families:
-        b = best.get(f)
-        if chosen is not None and b is not None and chosen["model_family"] == f:
-            continue
-        if b is None:
-            decisions.append({"model_family": f, "decision": "rejected", "category": "failed",
-                              "best_experiment_id": None, "strongest_result": None,
-                              "limitation": "No experiment in this family completed.", "reason": "Every run failed."})
-            continue
-        v, c = b["validation"]["metrics"], (chosen["validation"]["metrics"] if chosen else None)
-        facts = (f"best validation PR-AUC {v['pr_auc']:.4f} ({b['experiment_id']}), Brier {v['brier']:.4f}, train-validation ROC-AUC gap "
-                 f"{b['overfitting']['train_minus_validation']:.4f}, {b['cost']['train_seconds']:.1f}s to train, "
-                 f"{b['cost']['model_size_bytes'] / 1e6:.2f} MB")
-        if b["overfitting"]["flagged"]:
-            cat = "overfitted"
-            lim = (f"Even its best run overfits (ROC-AUC gap {b['overfitting']['train_minus_validation']:.4f} > "
-                   f"{RULES['overfitting_gap_threshold']}), so its validation score is unlikely to hold on new orders.")
-        elif v["brier"] > bm["brier"]:
-            cat = "poorly_calibrated"
-            lim = f"Its probabilities are worse calibrated than the rule's (Brier {v['brier']:.4f} vs {bm['brier']:.4f})."
-        elif v["pr_auc"] < bm["pr_auc"] + RULES["baseline_margin_required"]:
-            cat = "not_better_than_baseline"
-            lim = (f"It doesn't beat the rule baseline ({bm['pr_auc']:.4f}) by the required "
-                   f"{RULES['baseline_margin_required']}, so the simpler rule would be preferred.")
-        elif c and c["pr_auc"] - v["pr_auc"] <= RULES["improvement_threshold"]:
-            cat = "computationally_expensive"
-            lim = (f"Its validation PR-AUC is within {RULES['improvement_threshold']} of the selected model's, but it "
-                   f"takes {b['cost']['train_seconds']:.2f}s to train vs {chosen['cost']['train_seconds']:.2f}s, is "
-                   f"{b['cost']['model_size_bytes'] / 1e6:.2f} MB vs {chosen['cost']['model_size_bytes'] / 1e3:.1f} KB, and is "
-                   f"less interpretable ({FAMILY[f]['interpretability']} vs {FAMILY[chosen['model_family']]['interpretability']}).")
-        else:
-            cat = "inferior"
-            lim = (f"Its best validation PR-AUC is {c['pr_auc'] - v['pr_auc']:.4f} below the selected model's"
-                   + (f", recall at the 10% budget {v['recall_at_10pct_budget']:.4f} vs {c['recall_at_10pct_budget']:.4f}" if c else "")
-                   + (", despite being more interpretable." if FAMILY[f]["interpretability"] == "high" else "."))
-        decisions.append({"model_family": f, "decision": "rejected", "category": cat, "best_experiment_id": b["experiment_id"],
-                          "strongest_result": facts, "limitation": lim,
-                          "reason": f"{FAMILY[f]['model_name']}: {lim}"})
+    comparison = [row("rule_baseline", base["model_name"], base, [base], "high")]
+    for f in FAMILIES:
+        fam = f["model_family"]
+        best = evidence.get("best_by_family", {}).get(fam)
+        comparison.append(row(fam, f["model_name"], by_id.get(best), [r for r in registry if r["model_family"] == fam],
+                              f["interpretability"]))
+    decisions = [{"model_family": rj["model_family"], "decision": "rejected", "category": rj["category"],
+                  "best_experiment_id": rj.get("best_experiment_id"), "strongest_result": rj.get("strongest_result"),
+                  "limitation": rj.get("limitation"), "reason": rj.get("reason")} for rj in decision.get("rejected") or []]
 
-    sel_rel = "05_selection/selection.json"
-    final = {"status": "no_model_approved", "reason": "No completed experiment met the selection rules: " + RULES["selection"]}
-    if chosen:
-        exp = chosen["experiment_id"]
-        fs = chosen["feature_set"]
-        pre, model = chosen["_pre"], chosen["_model"]
+    def outcome(eid):
+        c = ev[eid]
+        if eid == sid:
+            return "selected"
+        if not c["eligible"]:
+            return "not eligible"
+        if c.get("indistinguishable_from_best"):
+            return "indistinguishable from the best on the selection metric; not chosen"
+        return "eligible, but meaningfully below the best on the selection metric"
+
+    process = {
+        "decided_by": "decisive-agent", "decision_file": "05_selection/decision/decision.json",
+        "criteria": {**{k: criteria.get(k) for k in ("agreed_success_metrics", "selection_metric", "supporting_metrics", "gates",
+                                                    "meaningful_difference", "baseline_requirement", "tie_break_order",
+                                                    "nfr_constraints")}, "source_file": "05_selection/decision/criteria.json"},
+        "selection_metric": sel["registry_key"] or sel["name"],
+        "tie_margin": criteria["meaningful_difference"]["threshold"],
+        "tie_break": ", then ".join(f"{t['criterion'].replace('_', ' ')} ({t['prefer']})" for t in criteria.get("tie_break_order") or []),
+        "baseline": {"experiment_id": base["experiment_id"], "validation_primary": bm["pr_auc"], "brier": bm["brier"],
+                     "selection_value": evidence["baseline"]["selection_value"],
+                     "selection_ci": evidence["baseline"].get("selection_ci"), "metrics": evidence["baseline"].get("metrics"),
+                     "cost": evidence["baseline"].get("cost"), "interpretability": evidence["baseline"].get("interpretability")},
+        "candidates": [{"experiment_id": eid, "model_family": c["model_family"], "model_name": c["model_name"],
+                        "validation_primary": by_id[eid]["validation"]["metrics"]["pr_auc"],
+                        "selection_value": c["selection_value"], "selection_ci": c.get("selection_ci"),
+                        "diff_vs_best": c.get("diff_vs_best"), "diff_ci": c.get("diff_ci"),
+                        "train_seconds": by_id[eid]["cost"]["train_seconds"],
+                        "predict_ms_per_1k_rows": by_id[eid]["cost"]["predict_ms_per_1k_rows"],
+                        "model_size_bytes": by_id[eid]["cost"]["model_size_bytes"], "interpretability": c.get("interpretability"),
+                        "metrics": c.get("metrics"), "vs_baseline": c.get("vs_baseline"),
+                        "checks": c["gates"], "eligible": c["eligible"],
+                        "within_tie_margin": c.get("indistinguishable_from_best") if c["eligible"] else None,
+                        "outcome": outcome(eid)} for eid, c in ev.items()],
+        "steps": decision.get("reasoning_steps") or [],
+        "rule_outcome": (evidence.get("rule_outcome") or {}).get("experiment_id"),
+        "deviation": decision.get("deviation"),
+        "selected_experiment_id": sid,
+    }
+
+    final = {"status": "no_model_approved", "reason": decision.get("no_model_reason") or decision.get("selection_statement")}
+    if approved:
+        d = prepare(args.db)
+        chosen = by_id[sid]
+        fs, fam = chosen["feature_set"], chosen["model_family"]
+        model, pre, _ = fit_model(fam, chosen["hyperparameters"], d["X"][fs]["train"], d["y"]["train"])
+        vm = metrics(d["y"]["validation"], model.predict_proba(pre.transform(d["X"][fs]["validation"]))[:, 1])
+        if vm != chosen["validation"]["metrics"]:
+            sys.exit(f"Refitting {sid} did not reproduce its recorded validation metrics ({vm} vs "
+                     f"{chosen['validation']['metrics']}). Rerun the experiments before finalizing.")
         Xte, yte = d["X"][fs]["test"], d["y"]["test"]
         pte = model.predict_proba(pre.transform(Xte))[:, 1]
         tm = metrics(yte, pte)
-        btm = metrics(yte, baseline_predict(base["_model"], d, "test"))
-        mdir = f"04_models/{exp}"
+        btm = metrics(yte, baseline_predict(baseline_fit(d), d, "test"))
+        mdir = f"04_models/{sid}"
         os.makedirs(os.path.join(out, mdir), exist_ok=True)
-        with open(os.path.join(out, mdir, "model.pkl"), "wb") as fh:
-            pickle.dump(model, fh)
-        with open(os.path.join(out, mdir, "preprocessing.pkl"), "wb") as fh:
-            pickle.dump(pre, fh)
-        R.save_json(f"{mdir}/model_config.json", {"experiment_id": exp, "model_family": chosen["model_family"],
-                                                   "hyperparameters": chosen["hyperparameters"], "feature_set": fs,
-                                                   "features": d["names"][fs], "seed": SEED,
-                                                   "sklearn_version": sklearn.__version__,
-                                                   "trained_on": d["split"]["train"], "dataset_version": d["version"],
-                                                   "input": "raw feature columns in 'features' order; apply preprocessing.pkl, then model.pkl"})
+        for name, obj in (("model.pkl", model), ("preprocessing.pkl", pre)):
+            with open(os.path.join(out, mdir, name), "wb") as fh:
+                pickle.dump(obj, fh)
+
+        def save(rel, obj):
+            with open(_mk(os.path.join(out, *rel.split("/"))), "w") as fh:
+                json.dump(obj, fh, indent=1)
+
+        save(f"{mdir}/model_config.json", {"experiment_id": sid, "model_family": fam, "hyperparameters": chosen["hyperparameters"],
+                                           "feature_set": fs, "features": d["names"][fs], "seed": SEED,
+                                           "sklearn_version": sklearn.__version__, "trained_on": d["split"]["train"],
+                                           "dataset_version": d["version"],
+                                           "input": "raw feature columns in 'features' order; apply preprocessing.pkl, then model.pkl"})
         hist = json.load(open(os.path.join(out, chosen["artifacts"]["curves"])))
-        R.save_json(f"{mdir}/training_history.json", {"experiment_id": exp, "learning_curve": hist.get("learning_curve"),
-                                                       "training_metrics": chosen["training"]["metrics"],
-                                                       "validation_metrics": chosen["validation"]["metrics"]})
-        tc = curves(yte, pte)
-        R.save_json(f"{mdir}/test_curves.json", tc)
-        chosen["artifacts"].update({"model_weights": f"{mdir}/model.pkl", "preprocessing": f"{mdir}/preprocessing.pkl"})
-        v = chosen["validation"]["metrics"]
-        others = [x for x in comparison if x["model_family"] not in ("rule_baseline", chosen["model_family"]) and x["best_validation"]]
-        name = FAMILY[chosen['model_family']]['model_name']
-        passes = (f"It passes the selection rules: train-validation ROC-AUC gap {chosen['overfitting']['train_minus_validation']:.4f} "
-                  f"(at most {RULES['overfitting_gap_threshold']}) and Brier {v['brier']:.4f} (rule baseline {bm['brier']:.4f}).")
-        if top_run is chosen:
-            head = f"{name} {exp} has the highest validation PR-AUC ({v['pr_auc']:.4f}) among runs that pass the selection rules."
-        else:
-            tv = top_run["validation"]["metrics"]["pr_auc"]
-            head = (f"{name} {exp} (validation PR-AUC {v['pr_auc']:.4f}) is within {RULES['improvement_threshold']} of the "
-                    f"best eligible run, {FAMILY[top_run['model_family']]['model_name']} {top_run['experiment_id']} ({tv:.4f}), "
-                    f"and trains faster ({chosen['cost']['train_seconds']:.2f}s vs {top_run['cost']['train_seconds']:.2f}s), "
-                    f"so the tie-break rule selects it.")
-        reason = (f"{head} {passes} It beats the rule baseline's validation PR-AUC ({bm['pr_auc']:.4f}) by "
-                  f"{v['pr_auc'] - bm['pr_auc']:.4f}.")
+        save(f"{mdir}/training_history.json", {"experiment_id": sid, "learning_curve": hist.get("learning_curve"),
+                                               "training_metrics": chosen["training"]["metrics"], "validation_metrics": vm})
+        save(f"{mdir}/test_curves.json", curves(yte, pte))
+        v = vm
         limitations = [
             f"Test PR-AUC is {tm['pr_auc']:.4f} vs validation {v['pr_auc']:.4f}; test prevalence is {tm['prevalence']:.4f} "
-            f"vs {v['prevalence']:.4f} in validation, after the October 2026 change.",
-            "Scores only at placement; it cannot react to what happens after the order is placed.",
+            f"vs {v['prevalence']:.4f} in validation.",
             f"Trained only on orders placed before September 2026. The late share was {chosen['training']['metrics']['prevalence']:.4f} "
             f"in training, {v['prevalence']:.4f} in validation and {tm['prevalence']:.4f} in test, so retrain or recalibrate before use.",
-            "The 10% alert budget is an assumption; the client hasn't set one.",
-            "Cancelled orders are excluded from the label; the client hasn't decided how to treat them.",
+            "Scores only at placement; it cannot react to what happens after the order is placed.",
+            *(decision.get("risks") or []),
         ]
+        name = FAMILY[fam]["model_name"]
         card = "\n".join([
-            f"# Model card: {FAMILY[chosen['model_family']]['model_name']} {exp}", "",
+            f"# Model card: {name} {sid}", "",
             f"- **Problem:** {plan['prediction_target']} ({plan['prediction_unit'].lower()}).",
+            f"- **Why this model:** {decision.get('selection_statement')}",
+            f"- **Decision record:** 05_selection/decision/decision.md (criteria agreed before the results, evidence, analysts' assessments).",
             f"- **Training data:** {d['split']['train']}. Dataset version: {d['version']}.",
             f"- **Hyperparameters:** `{json.dumps(chosen['hyperparameters'])}`, feature set `{fs}` ({len(d['names'][fs])} features).",
             f"- **Validation ({d['split']['validation']}):** PR-AUC {v['pr_auc']}, ROC-AUC {v['roc_auc']}, Brier {v['brier']}, "
@@ -868,15 +916,14 @@ def select(R, d, out, plan, base):
             "- **Limitations:**", *[f"  - {x}" for x in limitations],
             "- **Business success:** unverified. A model score doesn't shorten deliveries by itself; this needs the "
             "formulation's shadow-mode pilot with defined dispatcher actions.", ""])
-        with open(os.path.join(out, "05_selection", "model_card.md") if os.path.isdir(os.path.join(out, "05_selection"))
-                  else _mk(os.path.join(out, "05_selection", "model_card.md")), "w") as fh:
+        with open(_mk(os.path.join(out, "05_selection", "model_card.md")), "w") as fh:
             fh.write(card)
-        final = {"status": "approved", "experiment_id": exp, "model_family": chosen["model_family"],
-                 "model_name": FAMILY[chosen["model_family"]]["model_name"], "hyperparameters": chosen["hyperparameters"],
-                 "feature_set": fs, "validation_metrics": v, "test_metrics": tm, "baseline_test_metrics": btm,
+        final = {"status": "approved", "experiment_id": sid, "model_family": fam, "model_name": name,
+                 "hyperparameters": chosen["hyperparameters"], "feature_set": fs, "validation_metrics": v,
+                 "test_metrics": tm, "baseline_test_metrics": btm,
                  "test_evaluated_at": dt.datetime.now().isoformat(timespec="seconds"),
                  "test_curves_path": f"{mdir}/test_curves.json",
-                 "selection_reason": reason,
+                 "selection_reason": decision.get("selection_statement"),
                  "business_implications": (f"At a 10% alert budget on the test period, flagging the riskiest orders would have "
                                            f"caught {tm['recall_at_10pct_budget']:.1%} of late orders with {tm['precision_at_10pct_budget']:.1%} "
                                            f"of flags correct, against {btm['recall_at_10pct_budget']:.1%} and "
@@ -889,16 +936,17 @@ def select(R, d, out, plan, base):
                                "model_config": f"{mdir}/model_config.json", "model_card": "05_selection/model_card.md",
                                "training_history": f"{mdir}/training_history.json",
                                "experiment_logs": ["03_experiments/registry.jsonl", "03_experiments/run_log.txt"]}}
-        print(f"Selected {exp}: validation PR-AUC {v['pr_auc']}, test PR-AUC {tm['pr_auc']}")
-        # The registry records which run's weights were saved.
-        lines = []
-        for r in R.registry:
-            clean = {k: val for k, val in r.items() if not k.startswith("_")}
-            lines.append(json.dumps(clean))
-        with open(R.reg_path, "w") as fh:
-            fh.write("\n".join(lines) + "\n")
-    R.save_json(sel_rel, {"decided_at": dt.datetime.now().isoformat(timespec="seconds"), "decision_rules": RULES,
-                          "comparison": comparison, "decisions": decisions, "final_selection": final})
+        # The registry is left as it is: the decision's evidence is tied to its sha256. selection.json records the saved files.
+        print(f"Finalized {sid}: validation reproduced, test PR-AUC {tm['pr_auc']}, test recall at 10% budget {tm['recall_at_10pct_budget']}")
+    else:
+        print("No model approved: nothing refitted, the test set stays untouched.")
+    if isinstance(process, dict) and decision.get("human_feedback"):
+        process["human_feedback"] = decision["human_feedback"]      # what the user said at the decision's checkpoints
+    with open(_mk(os.path.join(out, "05_selection", "selection.json")), "w") as fh:
+        json.dump({"decided_at": decision.get("decided_at") or dt.datetime.now().isoformat(timespec="seconds"),
+                   "decision_rules": plan.get("decision_rules"), "comparison": comparison, "decisions": decisions,
+                   "selection_process": process, "final_selection": final}, fh, indent=1)
+    print(f"Wrote {os.path.join(out, '05_selection', 'selection.json')}")
 
 
 def _mk(path):

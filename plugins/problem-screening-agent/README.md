@@ -58,6 +58,19 @@ Restart Claude Code, or run `/reload-plugins`, after installing.
 claude --plugin-dir ./DataScientist_Agents/plugins/problem-screening-agent
 ```
 
+## Human feedback checkpoints
+
+The agent stops twice for you, as every agent in the pipeline does:
+
+1. **Checkpoint 1, before it starts.** Its first reflection is this checkpoint: instead of a first clarifying question, it ends by asking:
+   > **[Problem & context]** Before I start screening this business problem, do you have any additional business context, customer pain points, operational constraints or specific objectives I should consider?
+2. **Checkpoint 2, before it finalizes.** The draft brief, shown with `"status": "awaiting_approval"`, is this checkpoint. It summarizes what it investigated, found and decided, its recommendations and what is unresolved, then asks:
+   > Before I finalize this stage and pass the results to the next agent, is there anything you would like me to add, modify or investigate further?
+
+   It finalizes only when you approve or say there is nothing to add. If you ask for changes, it makes them, says what changed and asks again.
+
+Your words are kept verbatim, classified (business fact, preference, requirement, hypothesis, technical approach or correction) and acted on. They are recorded in the brief's `human_feedback` record. The brief is saved only once you approve it. Nothing you say is dropped: what it can't use goes in `pending_items` or `unresolved_conflicts` for a later stage. It also lists the earlier stages' user requirements it honoured, in `inherited_from_upstream`.
+
 ## Starting the agent
 
 There are two ways to start it. Both use the same agent instructions.
@@ -150,6 +163,14 @@ Agent:  [Final JSON with "status": "approved" and "approval.approved": true.]
 - After approval the agent stops. It may name a next-stage specialist agent if one is actually available, but it does not start that work until you ask.
 
 When you approve the brief, the agent saves it as `briefs/<YYYY-MM-DD>-<short-name>.json` in the folder where you started Claude Code, for example `briefs/2026-12-09-delivery-slowdown.json`. The file contains only the approved JSON, so the next-stage agent can read it as its input.
+
+## Testing
+
+```bash
+./test/agent-test-skill.sh ["opening problem statement"]
+```
+
+A simulated client ([test/client-persona.md](test/client-persona.md)) answers each question in three words or fewer, until the brief is approved. The checks cover one labelled question per turn, functional and non-functional coverage, and an approved brief saved to `briefs/` that matches the one shown. They also cover the checkpoints (`test/hitl_check.py`). Checkpoint 1 must come before the requirement questions, and checkpoint 2 must use the agreed question before the brief is saved. The client's replies, "Refunds hurt most." and "Approved as written.", must be kept verbatim in the brief's `human_feedback` record.
 
 ## Customizing
 

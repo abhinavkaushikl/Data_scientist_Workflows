@@ -1,0 +1,76 @@
+{
+ "analyst": "performance",
+ "question": "Measured against the agreed selection metric (recall at a 10% alert budget), which runs that pass every gate lead? Are the gaps between them real, how far do they beat the rule baseline, do the supporting metrics agree, and does the leader depend on the alert budget?",
+ "summary": "Among the seven runs that pass every gate, logistic regression EXP_002 and EXP_004 lead on recall at the 10% alert budget at 0.3602 each. Gradient boosting EXP_010 (0.3594) and EXP_009 (0.3562) are tied with them both statistically and practically. Random forest EXP_006 and EXP_007 are statistically tied, although their point gaps exceed the 0.01 meaningful difference. Only EXP_001 is meaningfully worse. Every contender clearly beats the rule baseline: at the same alert load, EXP_002 warns about 36.0% of late orders against 23.4% for the rule, an advantage of 0.1262 with interval 0.0614 to 0.1597. Precision and severe-delay capture agree with this ordering. PR-AUC, ROC-AUC, the within-month figures and the 5% budget lean slightly towards other runs, all within overlapping intervals, so performance alone cannot separate the logistic and gradient-boosting leaders, and the agreed tie-break has to decide.",
+ "findings": [
+  {
+   "finding": "EXP_002 and EXP_004 share the highest recall at the 10% budget among eligible runs: 0.3602 each, with intervals [0.3233, 0.403] and [0.3226, 0.4]. The evidence names EXP_002 as best_eligible. Next come EXP_010 at 0.3594 [0.3193, 0.3995] and EXP_009 at 0.3562 [0.3214, 0.3934]. All four intervals overlap almost entirely.",
+   "experiment_ids": ["EXP_002", "EXP_004", "EXP_010", "EXP_009"],
+   "evidence": ["best_eligible", "candidates[EXP_002].selection_value", "candidates[EXP_002].selection_ci", "candidates[EXP_004].selection_ci", "candidates[EXP_010].selection_ci", "candidates[EXP_009].selection_ci"]
+  },
+  {
+   "finding": "EXP_004, EXP_010 and EXP_009 are tied with the best both statistically and practically. Their point gaps are 0.0, -0.0008 and -0.004, all well inside the 0.01 meaningful difference, and every difference interval spans zero: [-0.0038, 0.0026], [-0.0201, 0.0149] and [-0.0256, 0.0154]. EXP_004 is the L1 logistic run and is practically the same model as EXP_002, with its difference interval the narrowest of any run.",
+   "experiment_ids": ["EXP_004", "EXP_010", "EXP_009", "EXP_002"],
+   "evidence": ["candidates[EXP_004].diff_vs_best", "candidates[EXP_004].diff_ci", "candidates[EXP_010].diff_vs_best", "candidates[EXP_010].diff_ci", "candidates[EXP_009].diff_vs_best", "candidates[EXP_009].diff_ci", "criteria.meaningful_difference.threshold"]
+  },
+  {
+   "finding": "The random forest runs are contenders only narrowly. EXP_007 trails by 0.0136 [-0.0305, 0.0017] and EXP_006 by 0.0152 [-0.0308, 0.0008]. Both point gaps exceed the 0.01 meaningful difference, but each interval reaches just above zero, so under the agreed rule they are not meaningfully worse. They are statistically tied with the best, not practically level with it.",
+   "experiment_ids": ["EXP_007", "EXP_006"],
+   "evidence": ["candidates[EXP_007].diff_vs_best", "candidates[EXP_007].diff_ci", "candidates[EXP_006].diff_vs_best", "candidates[EXP_006].diff_ci", "contenders"]
+  },
+  {
+   "finding": "EXP_001, the first logistic run, is the only eligible run that is meaningfully worse than the best. It trails by 0.0184, and its difference interval [-0.0341, -0.0036] lies wholly below zero, so it is not a contender. EXP_005 (0.3466) and EXP_008 (0.3411) fail the overfitting gate, with gaps of 0.1572 and 0.129 against the 0.05 limit, so their recall does not count. EXP_003 failed and has no result.",
+   "experiment_ids": ["EXP_001", "EXP_005", "EXP_008", "EXP_003"],
+   "evidence": ["candidates[EXP_001].diff_vs_best", "candidates[EXP_001].diff_ci", "candidates[EXP_001].meaningfully_worse_than_best", "candidates[EXP_005].gates", "candidates[EXP_008].gates", "failed_runs"]
+  },
+  {
+   "finding": "Every eligible run clears the baseline requirement by a wide margin. The rule catches 0.234 [0.2048, 0.299] of late orders at the 10% budget. EXP_002 and EXP_004 add 0.1262, with intervals [0.0614, 0.1597] and [0.0613, 0.1592]. EXP_010 adds 0.1254 [0.0624, 0.155] and EXP_009 0.1222 [0.0596, 0.1536]. For a dispatcher handling the same number of warnings, that means warnings for about 36.0% of late orders instead of 23.4%: roughly 12.6% more of all late orders are caught. Even the lower ends of the intervals, about 6.1% of late orders, are above the 0.02 minimum margin. The weakest eligible advantage is EXP_001's, 0.1078 [0.0445, 0.1396].",
+   "experiment_ids": ["EXP_002", "EXP_004", "EXP_010", "EXP_009", "EXP_001"],
+   "evidence": ["baseline.selection_value", "baseline.selection_ci", "candidates[EXP_002].vs_baseline", "candidates[EXP_004].vs_baseline", "candidates[EXP_010].vs_baseline", "candidates[EXP_009].vs_baseline", "candidates[EXP_001].vs_baseline", "criteria.baseline_requirement.min_margin"]
+  },
+  {
+   "finding": "Precision at the budget gives the same ordering. EXP_002 and EXP_004 reach 0.6603 (EXP_002 [0.5861, 0.7199]), EXP_010 0.6589 [0.5827, 0.7183] and EXP_009 0.653, against 0.4284 for the rule. In business terms, 66.0% of the leaders' warnings land on orders that do turn out late, against 42.8% of the rule's. At a fixed budget share precision moves in step with recall, so this agreement is expected rather than independent confirmation.",
+   "experiment_ids": ["EXP_002", "EXP_004", "EXP_010", "EXP_009"],
+   "evidence": ["candidates[EXP_002].metrics.precision_at_budget", "candidates[EXP_002].metric_ci.precision_at_budget", "candidates[EXP_010].metric_ci.precision_at_budget", "candidates[EXP_009].metrics.precision_at_budget", "baseline.metrics.precision_at_budget"]
+  },
+  {
+   "finding": "Severe-delay capture (BM2's stand-in) also agrees. EXP_002 and EXP_004 capture 0.4142 of orders over 60 minutes ([0.3643, 0.4735] and [0.363, 0.4728]), EXP_010 0.4084 [0.3496, 0.4757], EXP_009 0.4026, EXP_007 0.3953 and EXP_006 0.3866, against 0.2762 for the rule. The intervals overlap across all the contenders, so this metric does not separate them. The 688 severe orders in validation keep it wide.",
+   "experiment_ids": ["EXP_002", "EXP_004", "EXP_010", "EXP_009", "EXP_007", "EXP_006"],
+   "evidence": ["candidates[EXP_002].metric_ci.severe_delay_capture_at_budget", "candidates[EXP_004].metric_ci.severe_delay_capture_at_budget", "candidates[EXP_010].metric_ci.severe_delay_capture_at_budget", "baseline.metrics.severe_delay_capture_at_budget", "validation.severe_delay_orders"]
+  },
+  {
+   "finding": "The threshold-free metrics lean slightly towards gradient boosting. EXP_010 has the highest PR-AUC, 0.5895 [0.5345, 0.6359], against EXP_002's 0.588 [0.5263, 0.637]. It also has the highest ROC-AUC, 0.8598 [0.8475, 0.8727], with EXP_009 at 0.859, against EXP_002's 0.8555 [0.8416, 0.8688]. The gaps are small and the intervals overlap. The evidence gives no paired interval for these metrics, so this is a mild disagreement in favour of EXP_010, not a reversal. All of them sit far above the rule's PR-AUC of 0.3409 and ROC-AUC of 0.7124.",
+   "experiment_ids": ["EXP_010", "EXP_009", "EXP_002"],
+   "evidence": ["candidates[EXP_010].metric_ci.pr_auc", "candidates[EXP_002].metric_ci.pr_auc", "candidates[EXP_010].metric_ci.roc_auc", "candidates[EXP_009].metrics.roc_auc", "candidates[EXP_002].metric_ci.roc_auc", "baseline.metrics.pr_auc", "baseline.metrics.roc_auc"]
+  },
+  {
+   "finding": "The leader depends on the alert budget at the tight end. EXP_002 leads at 10% (0.3602) and at 20% (0.5895, ahead of EXP_004 at 0.5879, EXP_009 at 0.5863 and EXP_010 at 0.5831). At a 5% budget the leader is random forest EXP_006 at 0.2045, level with EXP_007, against 0.2021 for EXP_004 and EXP_010, 0.2013 for EXP_002 and 0.2005 for EXP_009. The spread at 5% is smaller than the 0.01 meaningful difference, and the evidence gives no intervals at 5% or 20%. Every run beats the rule at every budget: the rule catches 0.1278 at 5% and 0.4089 at 20%.",
+   "experiment_ids": ["EXP_002", "EXP_004", "EXP_006", "EXP_007", "EXP_009", "EXP_010"],
+   "evidence": ["budget_sensitivity", "candidates[EXP_002].recall_at_budgets", "candidates[EXP_004].recall_at_budgets", "candidates[EXP_006].recall_at_budgets", "candidates[EXP_007].recall_at_budgets", "candidates[EXP_009].recall_at_budgets", "candidates[EXP_010].recall_at_budgets"]
+  },
+  {
+   "finding": "Within each validation month, EXP_010 is ahead of EXP_002: 0.4543 against 0.4451 in September and 0.2965 against 0.2868 in October. EXP_002 still leads over the whole window. The rule's window-wide recall, 0.234, lies below both of its monthly figures, 0.2713 and 0.2359. So the monthly figures must apply the budget within each month, while the selection metric applies one budget across the whole window. EXP_002's small overall lead over EXP_010 therefore comes partly from how the window-wide budget spreads warnings between the two months, not from better ranking within either month.",
+   "experiment_ids": ["EXP_002", "EXP_010", "EXP_004"],
+   "evidence": ["candidates[EXP_002].by_month", "candidates[EXP_010].by_month", "candidates[EXP_004].by_month", "baseline.by_month", "baseline.selection_value"]
+  },
+  {
+   "finding": "Every run catches a much smaller share of late orders in October than in September. EXP_002 falls from 0.4451 to 0.2868, and its period spread is 0.1583. Meanwhile the late share rises from 0.1022 to 0.2555. When more than a quarter of orders are late and only 10% can be flagged, even a perfect ranking cannot reach high recall, so part of the fall is mechanical. The window-wide 0.3602 mixes the two regimes.",
+   "experiment_ids": ["EXP_002", "EXP_010"],
+   "evidence": ["candidates[EXP_002].by_month", "candidates[EXP_002].period_spread", "validation.by_month"]
+  }
+ ],
+ "favoured": ["EXP_002", "EXP_004", "EXP_010", "EXP_009"],
+ "concerns": [
+  "The four leading runs, EXP_002, EXP_004, EXP_010 and EXP_009, cannot be separated on the selection metric. Their point gaps are under the 0.01 meaningful difference, every difference interval spans zero, and the recall intervals are wide (EXP_002 [0.3233, 0.403]) over only 61 validation days. Performance does not choose between logistic regression and gradient boosting, so the decision rests on the tie-break order.",
+  "EXP_006 and EXP_007 are contenders only because their difference intervals reach just above zero, with upper ends of 0.0008 and 0.0017. Their point gaps, 0.0152 and 0.0136, exceed the 0.01 meaningful difference. Their tie with the best is statistical, not practical.",
+  "The client has not set the alert budget. At 5% the leader changes to EXP_006 (0.2045), and the evidence has no intervals at 5% or 20%, so whether that change is real cannot be judged.",
+  "EXP_002's lead over EXP_010 on the full window (0.3602 against 0.3594) reverses within each month. In production the budget will apply per shift or per hour, not across a two-month window, so the ordering of the top runs is fragile.",
+  "Recall at the budget falls sharply in October for every run (EXP_002 from 0.4451 to 0.2868), as the late share rises from 0.1022 to 0.2555. If October's conditions persist, the window-wide 0.3602 may overstate the share of late orders dispatchers would be warned about.",
+  "Recall at the budget is the offline estimate of BM8 only until warnings change outcomes. For BM1 and BM3 it is a necessary but not sufficient condition. None of these performance gaps shows that attainment or complaints will improve; that needs the pilot."
+ ],
+ "by_family": {
+  "logistic_regression": "EXP_002 and EXP_004 share the top recall at the 10% budget (0.3602), beat the rule by 0.1262, and lead on precision and severe-delay capture. EXP_001 is the only eligible run meaningfully worse than the best, and EXP_003 failed.",
+  "hist_gradient_boosting": "EXP_010 (0.3594) and EXP_009 (0.3562) are tied with the best both statistically and practically. EXP_010 has the highest PR-AUC (0.5895) and ROC-AUC (0.8598) and is ahead within each month. EXP_008 fails the overfitting gate (0.129).",
+  "random_forest": "EXP_007 (0.3466) and EXP_006 (0.345) are statistically tied with the best but trail by more than the 0.01 meaningful difference. They lead only at the 5% budget (0.2045). EXP_005 fails the overfitting gate (0.1572)."
+ }
+}

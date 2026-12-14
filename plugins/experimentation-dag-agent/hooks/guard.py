@@ -8,7 +8,7 @@ It acts only:
 Everywhere else it exits silently.
 
 The agent reads the experiment registry, runs build_dag.py and writes one summary, so the guard is an allowlist:
-  - Bash: `python3 <this plugin>/scripts/build_dag.py [--root R] [--digest [--family F] | --audit MD]`, `ls` and
+  - Bash: `python3 <this plugin>/scripts/build_dag.py [--root R] [--digest [--family F[,F...]] | --audit MD]`, `ls` and
     `pwd`. Nothing else,
     and no pipes, redirects, chains or substitutions.
   - Write: only <experimentation root>/06_reports/model_comparison.md. The DAG JSON and HTML come from the
@@ -29,6 +29,7 @@ AGENT = "experimentation-dag"
 PLUGIN_ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 BUILDER = os.path.join(PLUGIN_ROOT, "scripts", "build_dag.py")
 SUMMARY = "model_comparison.md"
+FEEDBACK = "human_feedback.json"                           # the agent's record of the two human feedback checkpoints
 HIDDEN = ("data", "eda", "results")                      # project folders the agent never needs
 HIDDEN_FILES = ("scripts/build_grocery_db.py",)           # the example database's answer key
 SECRET = re.compile(r"(?:^|/)(?:\.env(?:\.[\w-]+)?|\.netrc|\.pgpass|credentials(?:\.json)?|id_rsa\w*|[^/]+\.pem|[^/]+\.key)$")
@@ -125,7 +126,7 @@ def bash_check(cmd, cwd, proj):
             if a in ("-h", "--help", "--digest"):
                 i += 1
                 continue
-            if a == "--family" and i + 1 < len(args) and re.fullmatch(r"[\w.-]+", args[i + 1]):
+            if a == "--family" and i + 1 < len(args) and re.fullmatch(r"[\w.-]+(?:,[\w.-]+)*", args[i + 1]):
                 i += 2
                 continue
             if a not in ("--root", "--audit") or i + 1 >= len(args):
@@ -155,10 +156,11 @@ def decide(inp):
         p = resolve(tin.get("file_path") or "", cwd)
         if not inside(p, proj):
             return "deny", "writes outside the project are not allowed."
-        if not exp_root_of_summary(p):
+        feedback = os.path.join(os.path.dirname(p), SUMMARY)
+        if not exp_root_of_summary(p) and not (os.path.basename(p) == FEEDBACK and exp_root_of_summary(feedback)):
             if os.path.basename(p) in ("experimentation_dag.json", "experimentation_dag.html"):
                 return "deny", "the DAG JSON and HTML are written only by build_dag.py, never by hand. Run the builder."
-            return "deny", f"the DAG agent writes only <experimentation root>/06_reports/{SUMMARY}."
+            return "deny", f"the DAG agent writes only <experimentation root>/06_reports/{SUMMARY} and {FEEDBACK}."
         return None
     if tool == "Read":
         return read_check(tin.get("file_path") or "", cwd, proj)

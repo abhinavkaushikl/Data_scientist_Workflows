@@ -1,22 +1,22 @@
-2026-12-13T02:00:42  LAUNCH EXP_000 Zone x hour late-rate rule parent=None hyperparameters={"lookup": "zone x hour", "min_orders_per_cell": 30}
-2026-12-13T02:00:42  FINISH EXP_000 status=completed validation_pr_auc=0.3409
-2026-12-13T02:00:42  LAUNCH EXP_001 Logistic Regression parent=None hyperparameters={"C": 1.0, "penalty": "l2", "solver": "lbfgs", "max_iter": 2000}
-2026-12-13T02:00:42  FINISH EXP_001 status=completed validation_pr_auc=0.5633
-2026-12-13T02:00:42  LAUNCH EXP_002 Logistic Regression parent=EXP_001 hyperparameters={"C": 1.0, "penalty": "l2", "solver": "lbfgs", "max_iter": 2000}
-2026-12-13T02:00:42  FINISH EXP_002 status=completed validation_pr_auc=0.588
-2026-12-13T02:00:42  LAUNCH EXP_003 Logistic Regression parent=EXP_002 hyperparameters={"C": 0.5, "penalty": "l1", "solver": "lbfgs", "max_iter": 2000}
-2026-12-13T02:00:42  FINISH EXP_003 status=failed error=ValueError: Solver lbfgs supports only 'l2' or None penalties, got l1 penalty.
-2026-12-13T02:00:42  LAUNCH EXP_004 Logistic Regression parent=EXP_003 hyperparameters={"C": 0.5, "penalty": "l1", "solver": "liblinear", "max_iter": 2000}
-2026-12-13T02:00:44  FINISH EXP_004 status=completed validation_pr_auc=0.5879
-2026-12-13T02:00:44  LAUNCH EXP_005 Random Forest parent=None hyperparameters={"n_estimators": 200, "max_depth": null, "min_samples_leaf": 1, "max_features": "sqrt"}
-2026-12-13T02:00:46  FINISH EXP_005 status=completed validation_pr_auc=0.5681
-2026-12-13T02:00:46  LAUNCH EXP_006 Random Forest parent=EXP_005 hyperparameters={"n_estimators": 200, "max_depth": 12, "min_samples_leaf": 25, "max_features": "sqrt"}
-2026-12-13T02:00:48  FINISH EXP_006 status=completed validation_pr_auc=0.5754
-2026-12-13T02:00:48  LAUNCH EXP_007 Random Forest parent=EXP_006 hyperparameters={"n_estimators": 400, "max_depth": 12, "min_samples_leaf": 25, "max_features": "sqrt"}
-2026-12-13T02:00:51  FINISH EXP_007 status=completed validation_pr_auc=0.5746
-2026-12-13T02:00:51  LAUNCH EXP_008 Histogram Gradient Boosting parent=None hyperparameters={"learning_rate": 0.1, "max_iter": 300, "max_leaf_nodes": 31, "early_stopping": false, "l2_regularization": 0.0}
-2026-12-13T02:00:57  FINISH EXP_008 status=completed validation_pr_auc=0.561
-2026-12-13T02:00:57  LAUNCH EXP_009 Histogram Gradient Boosting parent=EXP_008 hyperparameters={"learning_rate": 0.05, "max_iter": 1000, "max_leaf_nodes": 31, "early_stopping": true, "l2_regularization": 1.0, "validation_fraction": 0.1, "n_iter_no_change": 20}
-2026-12-13T02:01:00  FINISH EXP_009 status=completed validation_pr_auc=0.5872
-2026-12-13T02:01:00  LAUNCH EXP_010 Histogram Gradient Boosting parent=EXP_009 hyperparameters={"learning_rate": 0.03, "max_iter": 2000, "max_leaf_nodes": 31, "early_stopping": true, "l2_regularization": 1.0, "validation_fraction": 0.1, "n_iter_no_change": 20}
-2026-12-13T02:01:06  FINISH EXP_010 status=completed validation_pr_auc=0.5895
+2026-12-13T14:43:05  LAUNCH EXP_000 Zone x hour late-rate rule parent=None hyperparameters={"lookup": "zone x hour", "min_orders_per_cell": 30}
+2026-12-13T14:43:05  FINISH EXP_000 status=completed validation_pr_auc=0.3409
+2026-12-13T14:43:05  LAUNCH EXP_001 Logistic Regression parent=None hyperparameters={"C": 1.0, "penalty": "l2", "solver": "lbfgs", "max_iter": 2000}
+2026-12-13T14:43:05  FINISH EXP_001 status=completed validation_pr_auc=0.5633
+2026-12-13T14:43:05  LAUNCH EXP_002 Logistic Regression parent=EXP_001 hyperparameters={"C": 1.0, "penalty": "l2", "solver": "lbfgs", "max_iter": 2000}
+2026-12-13T14:43:05  FINISH EXP_002 status=completed validation_pr_auc=0.588
+2026-12-13T14:43:05  LAUNCH EXP_003 Logistic Regression parent=EXP_002 hyperparameters={"C": 0.5, "penalty": "l1", "solver": "lbfgs", "max_iter": 2000}
+2026-12-13T14:43:05  FINISH EXP_003 status=failed error=ValueError: Solver lbfgs supports only 'l2' or None penalties, got l1 penalty.
+2026-12-13T14:43:05  LAUNCH EXP_004 Logistic Regression parent=EXP_003 hyperparameters={"C": 0.5, "penalty": "l1", "solver": "liblinear", "max_iter": 2000}
+2026-12-13T14:43:06  FINISH EXP_004 status=completed validation_pr_auc=0.5879
+2026-12-13T14:43:06  LAUNCH EXP_005 Random Forest parent=None hyperparameters={"n_estimators": 200, "max_depth": null, "min_samples_leaf": 1, "max_features": "sqrt"}
+2026-12-13T14:43:08  FINISH EXP_005 status=completed validation_pr_auc=0.5681
+2026-12-13T14:43:08  LAUNCH EXP_006 Random Forest parent=EXP_005 hyperparameters={"n_estimators": 200, "max_depth": 12, "min_samples_leaf": 25, "max_features": "sqrt"}
+2026-12-13T14:43:09  FINISH EXP_006 status=completed validation_pr_auc=0.5754
+2026-12-13T14:43:09  LAUNCH EXP_007 Random Forest parent=EXP_006 hyperparameters={"n_estimators": 400, "max_depth": 12, "min_samples_leaf": 25, "max_features": "sqrt"}
+2026-12-13T14:43:12  FINISH EXP_007 status=completed validation_pr_auc=0.5746
+2026-12-13T14:43:12  LAUNCH EXP_008 Histogram Gradient Boosting parent=None hyperparameters={"learning_rate": 0.1, "max_iter": 300, "max_leaf_nodes": 31, "early_stopping": false, "l2_regularization": 0.0}
+2026-12-13T14:43:15  FINISH EXP_008 status=completed validation_pr_auc=0.561
+2026-12-13T14:43:15  LAUNCH EXP_009 Histogram Gradient Boosting parent=EXP_008 hyperparameters={"learning_rate": 0.05, "max_iter": 1000, "max_leaf_nodes": 31, "early_stopping": true, "l2_regularization": 1.0, "validation_fraction": 0.1, "n_iter_no_change": 20}
+2026-12-13T14:43:18  FINISH EXP_009 status=completed validation_pr_auc=0.5872
+2026-12-13T14:43:18  LAUNCH EXP_010 Histogram Gradient Boosting parent=EXP_009 hyperparameters={"learning_rate": 0.03, "max_iter": 2000, "max_leaf_nodes": 31, "early_stopping": true, "l2_regularization": 1.0, "validation_fraction": 0.1, "n_iter_no_change": 20}
+2026-12-13T14:43:22  FINISH EXP_010 status=completed validation_pr_auc=0.5895

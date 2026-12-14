@@ -1,0 +1,43 @@
+{
+ "written_by": "criteria-analyst",
+ "written_before_results": true,
+ "ml_problem_id": "ML1",
+ "sources": ["briefs/2026-12-09-grocery-delivery-delays.json", "formulations/2026-12-09-grocery-delivery-delays.json",
+             "modelling & experimentation/01_plan/modelling_plan.json"],
+ "agreed_success_metrics": [
+  {"id": "BM1", "name": "45-minute delivery attainment rate", "quote": "45-minute delivery attainment rate",
+   "measurable_offline": false, "how_offline_evidence_relates": "ML1 serves BM1 by surfacing likely-late orders within the alert budget."},
+  {"id": "BM2", "name": "Severe-delay rate (total delivery time over 60 minutes)", "quote": "Severe-delay rate (total delivery time over 60 minutes)",
+   "measurable_offline": false, "how_offline_evidence_relates": "Offline proxy: share of severe delays flagged at the budget."},
+  {"id": "BM3", "name": "Late-delivery complaint rate", "quote": "Late-delivery complaint rate",
+   "measurable_offline": false, "how_offline_evidence_relates": "No offline proxy; the pilot measures it."}
+ ],
+ "selection_metric": {"name": "recall_at_budget", "why": "The formulation names it as the metric that most closely mirrors the operational use.",
+  "quote": "This most closely mirrors the operational use. Missed or late warnings cannot contribute to BM1",
+  "traces_to": ["BM1", "MAP1"]},
+ "operating_point": {"alert_budget_share": 0.10, "severe_delay_minutes": 60,
+  "why": "The client hasn't set the budget B; the plan assumes 10%."},
+ "supporting_metrics": [
+  {"name": "pr_auc", "why": "Threshold-free ranking quality.", "traces_to": ["MAP1"]},
+  {"name": "severe_delay_capture_at_budget", "why": "BM2's tail.", "traces_to": ["BM2"]},
+  {"name": "precision_at_budget", "why": "Alert load.", "traces_to": ["BM9"]},
+  {"name": "ece", "why": "Calibration.", "traces_to": ["formulation.evaluation_strategy.offline_evaluation"]}
+ ],
+ "gates": [
+  {"metric": "overfit_gap", "direction": "at_most", "limit": 0.05, "why": "Plan's overfitting rule.", "traces_to": ["plan.decision_rules.overfitting_gap_threshold"]},
+  {"metric": "brier", "direction": "at_most", "limit": "baseline", "why": "No worse calibrated than the rule.", "traces_to": ["formulation.evaluation_strategy.offline_evaluation"]}
+ ],
+ "meaningful_difference": {"method": "paired_bootstrap_ci", "threshold": 0.01, "confidence": 0.95, "why": "One percentage point of recall."},
+ "baseline_requirement": {"metric": "recall_at_budget", "min_margin": 0.02, "must_be_significant": true,
+  "why": "ML must clearly beat the rule at equal budget.",
+  "quote": "ML is justified only if it clearly beats the rule"},
+ "tie_break_order": [
+  {"criterion": "interpretability", "prefer": "higher", "why": "Ops IT maintains it."},
+  {"criterion": "predict_ms_per_1k_rows", "prefer": "lower", "why": "Warnings within minutes."},
+  {"criterion": "train_seconds", "prefer": "lower", "why": "Cheap retraining."}
+ ],
+ "nfr_constraints": [
+  {"nfr": "deployment_and_maintenance", "quote": "Ops IT would maintain it, per the client", "how_it_is_applied": "tie-break on interpretability"},
+  {"nfr": "performance_and_latency", "quote": "Warnings must reflect what is happening within minutes", "how_it_is_applied": "tie-break on scoring time"}
+ ]
+}

@@ -128,6 +128,28 @@ def main():
         check("HTML embeds the DAG JSON once and safely", html.count('id="dag-data"') == 1 and "/*__DAG_DATA__*/" not in html
               and '"node_id":"FINAL_MODEL"' in html)
 
+        wp = dag["winning_path"]
+        by_edge = {e["edge_id"]: e for e in dag["edges"]}
+        check("the winning path runs from the problem through the selected run to the artifacts, along recorded edges",
+              wp and wp["nodes"][0] == "BUSINESS_PROBLEM" and wp["nodes"][-1] == "ARTIFACTS"
+              and fin["experiment_id"] in wp["nodes"] and len(wp["edges"]) == len(wp["nodes"]) - 1
+              and all(by_edge[e]["source_node"] == wp["nodes"][i] and by_edge[e]["target_node"] == wp["nodes"][i + 1]
+                      for i, e in enumerate(wp["edges"])), wp)
+        sp = dag["selection_process"]
+        recs_by = {x["experiment_id"]: x for x in recs}
+        check("the selection steps are copied, and every candidate's values equal its run's",
+              sp == sel["selection_process"] and sp["selected_experiment_id"] == fin["experiment_id"]
+              and all(c["validation_primary"] == recs_by[c["experiment_id"]]["validation"]["metrics"]["pr_auc"]
+                      and c["train_seconds"] == recs_by[c["experiment_id"]]["cost"]["train_seconds"] for c in sp["candidates"]))
+        sk = sp.get("selection_metric")
+        check("each candidate's selection value equals its run's recorded selection metric, with an interval",
+              sk and all(c["selection_value"] == recs_by[c["experiment_id"]]["validation"]["metrics"][sk]
+                         and len(c.get("selection_ci") or []) == 2 for c in sp["candidates"]), sk)
+        check("the agreed criteria are carried: success metrics, selection metric, gates and tie-break",
+              sp.get("criteria") and [m["id"] for m in sp["criteria"]["agreed_success_metrics"]][:3] == ["BM1", "BM2", "BM3"]
+              and sp["criteria"]["selection_metric"]["name"] and sp["criteria"]["gates"] and sp["criteria"]["tie_break_order"])
+        other_id = next(c["experiment_id"] for c in sp["candidates"] if c["experiment_id"] != fin["experiment_id"])
+
         print("Hard rules stop the build and write nothing")
 
         def broken(name, mutate, expect):
@@ -191,7 +213,55 @@ def main():
                       lambda d: d["final_selection"].update(experiment_id="EXP_003", hyperparameters=None, validation_metrics=None))
         broken("selected run that failed", unrun, "did not complete")
 
+        def sp_value(r):
+            edit_json(os.path.join(r, "05_selection", "selection.json"),
+                      lambda d: d["selection_process"]["candidates"][0].update(validation_primary=0.99))
+        broken("a selection candidate's value differs from its run", sp_value, "registry records")
+
+        def sp_contradiction(r):
+            def m(d):
+                c = next(c for c in d["selection_process"]["candidates"] if not c["eligible"])
+                c["checks"][0]["passed"] = True          # the run overfitted, so its gap is above the limit
+            edit_json(os.path.join(r, "05_selection", "selection.json"), m)
+        broken("a selection check that contradicts its own value and limit", sp_contradiction, "say otherwise")
+
+        def sp_winner(r):
+            edit_json(os.path.join(r, "05_selection", "selection.json"),
+                      lambda d: d["selection_process"].update(selected_experiment_id=other_id))
+        broken("selection steps that pick a different winner", sp_winner, "final selection is")
+
+        def sp_selection_value(r):
+            edit_json(os.path.join(r, "05_selection", "selection.json"),
+                      lambda d: d["selection_process"]["candidates"][0].update(selection_value=0.99))
+        broken("a candidate's selection value that differs from its run's selection metric", sp_selection_value, "selection_value")
+
         print("Missing values become nulls and gaps")
+        r = fresh(src, tmp, "noprocess")
+        edit_json(os.path.join(r, "05_selection", "selection.json"), lambda d: d.pop("selection_process"))
+        code, res = run(r)
+        d = dag_of(r)
+        check("no recorded selection steps: built, steps null, winning path still traced, gap recorded",
+              code == 0 and d["selection_process"] is None and d["winning_path"] is not None
+              and any("selection steps" in x["message"] for x in d["gaps"]), d["gaps"])
+
+        # A tie-break may pick a run that isn't its family's best: it must still reach the comparison.
+        r = fresh(src, tmp, "tiebreak")
+        best_ids = {c["best_experiment_id"] for c in sel["comparison"]}
+        alt = next(x for x in records(r) if x["role"] == "experiment" and x["status"] == "completed"
+                   and x["experiment_id"] not in best_ids and x["experiment_id"] != fin["experiment_id"])
+        aid = alt["experiment_id"]
+        def pick_alt(d):
+            d["final_selection"].update(experiment_id=aid, hyperparameters=alt["hyperparameters"],
+                                        validation_metrics=alt["validation"]["metrics"])
+            d["selection_process"]["selected_experiment_id"] = aid
+        edit_json(os.path.join(r, "05_selection", "selection.json"), pick_alt)
+        code, res = run(r)
+        d = dag_of(r)
+        sel_edge = [e for e in d["edges"] if e["source_node"] == aid and e["target_node"] == "MODEL_COMPARISON"]
+        check("a selected run that isn't its family's best still reaches the comparison, and the winning path goes through it",
+              code == 0 and len(sel_edge) == 1 and sel_edge[0]["relationship"] == "selected_run"
+              and d["winning_path"] and d["winning_path"]["nodes"][-4:] == [aid, "MODEL_COMPARISON", "FINAL_MODEL", "ARTIFACTS"]
+              and d["validation"]["passed"], (res, d.get("winning_path")))
         r = fresh(src, tmp, "noreason")
         rs = records(r)
         child = next(x for x in rs if x.get("parent_experiment_id"))
@@ -234,13 +304,15 @@ def main():
               and any(g["where"] == "selection" for g in d["gaps"]))
 
         r = fresh(src, tmp, "nomodel")
-        edit_json(os.path.join(r, "05_selection", "selection.json"),
-                  lambda d: d.update(final_selection={"status": "no_model_approved", "reason": "Nothing beat the baseline."}))
+        def nomodel(d):
+            d.update(final_selection={"status": "no_model_approved", "reason": "Nothing beat the baseline."})
+            d["selection_process"]["selected_experiment_id"] = None
+        edit_json(os.path.join(r, "05_selection", "selection.json"), nomodel)
         code, res = run(r)
         d = dag_of(r)
         check("no model approved: shown explicitly with its reason", code == 0
               and d["final_selection"] == {"status": "no_model_approved", "reason": "Nothing beat the baseline."}
-              and d["dag_metadata"]["selected_experiment_id"] is None)
+              and d["dag_metadata"]["selected_experiment_id"] is None and d["winning_path"] is None)
 
         print("Summary audit")
         dag = dag_of(root)
@@ -257,16 +329,37 @@ def main():
         open(md, "w").write(good + "\nThe final model improves recall by 0.6123 over the rule.\n")
         code, res = run(root, "--audit", md)
         check("an invented number is caught", code == 1 and [u["number"] for u in res["untraced"]] == ["0.6123"], res)
+        neg = next(c["diff_vs_best"] for c in dag["selection_process"]["candidates"] if (c.get("diff_vs_best") or 0) < 0)
+        open(md, "w").write(good + f"\nIt trails the best by {-neg}, a difference of {neg}.\n")
+        code, res = run(root, "--audit", md)
+        check("a recorded negative difference traces whether written signed or as a size", code == 0, res)
+        open(md, "w").write(good + "\nIt trains in 5.99s.\n")
+        code, res = run(root, "--audit", md)
+        check("a number with a unit, such as 5.99s, is read whole and caught", code == 1
+              and [u["number"] for u in res["untraced"]] == ["5.99"], res)
 
         print("Digest")
         r = subprocess.run([sys.executable, BUILD, "--root", root, "--digest"], capture_output=True, text=True)
         dg = json.loads(r.stdout)
         run_nodes = {n["node_id"]: n for n in dag["nodes"] if n.get("experiment_id") == n["node_id"]}
-        check("the digest lists every run once", [x["experiment_id"] for x in dg["runs"]] == list(run_nodes))
+        digest_runs = dg["runs"]
+        if isinstance(digest_runs, dict):        # too long for one output: read the batches it names
+            digest_runs = [x for b in digest_runs["batches"] for x in json.loads(subprocess.run(
+                [sys.executable, BUILD, "--root", root, "--digest", "--family", b], capture_output=True, text=True).stdout)["runs"]]
+            check("each batch the digest names fits in one tool output",
+                  all(len(subprocess.run([sys.executable, BUILD, "--root", root, "--digest", "--family", b],
+                                         capture_output=True, text=True).stdout) < 30000 for b in dg["runs"]["batches"]))
+        check("the digest, with its batches if it names any, lists every run once",
+              sorted(x["experiment_id"] for x in digest_runs) == sorted(run_nodes))
         check("the digest copies values unchanged",
-              all(v == run_nodes[x["experiment_id"]][k] for x in dg["runs"] for k, v in x.items())
+              all(v == run_nodes[x["experiment_id"]][k] for x in digest_runs for k, v in x.items())
               and all(dg[k] == dag[k] for k in ("dag_metadata", "model_comparison", "rejected_models", "final_selection", "gaps")))
         check("the digest leaves out chart data", '"curves"' not in r.stdout and '"test_curves"' not in r.stdout)
+        dsel = dg.get("selection") or {}
+        check("the digest carries how the selection was decided: agreed success metrics, selection metric, candidates, steps",
+              [m["id"] for m in dsel.get("agreed_success_metrics", [])][:3] == ["BM1", "BM2", "BM3"]
+              and dsel.get("selection_metric") == dag["selection_process"]["selection_metric"]
+              and len(dsel.get("candidates", [])) == len(dag["selection_process"]["candidates"]) and dsel.get("steps"), list(dsel))
         check("the digest fits in one tool output (under 30,000 characters)", len(r.stdout) < 30000, len(r.stdout))
         spec = importlib.util.spec_from_file_location("build_dag", BUILD)
         bd = importlib.util.module_from_spec(spec)
@@ -277,12 +370,58 @@ def main():
         check("a digest too long for one output leaves the runs out and names the families; per-family digests "
               "hold every run once", fams and sorted(x["experiment_id"] for x in per_family) == sorted(run_nodes)
               and small["final_selection"] == dag["final_selection"], fams)
+        batches = small["runs"].get("batches") if isinstance(small["runs"], dict) else None
+        per_batch = [x for b in batches or [] for x in bd.digest(dag, family=b)["runs"]]
+        check("its batches cover every family once, and together hold every run once",
+              batches and [f for b in batches for f in b.split(",")] == fams
+              and sorted(x["experiment_id"] for x in per_batch) == sorted(run_nodes), batches)
+        whole = bd.digest(dag, limit=10 ** 9)
+        check("with room, the batches join families: a large limit gives the runs inline",
+              isinstance(whole["runs"], list) and len(whole["runs"]) == len(run_nodes))
+        code, res = run(root, "--digest", "--family", f"{fams[0]},no_such_family")
+        check("a batch with an unknown family is refused", code == 2 and res.get("families"), res)
         code, res = run(root, "--digest", "--family", "no_such_family")
         check("an unknown family is refused, with the families listed", code == 2 and res.get("families"), res)
         unbuilt = fresh(src, tmp, "unbuilt")
         code, res = run(unbuilt, "--digest")
         check("a digest before the build is refused, and writes nothing", code == 2 and res.get("status") == "error"
               and nothing_written(unbuilt), res)
+
+        print("Human feedback")
+        hfroot = fresh(src, tmp, "feedback")
+        selp = os.path.join(hfroot, "05_selection", "selection.json")
+        sel = json.load(open(selp))
+        hf = {"checkpoint_1": {"status": "completed", "question": "q", "user_input": [
+                  {"id": "U1", "verbatim": "Scoring must take under 7 ms per 1,000 orders.", "kind": "requirement",
+                   "affects": "gates", "handling": "became a gate on scoring time"}],
+                  "incorporated_requirements": [], "pending_items": []},
+              "checkpoint_2": {"status": "completed", "question": "q", "summary_presented": "s", "user_input": [
+                  {"id": "U2", "verbatim": "Nothing to add.", "kind": "no_additional_input", "affects": "", "handling": ""}],
+                  "modifications_requested": [], "incorporated_changes": [], "pending_items": []},
+              "user_requirements": [{"id": "UR1", "from": "U1", "requirement": "scoring under 7 ms per 1,000 orders",
+                                     "status": "incorporated", "where": "criteria gates"}],
+              "inherited_from_upstream": [], "priority_decisions": [],
+              "unresolved_conflicts": [{"id": "C1", "conflict": "the user prefers a tree model", "between": "user, rules",
+                                        "proposed_resolution": "pilot challenger", "status": "open"}]}
+        sel["selection_process"]["human_feedback"] = hf
+        json.dump(sel, open(selp, "w"))
+        code, res = run(hfroot)
+        hdag = json.load(open(os.path.join(hfroot, "06_reports", "experimentation_dag.json")))
+        check("the decision stage's feedback record is carried into the DAG unchanged",
+              code == 0 and hdag["selection_process"].get("human_feedback") == hf, res.get("error"))
+        code, hdg = run(hfroot, "--digest")
+        hsel = (hdg.get("selection") or {}).get("human_feedback") or {}
+        check("the digest carries the user's words, requirements and open conflicts forward",
+              [u["verbatim"] for u in hsel.get("user_input", [])] == ["Scoring must take under 7 ms per 1,000 orders.", "Nothing to add."]
+              and hsel.get("user_requirements") == hf["user_requirements"] and hsel.get("unresolved_conflicts") == hf["unresolved_conflicts"], hsel)
+        hmd = os.path.join(hfroot, "06_reports", "model_comparison.md")
+        open(hmd, "w").write("# Summary\n\nYou asked us to keep scoring under 8.75 ms per 1,000 orders.\n")
+        code, res = run(hfroot, "--audit", hmd)
+        check("a number the user never gave is still caught", code == 1 and [u["number"] for u in res["untraced"]] == ["8.75"], res)
+        json.dump({"checkpoint_1": {"user_input": [{"id": "U1", "verbatim": "Keep scoring under 8.75 ms per 1,000 orders."}]}},
+                  open(os.path.join(hfroot, "06_reports", "human_feedback.json"), "w"))
+        code, res = run(hfroot, "--audit", hmd)
+        check("a number from the user's own words at this stage's checkpoints traces", code == 0, res)
 
         print("Rendering")
         bad_tpl = os.path.join(tmp, "bad.html")
@@ -301,6 +440,34 @@ def main():
             dom2 = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--virtual-time-budget=4000", "--dump-dom",
                                    "file://" + page + "#node=" + fin["experiment_id"]], capture_output=True, text=True, timeout=120).stdout
             check("a deep link opens a run's inspector with its charts", "Why this run was started" in dom2 and "ROC curve (validation)" in dom2)
+            dom3 = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--virtual-time-budget=4000", "--dump-dom",
+                                   "file://" + page + "#mode=winner"], capture_output=True, text=True, timeout=120).stdout
+            win_edges = len(re.findall(r'class="edge[^"]*\bwin\b', dom3))
+            check("'Winning path' numbers the route, draws its edges, and opens what success means, the race with intervals, and the decision steps",
+                  len(re.findall(r'class="stepn"', dom3)) == len(dag["winning_path"]["nodes"]) and win_edges == len(dag["winning_path"]["edges"])
+                  and "The final race" in dom3 and "How the selection decided" in dom3 and "[object " not in dom3
+                  and "What success means (agreed before any result was read)" in dom3 and "lines: 95% interval" in dom3
+                  and all(b in dom3 for b in ("BM1", "BM2", "BM3")),
+                  f"steps {len(re.findall(r'class=.stepn.', dom3))}, edges {win_edges}")
+            sp_ = dag["selection_process"]
+            fn = re.findall(r'class="fn">(\d+)<', dom3)
+            check("the winner panel opens with the decision in brief: the agreed metrics, the recorded statement word for word, "
+                  "and a funnel from every candidate down to the one selected",
+                  dom3.index("The decision in brief") < dom3.index("What success means")
+                  and dag["final_selection"]["selection_reason"].replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") in dom3
+                  and fn and int(fn[0]) == len(sp_["candidates"]) and fn[-1] == "1"
+                  and all(int(a) >= int(b) for a, b in zip(fn, fn[1:])), fn)
+            hpage = os.path.join(hfroot, "06_reports", "experimentation_dag.html")
+            dom4 = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--virtual-time-budget=4000", "--dump-dom",
+                                   "file://" + hpage + "#mode=winner"], capture_output=True, text=True, timeout=120).stdout
+            shown = dom4.split("What the user told us</h3>", 1)[-1].split("<h3>", 1)[0] if "What the user told us</h3>" in dom4 else ""
+            check("the winner panel shows what the user told the decision, verbatim, and the open conflict, "
+                  "leaving out 'nothing to add' replies",
+                  "Scoring must take under 7 ms per 1,000 orders." in shown and "before any result was read" in shown
+                  and "the user prefers a tree model" in shown and "Nothing to add." not in shown, shown[:300])
+            tied = [c["experiment_id"] for c in dag["selection_process"]["candidates"]
+                    if c["within_tie_margin"] and c["experiment_id"] != dag["selection_process"]["selected_experiment_id"]]
+            check("runs tied with the winner carry a '≈ tied' badge", dom.count("≈ tied") >= len(tied) > 0, tied)
         else:
             print("  skip  Chrome not found: render checks skipped")
     finally:

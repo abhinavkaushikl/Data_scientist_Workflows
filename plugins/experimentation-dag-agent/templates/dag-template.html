@@ -184,6 +184,44 @@ details.vals .wrap { max-height: 220px; overflow: auto; }
 .path { font-family: var(--mono); font-size: 11.5px; overflow-wrap: anywhere; }
 .path a { color: var(--ink); }
 .exists { font-size: 10.5px; font-weight: 650; margin-left: 4px; }
+/* ---------- winning path */
+.edge path.flow { fill: none; stroke: var(--surface); stroke-width: 2; stroke-dasharray: 0.1 13; stroke-linecap: round; display: none; pointer-events: none; }
+.edge.win path.vis { stroke: var(--hi); stroke-width: 3.4; }
+.edge.win path.flow { display: inline; animation: flow .9s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -13.1; } }
+@media (prefers-reduced-motion: reduce) { .edge.win path.flow { animation: none; } }
+.soft { opacity: .6; transition: opacity .15s; }
+.stepn circle { fill: var(--hi); stroke: var(--bg); stroke-width: 2.5; }
+.stepn text { fill: var(--surface); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.b-tie rect { fill: var(--surface); stroke: var(--ink-3); stroke-width: 1; } .b-tie text { fill: var(--ink-2); }
+ul.agreed { margin: 4px 0 10px; padding-left: 18px; } ul.agreed li { margin: 4px 0; }
+ul.agreed details summary { cursor: pointer; list-style: none; } ul.agreed details summary::-webkit-details-marker { display: none; }
+ul.agreed details summary::after { content: " ▸ why"; color: var(--ink-3); font-size: 11px; } ul.agreed details[open] summary::after { content: " ▾"; }
+details.more summary { cursor: pointer; } details.more summary::marker { color: var(--ink-3); }
+.verdict { border: 1px solid var(--line); border-left: 3px solid var(--hi); border-radius: 8px; background: var(--surface-2); padding: 10px 12px; margin: 4px 0 12px; }
+.verdict .vk { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 4px; }
+.verdict p { margin: 0; }
+.chain { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 8px; font-size: 12px; }
+.chain .c { border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; background: var(--surface); }
+.chain .c b { font-weight: 600; } .chain .arr { color: var(--ink-3); }
+.funnel { margin: 2px 0 12px; } .funnel .fr { display: grid; grid-template-columns: 1fr 120px 22px; gap: 8px; align-items: center; margin: 3px 0; font-size: 12px; }
+.funnel .fl { color: var(--ink-2); } .funnel .fb { height: 8px; border-radius: 0 4px 4px 0; background: var(--ink-3); min-width: 3px; }
+.funnel .fr.last .fb { background: var(--hi); } .funnel .fr.last .fl { color: var(--ink); font-weight: 600; }
+.funnel .fn { text-align: right; font-variant-numeric: tabular-nums; }
+ol.route { list-style: none; padding: 0; margin: 6px 0 8px; }
+ol.route li { display: grid; grid-template-columns: 24px 1fr; gap: 0 10px; position: relative; padding: 0 0 12px; }
+ol.route li::before { content: ""; position: absolute; left: 11px; top: 26px; bottom: 2px; width: 2px; background: var(--line); }
+ol.route li:last-child::before { display: none; }
+ol.route .n { width: 24px; height: 24px; border-radius: 50%; background: var(--hi); color: var(--surface); font-weight: 700; font-size: 11.5px; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+ol.route .rv { font-size: 11.5px; color: var(--ink-2); margin: 0 0 2px; }
+ol.route .rt { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); font-weight: 600; }
+ol.route .rn { font-weight: 650; cursor: pointer; background: none; border: 0; padding: 0; font: inherit; font-weight: 650; color: var(--ink); text-align: left; }
+ol.route .rn:hover { text-decoration: underline; }
+ol.route .rf { color: var(--ink-2); font-size: 12px; }
+ol.steps { padding-left: 20px; margin: 4px 0 8px; } ol.steps li { margin: 6px 0; } ol.steps .sn { font-weight: 650; margin-right: 6px; }
+.chart .band { fill: var(--surface-3); }
+.chart .rowhit { fill: transparent; cursor: pointer; }
+.chart .rowhit:hover { fill: var(--surface-2); }
 @media (max-width: 980px) { #panel { width: 360px; } .search input { width: 160px; } .legend { display: none; } }
 </style>
 </head>
@@ -201,7 +239,7 @@ details.vals .wrap { max-height: 220px; overflow: auto; }
     </div>
     <div class="grp">
       <button id="b-lineage" aria-pressed="false" title="Highlight every experiment in the selected model's lineage">Selected lineage</button>
-      <button id="b-path" aria-pressed="false" title="Highlight the path from the problem to the final model and its artifacts">Final path</button>
+      <button id="b-path" aria-pressed="false" title="Highlight the route the selected model took, from the problem to its artifacts, and show how it won">Winning path</button>
     </div>
     <div class="grp">
       <button id="b-expand" title="Show every experiment">Expand all</button>
@@ -222,7 +260,7 @@ details.vals .wrap { max-height: 220px; overflow: auto; }
         <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--edge)"/></marker>
         <marker id="arr-hi" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--hi)"/></marker>
       </defs>
-      <g id="vp"><g id="g-bands"></g><g id="g-edges"></g><g id="g-nodes"></g></g>
+      <g id="vp"><g id="g-bands"></g><g id="g-edges"></g><g id="g-nodes"></g><g id="g-steps"></g></g>
     </svg>
     <div class="legend" id="legend"></div>
     <div class="zoomlvl" id="zoomlvl"></div>
@@ -247,6 +285,10 @@ const plan = (byId.MODELLING_PLAN || {}).details || {};
 const BASE = NODES.find(n => n.node_type === "baseline");
 const FINAL = byId.FINAL_MODEL;
 const SEL = NODES.find(n => n.is_selected);
+const WIN = DAG.winning_path || null;          // the recorded route: problem -> selected run -> comparison -> final -> artifacts
+const SP = DAG.selection_process || null;      // how the selection was made, as the modelling stage recorded it
+const TIED = new Set(SP ? (SP.candidates || []).filter(c => c.within_tie_margin && c.experiment_id !== SP.selected_experiment_id).map(c => c.experiment_id) : []);
+let softNodes = null, softEdges = null;        // the winning path's contenders: shown, but not highlighted
 const W = 240, H = 74, GX = 40, GY = 54, PX = W + GX, PY = H + GY;
 const SVGNS = "http://www.w3.org/2000/svg";
 
@@ -311,7 +353,7 @@ const typeName = { business_problem: "Business & ML problem", modelling_plan: "M
 const relName = { framed_as: "framed as", establishes_baseline: "establishes the baseline", shortlisted_family: "shortlisted family",
   first_experiment: "first experiment", next_experiment: "next experiment", retry_after_failure: "retry after failure",
   best_in_family: "best in family, sent to comparison", candidate_family: "candidate, no best run recorded", rejected: "rejected", selected: "selected", no_model_approved: "no model approved",
-  saved_artifacts: "saved artifacts" };
+  saved_artifacts: "saved artifacts", selected_run: "selected run, sent to comparison" };
 const outcomeBadge = { improved: ["good", "▲ improved"], declined: ["bad", "▼ declined"], no_meaningful_change: ["mute", "≈ no meaningful change"],
   failed: ["bad", "✕ run failed"], recovered: ["good", "✓ completed after the failure"], not_comparable: ["mute", "not comparable"], first_run: ["mute", "first run"] };
 
@@ -428,7 +470,7 @@ function draw() {
     const g = edgeGeom(ve.a, ve.b);
     const grp = s("g", { class: "edge" + (ve.via ? " via" : ""), "data-edge": ve.e.edge_id, tabindex: 0, role: "button",
       "aria-label": `${ve.e.source_node} to ${ve.e.target_node}: ${relName[ve.e.relationship] || ve.e.relationship}` });
-    grp.append(s("path", { class: "vis", d: g.d, "marker-end": "url(#arr)" }), s("path", { class: "hit", d: g.d }));
+    grp.append(s("path", { class: "vis", d: g.d, "marker-end": "url(#arr)" }), s("path", { class: "flow", d: g.d }), s("path", { class: "hit", d: g.d }));
     const isStep = ["next_experiment", "retry_after_failure"].includes(ve.e.relationship) && !ve.via;
     if (isStep) {
       const tgt = byId[ve.e.target_node] || {};
@@ -480,6 +522,7 @@ function nodeContent(n) {
       if (n.status === "failed") badges.push(["b-bad", "✕ failed"]);
       else if (n.overfitting && n.overfitting.flagged) badges.push(["b-warn", "⚠ overfit"]);
       if (n.improvement_vs_parent && n.improvement_vs_parent.improved) badges.push(["b-good", "▲ improved"]);
+      if (TIED.has(n.experiment_id)) badges.push(["b-tie", "≈ tied"]);
       if (n.is_selected) badges.push(["b-sel", "★ selected"]);
       const line = n.status === "failed" ? [[`Failed · ${n.error ? n.error.type : "no result"}`, null]]
         : [[`${pmN} `, pm], [" · gap ", n.overfitting ? n.overfitting.train_minus_validation : null]];
@@ -564,9 +607,13 @@ function famChain(id) {   // a run's ancestors within its family, up to the star
 }
 function setMode(m) {
   mode = m;
-  hiNodes = null; hiEdges = null;
+  hiNodes = null; hiEdges = null; softNodes = null; softEdges = null;
   if (m === "path" && SEL) {
-    hiNodes = famChain(SEL.node_id); ["MODEL_COMPARISON", "FINAL_MODEL", "ARTIFACTS"].forEach(x => byId[x] && hiNodes.add(x));
+    if (WIN) { hiNodes = new Set(WIN.nodes); hiEdges = new Set(WIN.edges); }
+    else { hiNodes = famChain(SEL.node_id); ["MODEL_COMPARISON", "FINAL_MODEL", "ARTIFACTS"].forEach(x => byId[x] && hiNodes.add(x)); }
+    // contenders: runs tied with the winner, each family's best run and its arrow into the comparison, and the rejected models
+    softNodes = new Set(NODES.filter(n => TIED.has(n.node_id) || (n.node_type === "experiment" && n.is_best_in_family) || n.node_type === "rejected_model").map(n => n.node_id));
+    softEdges = new Set(EDGES.filter(e => (softNodes.has(e.source_node) && e.target_node === "MODEL_COMPARISON") || e.relationship === "rejected").map(e => e.edge_id));
   } else if (m === "lineage" && SEL) {
     hiNodes = famChain(SEL.node_id);
     NODES.filter(n => n.node_type === "experiment" && n.family === SEL.family).forEach(n => hiNodes.add(n.node_id));
@@ -579,7 +626,7 @@ function setMode(m) {
   if (hiNodes && (m === "path" || m === "lineage")) {
     // expand branches the highlight needs
     let changed = false;
-    hiNodes.forEach(id => { const n = byId[id]; if (n && n.node_type === "experiment" && collapsed.has("FAMILY_" + n.family)) { collapsed.delete("FAMILY_" + n.family); changed = true; } });
+    [...hiNodes, ...(softNodes || [])].forEach(id => { const n = byId[id]; if (n && n.node_type === "experiment" && collapsed.has("FAMILY_" + n.family)) { collapsed.delete("FAMILY_" + n.family); changed = true; } });
     if (changed) draw();
   }
   document.getElementById("b-lineage").setAttribute("aria-pressed", m === "lineage");
@@ -589,15 +636,27 @@ function setMode(m) {
 function applyHighlight() {
   document.querySelectorAll("#g-nodes .node").forEach(el => {
     const id = el.getAttribute("data-node");
-    el.classList.toggle("dim", !!hiNodes && !hiNodes.has(id));
+    const soft = !!softNodes && softNodes.has(id) && !hiNodes.has(id);
+    el.classList.toggle("dim", !!hiNodes && !hiNodes.has(id) && !soft);
+    el.classList.toggle("soft", soft);
     el.classList.toggle("sel", !!selected && selected.kind === "node" && selected.id === id);
   });
   document.querySelectorAll("#g-edges .edge").forEach(el => {
     const id = el.getAttribute("data-edge"); const on = !!hiEdges && hiEdges.has(id);
-    el.classList.toggle("dim", !!hiNodes && !on);
-    el.classList.toggle("hl", on && (mode === "path" || mode === "lineage"));
+    const soft = !on && !!softEdges && softEdges.has(id);
+    el.classList.toggle("dim", !!hiNodes && !on && !soft);
+    el.classList.toggle("soft", soft);
+    el.classList.toggle("hl", on && mode === "lineage");
+    el.classList.toggle("win", on && mode === "path");
     el.classList.toggle("sel", !!selected && selected.kind === "edge" && selected.id === id);
     el.querySelector("path.vis").setAttribute("marker-end", on || (selected && selected.id === id) ? "url(#arr-hi)" : "url(#arr)");
+  });
+  // numbered steps beside the winning path's nodes, matching the panel's route
+  const gS = document.getElementById("g-steps"); gS.textContent = "";
+  if (mode === "path" && WIN) WIN.nodes.forEach((id, i) => {
+    const p = POS[id]; if (!p || !VIS.has(id)) return;
+    gS.append(s("g", { class: "stepn", "aria-hidden": "true" }, s("circle", { cx: p.x + 1, cy: p.y + 1, r: 10.5 }),
+      s("text", { x: p.x + 1, y: p.y + 5, "text-anchor": "middle" }, String(i + 1))));
   });
 }
 
@@ -639,7 +698,7 @@ document.getElementById("b-reset").onclick = () => { collapsed.clear(); selected
 document.getElementById("b-expand").onclick = () => { collapsed.clear(); draw(); };
 document.getElementById("b-collapse").onclick = () => { FAMS.forEach(f => collapsed.add(f.node_id)); if (selected && selected.kind === "node" && byId[selected.id] && byId[selected.id].node_type === "experiment") selected = null; draw(); };
 document.getElementById("b-lineage").onclick = () => { if (!SEL) return; setMode(mode === "lineage" ? null : "lineage"); if (mode) openNode(SEL.node_id); };
-document.getElementById("b-path").onclick = () => { if (!SEL) return; setMode(mode === "path" ? null : "path"); if (mode) openNode("FINAL_MODEL"); };
+document.getElementById("b-path").onclick = () => { if (!SEL) return; selected = null; setMode(mode === "path" ? null : "path"); if (mode) openWinner(); else showOverview(); };
 if (!SEL) { ["b-lineage", "b-path"].forEach(id => { const b = document.getElementById(id); b.disabled = true; b.title = "No model was approved, so there is no selected lineage"; }); }
 document.addEventListener("keydown", ev => { if (ev.key === "Escape") { selected = null; setMode(null); showOverview(); closeResults(); } });
 window.addEventListener("resize", () => applyView());
@@ -791,7 +850,7 @@ function openNode(id) {
     case "experiment":
       return openExperiment(n, tag, [focus, center]);
     case "model_comparison":
-      return openComparison(n, tag, [focus, center]);
+      return openComparison(n, tag, [focus, center, winBtn()]);
     case "rejected_model":
       return render(head(tag, `Rejected: ${n.model_name}`, String(d.category || "").replace(/_/g, " "), [focus, center]), [
         sec("Why it was not selected", para(d.reason)),
@@ -799,7 +858,7 @@ function openNode(id) {
         sec("Its strongest result", para(d.strongest_result), d.best_experiment_id ? h("p", {}, "Best run: ", nodeLink(d.best_experiment_id)) : null),
         sec("Limitation that prevented selection", para(d.limitation))]);
     case "final_model":
-      return openFinal(n, tag, [focus, center]);
+      return openFinal(n, tag, [focus, center, winBtn()]);
     case "no_model_approved":
       return render(head(tag, "No model approved", null, [focus, center]), [h("p", {}, stBadge("bad", "✕ No final model was approved")), sec("Reason", para(d.reason))]);
     case "artifacts":
@@ -904,6 +963,198 @@ function openFinal(n, tag, actions) {
     sec("Artifacts", artifactList(d.artifacts)),
     chartsFor(n.test_curves, "test", d.test_metrics),
   ]);
+}
+
+// ------------------------------------------------------------------ winning path (only recorded values)
+function winBtn() { return SEL ? h("button", { onclick: () => { selected = null; setMode("path"); openWinner(); } }, "Show the winning path") : null; }
+const tx = v => v === null || v === undefined ? "not recorded" : String(v);   // a value inside a sentence
+function routeFact(n) {
+  const d = n.details || {}, pmN = metName(PM);
+  switch (n.node_type) {
+    case "business_problem": return [d.ml_problem_type, d.prediction_target].filter(Boolean).join(" · ");
+    case "modelling_plan": return `${(d.candidate_algorithms || []).length} families, primary metric ${metName((d.primary_metric || {}).name || PM)}, budget ${d.experiment_budget ? tx(d.experiment_budget.total) : "not recorded"} runs`;
+    case "baseline": return `${n.model_name} · validation ${pmN} ${tx(pmOf(n))}`;
+    case "algorithm_family": return d.why_shortlisted || "Why it was shortlisted is not recorded.";
+    case "experiment": return n.status === "failed" ? `Failed · ${n.error ? n.error.type : "no result"}`
+      : `Validation ${pmN} ${tx(pmOf(n))}` + (n.overfitting ? ` · ${metName(n.overfitting.metric)} gap ${tx(n.overfitting.train_minus_validation)}` : "");
+    case "model_comparison": return `${Math.max(((d.comparison || []).length) - 1, 0)} families and the baseline compared`;
+    case "final_model": return `Test ${pmN} ${tx(d.test_metrics ? d.test_metrics[PM] : null)}; rule baseline on test ${tx(d.baseline_test_metrics ? d.baseline_test_metrics[PM] : null)}`;
+    case "artifacts": return n.sublabel || "";
+    default: return "";
+  }
+}
+function edgeSummary(e) {
+  const tgt = byId[e.target_node] || {}, imp = tgt.improvement_vs_parent;
+  let t = relName[e.relationship] || e.relationship.replace(/_/g, " ");
+  const ct = changeText(e); if (ct && ["next_experiment", "retry_after_failure"].includes(e.relationship)) t += ` · ${ct}`;
+  if (e.relationship !== "first_experiment" && imp && isNum(imp.delta)) t += ` · ${imp.delta > 0 ? "+" : ""}${imp.delta} ${metName(imp.metric)}`;
+  return t;
+}
+// ids such as BM1 or MAP10, not dotted paths into the formulation
+function ids(xs) { return (xs || []).filter(x => typeof x === "string" && !x.includes(".")); }
+// the first sentence, with the rest behind a disclosure
+function firstThen(t) {
+  const m = String(t).match(/^(.+?[.!?])\s+(?=[A-Z])/);
+  return m ? h("details", { class: "more" }, h("summary", {}, m[1]), h("div", {}, String(t).slice(m[0].length))) : String(t);
+}
+// The decision at a glance: the recorded statement, the chain from agreed metrics to winner, and how many runs each step kept.
+function verdictSection() {
+  const fin = DAG.final_selection || {}, cr = SP && SP.criteria, out = [];
+  if (cr) {
+    const agreed = (cr.agreed_success_metrics || []).map(m => m.id).filter(Boolean);
+    const tb = (cr.tie_break_order || [])[0], tbN = tb ? metName(tb.criterion || tb.metric || tb) : null;
+    const chain = [agreed.length ? ["Agreed success metrics", agreed.join(" · ")] : null,
+      ["Decided on", metName(SP.selection_metric || (cr.selection_metric || {}).name)],
+      tbN ? ["Tie-break", tbN] : null, ["Selected", fin.experiment_id || SP.selected_experiment_id]].filter(Boolean);
+    out.push(h("div", { class: "chain" }, chain.flatMap(([k, v], i) => [i ? h("span", { class: "arr" }, "→") : null,
+      h("span", { class: "c" }, k + " ", h("b", {}, v))]).filter(Boolean)));
+  }
+  if (fin.selection_reason) out.push(h("div", { class: "verdict" }, h("div", { class: "vk" }, "Why this model"), h("p", {}, fin.selection_reason)));
+  const steps = (SP && SP.steps || []).filter(st => Array.isArray(st.result));
+  if (steps.length && SP.candidates && SP.candidates.length) {
+    // a funnel row is a step that narrows the field; a step that only names the best (fewer than the next step keeps) is left out
+    const rows = [{ label: "Completed runs considered", ids: SP.candidates.map(c => c.experiment_id) }]
+      .concat(steps.filter((st, i) => i === steps.length - 1 || st.result.length >= steps[i + 1].result.length).map(st => ({ label: st.name, ids: st.result })));
+    const max = Math.max(...rows.map(r => r.ids.length));
+    out.push(h("div", { class: "funnel", role: "list", "aria-label": "How many runs each selection step kept" },
+      rows.map((r, i) => h("div", { class: "fr" + (i === rows.length - 1 ? " last" : ""), role: "listitem", title: r.ids.join(", ") },
+        h("span", { class: "fl" }, r.label), h("span", {}, h("div", { class: "fb", style: `width:${(100 * r.ids.length / max).toFixed(1)}%` })),
+        h("span", { class: "fn" }, String(r.ids.length))))));
+  }
+  return out.length ? sec("The decision in brief", out) : [];
+}
+// What the user told the decision stage at its two checkpoints, verbatim, and what was done with it.
+function userInputSection() {
+  const hf = SP && SP.human_feedback;
+  if (!hf) return [];
+  const said = ["checkpoint_1", "checkpoint_2"].flatMap(cp => ((hf[cp] || {}).user_input || []).map(u => ({ ...u, cp })))
+    .filter(u => u && u.verbatim && u.kind !== "no_additional_input");
+  const open = (hf.unresolved_conflicts || []).filter(c => c && c.status !== "resolved");
+  if (!said.length && !open.length) return [];
+  return sec("What the user told us", [
+    said.length ? h("ul", { class: "agreed" }, said.map(u => h("li", {}, h("b", {}, u.id || ""), " ",
+      `“${u.verbatim}”`, h("span", { class: "psub" }, ` · ${u.cp === "checkpoint_1" ? "before any result was read" : "after the results"}${u.kind ? ", " + String(u.kind).replace(/_/g, " ") : ""}`),
+      u.handling ? h("div", { class: "psub" }, u.handling) : null))) : null,
+    open.length ? h("p", {}, "Open: " + open.map(c => c.conflict).join("; ")) : null]);
+}
+function successSection() {
+  const cr = SP && SP.criteria;
+  if (!cr) return [];
+  const sm = cr.selection_metric || {}, md = cr.meaningful_difference || {}, br = cr.baseline_requirement || {};
+  const selN = metName(SP.selection_metric || sm.name);
+  const gates = (cr.gates || []).map(g => `${metName(g.metric)} ${String(g.direction || "").replace("_", " ")} ${g.limit === "baseline" ? "the baseline's" : g.limit}`);
+  return sec("What success means (agreed before any result was read)", [
+    h("p", {}, "These criteria were fixed from the agreed brief and formulation before anyone looked at a result. The selection was judged against them."),
+    h("ul", { class: "agreed" }, (cr.agreed_success_metrics || []).map(m => {
+      const label = [h("b", {}, m.id || "—"), " ", m.name || "",
+        m.measurable_offline === false ? h("span", { class: "psub" }, " · confirmed only in the pilot") : h("span", { class: "psub" }, " · estimated offline")];
+      return h("li", {}, m.how_offline_evidence_relates
+        ? h("details", {}, h("summary", {}, label), h("div", { class: "psub" }, m.how_offline_evidence_relates)) : label);
+    })),
+    kv([["Selection metric", `${selN}${ids(sm.traces_to).length ? " · serves " + ids(sm.traces_to).join(", ") : ""}`],
+      ["Why this metric", sm.why ? firstThen(sm.why) : null], ["The formulation says", sm.quote ? `“${sm.quote}”` : undefined],
+      ["Gates", gates.length ? gates.join("; ") : null],
+      ["A real difference", isNum(md.threshold) ? `at least ${md.threshold} on ${selN}${md.method === "paired_bootstrap_ci" ? `, with the ${Math.round((md.confidence || 0.95) * 100)}% interval of the difference excluding 0` : ""}` : null],
+      ["Beating the baseline", br.metric ? `${metName(br.metric)} at least ${br.min_margin} above the rule${br.must_be_significant ? ", with the interval above 0" : ""}` : null],
+      ["Tie-break", SP.tie_break || null]]),
+  ]);
+}
+function openWinner() {
+  const fin = DAG.final_selection || {};
+  if (fin.status !== "approved") return showOverview();
+  const pmN = metName(PM);
+  const route = WIN ? h("ol", { class: "route" }, WIN.nodes.map((id, i) => {
+    const n = byId[id] || { node_id: id }, e = i > 0 ? EDGES.find(x => x.edge_id === WIN.edges[i - 1]) : null;
+    const title = n.experiment_id && n.node_type !== "final_model" ? `${n.experiment_id} · ${n.model_name}` : nodeContent(n)[1];
+    return h("li", {}, h("span", { class: "n" }, String(i + 1)), h("div", {},
+      e ? h("div", { class: "rv" }, "↳ " + edgeSummary(e)) : null,
+      h("div", { class: "rt" }, typeName[n.node_type] || n.node_type),
+      h("button", { class: "rn", onclick: () => go(id), title: `Open ${id}` }, title),
+      h("div", { class: "rf" }, routeFact(n))));
+  })) : h("p", { class: "null" }, "The route could not be traced from the recorded edges.");
+  const rej = NODES.filter(x => x.node_type === "rejected_model");
+  const selK = SP && SP.selection_metric && SP.selection_metric !== PM ? SP.selection_metric : null, selN = selK ? metName(selK) : null;
+  const resPairs = [["Selected", `${fin.model_name} · ${fin.experiment_id}`]];
+  if (selK) resPairs.push([`Validation ${selN} (selection metric)`, fin.validation_metrics ? fin.validation_metrics[selK] : null],
+    [`Untouched test ${selN}`, fin.test_metrics ? fin.test_metrics[selK] : null], [`Rule baseline, test ${selN}`, fin.baseline_test_metrics ? fin.baseline_test_metrics[selK] : null]);
+  resPairs.push([`Validation ${pmN}`, fin.validation_metrics ? fin.validation_metrics[PM] : null],
+    [`Untouched test ${pmN}`, fin.test_metrics ? fin.test_metrics[PM] : null], [`Rule baseline, test ${pmN}`, fin.baseline_test_metrics ? fin.baseline_test_metrics[PM] : null]);
+  if (SP && SP.decided_by) resPairs.push(["Decided by", `${SP.decided_by}${SP.decision_file ? " · " + SP.decision_file : ""}`]);
+  if (SP && SP.deviation) resPairs.push(["Deviation from the agreed rules", typeof SP.deviation === "string" ? SP.deviation : (SP.deviation.why || JSON.stringify(SP.deviation))]);
+  render(head("Winning path", `${fin.model_name} · ${fin.experiment_id}`, "The route the selected model took, and how it won against the other runs",
+    [h("button", { onclick: () => go("FINAL_MODEL") }, "Open the final model"), h("button", { onclick: () => go("MODEL_COMPARISON") }, "Open the comparison")]), [
+    verdictSection(),
+    h("p", {}, "The numbered nodes on the graph are this route. The faded nodes are its contenders: runs tied with the winner, each family's best run, and the rejected models."),
+    successSection(),
+    userInputSection(),
+    sec("Result", kv(resPairs)),
+    sec("The route, step by step", route),
+    sec(`The final race: eligible runs by validation ${selN || pmN}`, SP ? raceChart(SP)
+      : [h("p", { class: "null" }, "The selection step did not record its candidates, so the race can't be drawn. Its recorded reason:"), para(fin.selection_reason)]),
+    sec("How the selection decided", SP ? h("ol", { class: "steps" }, (SP.steps || []).map(st => h("li", {},
+        h("span", { class: "sn" }, st.name), st.passed === true ? stBadge("good", "✓ passed") : st.passed === false ? stBadge("bad", "✕ failed") : null,
+        h("div", {}, st.text || "Not recorded."), (st.result || []).length ? h("div", {}, (st.result || []).flatMap(id => [nodeLink(id), " "])) : null)))
+      : para(fin.selection_reason)),
+    sec("Why the others did not win", rej.length ? rej.map(r => h("div", { class: "note" }, h("b", {}, r.model_name), " ", stBadge("warn", String(r.details.category || "not recorded").replace(/_/g, " ")),
+      h("p", {}, r.details.limitation || r.details.reason || "Reason not recorded."), nodeLink(r.node_id))) : h("p", { class: "null" }, "No rejected model is recorded.")),
+  ]);
+}
+function raceChart(sp) {
+  const cands = sp.candidates || [];
+  const val = c => isNum(c.selection_value) ? c.selection_value : c.validation_primary;
+  const ci = c => Array.isArray(c.selection_ci) && c.selection_ci.length === 2 && isNum(c.selection_ci[0]) ? c.selection_ci : null;
+  const el = cands.filter(c => c.eligible && isNum(val(c))).sort((a, b) => val(b) - val(a));
+  const out = cands.filter(c => !c.eligible);
+  if (!el.length) return h("p", { class: "null" }, "No run passed the eligibility checks.");
+  const metN = sp.selection_metric ? metName(sp.selection_metric) : metName(PM), agreed = !!sp.criteria;
+  const top = val(el[0]), margin = isNum(sp.tie_margin) ? sp.tie_margin : null;
+  const w = 396, rowH = 32, m = { l: 150, r: 48, t: 24, b: 34 }, iw = w - m.l - m.r, hgt = m.t + el.length * rowH + m.b;
+  const xs = el.flatMap(c => [val(c), ...(ci(c) || [])]).concat(margin !== null ? [top - margin] : []);
+  const [x0, x1] = extent(xs, 0.06);
+  const X = v => m.l + (v - x0) / (x1 - x0) * iw;
+  const root = h("div", { class: "chart" }), tip = h("div", { class: "tip" });
+  const sv = s("svg", { width: w, height: hgt, role: "img", "aria-label": `Validation ${metN} of every eligible run, best first${el.some(ci) ? ", with 95% intervals" : ""}, and the ${agreed ? "agreed meaningful difference" : "tie margin"} shaded` });
+  const ax = s("g", { class: "ax" }), gr = s("g", { class: "gr" });
+  const yEnd = m.t + el.length * rowH;
+  if (margin !== null) {
+    sv.append(s("rect", { class: "band", x: X(top - margin), y: m.t - 6, width: Math.max(X(top) - X(top - margin), 2), height: yEnd - m.t + 6 }));
+    sv.append(s("text", { class: "reft", x: X(top), y: m.t - 10, "text-anchor": "end" }, `${agreed ? "meaningful difference" : "tie margin"} ${margin}`));
+  }
+  niceTicks(x0, x1, 4).forEach(t => { gr.append(s("line", { x1: X(t), x2: X(t), y1: m.t - 6, y2: yEnd })); ax.append(s("text", { x: X(t), y: hgt - 18, "text-anchor": "middle" }, tfmt(t))); });
+  ax.append(s("text", { x: m.l + iw / 2, y: hgt - 3, "text-anchor": "middle" }, `validation ${metN} (axis zoomed to these runs)`));
+  sv.prepend(gr); sv.append(ax);
+  sv.append(s("text", { class: "reft", x: w - 2, y: m.t - 10, "text-anchor": "end" }, "train s"));
+  el.forEach((c, i) => {
+    const y = m.t + i * rowH + rowH / 2, win = c.experiment_id === sp.selected_experiment_id, iv = ci(c);
+    const tied = !win && c.within_tie_margin;
+    const row = s("rect", { class: "rowhit", x: 0, y: y - rowH / 2, width: w, height: rowH, rx: 4 });
+    const show = ev => { tip.textContent = `${c.experiment_id} · ${c.model_name} · ${metN} ${val(c)}${iv ? ` [${iv[0]}, ${iv[1]}]` : ""}${isNum(c.diff_vs_best) ? ` · vs best ${c.diff_vs_best}` : ""} · ${c.train_seconds}s · ${c.outcome}`; tip.style.display = "block"; const b = sv.getBoundingClientRect(); tip.style.left = Math.min(ev.clientX - b.left + 10, w - 200) + "px"; tip.style.top = (ev.clientY - b.top + 14) + "px"; };
+    row.addEventListener("mousemove", show); row.addEventListener("mouseleave", () => { tip.style.display = "none"; }); row.addEventListener("click", () => go(c.experiment_id));
+    sv.append(row);
+    sv.append(s("text", { class: "reft", x: 0, y: y - 2, style: `fill:var(--ink);font-weight:${win ? 700 : 600}` }, `${win ? "★ " : ""}${c.experiment_id}${tied ? "  ≈" : ""}`));
+    sv.append(s("text", { class: "reft", x: 0, y: y + 10 }, fit(c.model_name, m.l - 8, 400, 10)));
+    if (iv) {
+      const col = famColor(c.model_family);
+      sv.append(s("line", { x1: X(iv[0]), x2: X(iv[1]), y1: y, y2: y, stroke: col, "stroke-width": 2, "stroke-linecap": "round", opacity: 0.55, style: "pointer-events:none" }));
+      iv.forEach(v => sv.append(s("line", { x1: X(v), x2: X(v), y1: y - 4, y2: y + 4, stroke: col, "stroke-width": 2, opacity: 0.55, style: "pointer-events:none" })));
+    }
+    sv.append(s("circle", { cx: X(val(c)), cy: y, r: win ? 6.5 : 5, fill: famColor(c.model_family), stroke: win ? "var(--hi)" : "var(--surface)", "stroke-width": win ? 2.4 : 2, style: "pointer-events:none" }));
+    sv.append(s("text", { class: "reft", x: w - 2, y: y + 4, "text-anchor": "end", style: win ? "fill:var(--ink);font-weight:700" : "" }, isNum(c.train_seconds) ? `${c.train_seconds}` : "—"));
+  });
+  root.append(sv, tip);
+  const keyFams = [...new Set(el.map(c => c.model_family))];
+  root.append(h("div", { class: "lg" }, keyFams.map(f => h("span", {}, h("i", { style: `background:${famColor(f)};height:9px;width:9px;border-radius:50%` }), (FAMS.find(x => x.family === f) || {}).model_name || f))));
+  root.append(h("p", { class: "psub" }, agreed
+    ? `Dots: validation ${metN}${el.some(ci) ? "; lines: 95% interval (paired day-block bootstrap)" : ""}. Shaded: less than the agreed meaningful difference below the best. ≈ tied with the best: not meaningfully worse on the agreed metric, so the tie-break (${sp.tie_break || "not recorded"}) decides. ★ the selected run.`
+    : `Shaded: within the tie margin of the best run, where the tie-break (${sp.tie_break || "not recorded"}) decides. ★ the selected run.`));
+  if (out.length) root.append(h("p", { class: "psub" }, "Not eligible: ", out.flatMap((c, i) => [i ? "; " : "", nodeLink(c.experiment_id), ` failed the check: ${(c.checks || []).filter(k => !k.passed).map(k => k.text || k.rule).join("; ") || "not recorded"}`])));
+  root.append(h("details", { class: "vals" }, h("summary", {}, "Values table"), h("div", { class: "wrap" }, h("table", { class: "t" },
+    h("tr", {}, ["Run", "Model", metN, "95% interval", "vs best", "Train s", "Eligible", "Tied", "Outcome"].map((x, j) => h("th", { class: [2, 4, 5].includes(j) ? "n" : "" }, x))),
+    cands.slice().sort((a, b) => (val(b) || 0) - (val(a) || 0)).map(c => h("tr", {}, h("td", { class: "mono" }, c.experiment_id), h("td", {}, c.model_name),
+      h("td", { class: "n" }, fmt(val(c))), h("td", {}, ci(c) ? `${ci(c)[0]} to ${ci(c)[1]}` : "—"), h("td", { class: "n" }, isNum(c.diff_vs_best) ? fmt(c.diff_vs_best) : "—"),
+      h("td", { class: "n" }, fmt(c.train_seconds)), h("td", {}, c.eligible ? "yes" : "no"),
+      h("td", {}, c.within_tie_margin === null || c.within_tie_margin === undefined ? "—" : c.within_tie_margin ? "yes" : "no"), h("td", {}, c.outcome)))))));
+  return root;
 }
 
 // ------------------------------------------------------------------ charts (only from recorded values)
@@ -1058,8 +1309,8 @@ const lg = document.getElementById("legend");
 [["Start: business problem", "background:var(--start);border-color:var(--start)"], ["Plan or baseline", "background:var(--surface-2);border-color:var(--ink-3)"],
  ["Experiment (stripe = family)", "border-left:4px solid var(--fam-1)"], ["Improved on its parent", "border-color:var(--good)"],
  ["Failed run", "border-color:var(--bad)"], ["Rejected model", "border-style:dashed;opacity:.7"], ["Final selected model", "border:2.5px solid var(--hi)"],
- ["Saved artifacts", "background:var(--surface-2)"]].forEach(([t, st]) => lg.append(h("div", {}, h("span", { class: "k", style: st }), t)));
-// deep links: #node=EXP_006, #edge=EDGE_010, #mode=lineage|path, #collapsed=all|FAMILY_x,FAMILY_y, #theme=light|dark
+ ["Saved artifacts", "background:var(--surface-2)"], ["≈ tied: within the tie margin", "border-color:var(--ink-3)"]].forEach(([t, st]) => lg.append(h("div", {}, h("span", { class: "k", style: st }), t)));
+// deep links: #node=EXP_006, #edge=EDGE_010, #mode=lineage|path|winner, #collapsed=all|FAMILY_x,FAMILY_y, #theme=light|dark
 const H_ = new URLSearchParams(location.hash.slice(1));
 if (H_.get("theme")) document.documentElement.setAttribute("data-theme", H_.get("theme"));
 if (H_.get("collapsed")) (H_.get("collapsed") === "all" ? FAMS.map(f => f.node_id) : H_.get("collapsed").split(",")).forEach(id => collapsed.add(id));
@@ -1068,7 +1319,7 @@ requestAnimationFrame(() => {
   fitView();
   if (H_.get("node") && byId[H_.get("node")]) selectNode(H_.get("node"));
   if (H_.get("edge")) selectEdge(H_.get("edge"));
-  if (H_.get("mode") === "lineage" || H_.get("mode") === "path") document.getElementById(H_.get("mode") === "path" ? "b-path" : "b-lineage").click();
+  if (["lineage", "path", "winner"].includes(H_.get("mode"))) document.getElementById(H_.get("mode") === "lineage" ? "b-lineage" : "b-path").click();
   if (H_.get("q")) { q.value = H_.get("q"); q.dispatchEvent(new Event("input")); }
 });
 })();

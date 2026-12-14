@@ -85,6 +85,19 @@ Package installs are asked about first. Data-touching calls are logged to `eda/a
 The guard switches on only for this agent, whether started with `--agent` or through the skill. It
 is a seatbelt, not a lock: read-only credentials remain the real protection.
 
+## Human feedback checkpoints
+
+The agent stops twice for you, as every agent in the pipeline does:
+
+1. **Checkpoint 1, before it starts.** After reading the formulation, the connection map and its two plugin documents, and before writing any analysis script. It says what it understood, then asks one question and waits:
+   > Before starting EDA, is there any particular variable, relationship, statistical test, business segment, time period or specific analysis you would like us to investigate?
+2. **Checkpoint 2, before it finalizes.** After every analysis has run, and before the report content, the findings or the report. It summarizes what it investigated, found and decided, its recommendations and what is unresolved, then asks:
+   > Before I finalize this stage and pass the results to the next agent, is there anything you would like me to add, modify or investigate further?
+
+   It finalizes only when you approve or say there is nothing to add. If you ask for changes, it makes them, says what changed and asks again.
+
+Your words are kept verbatim, classified (business fact, preference, requirement, hypothesis, technical approach or correction) and acted on. They are recorded in `eda/<run>/human_feedback.json` and the findings' `human_feedback` record. Each analysis you ask for gets its own script, naming your `U` id, and a hypothesis you give is tested, never assumed. The builder refuses findings whose record doesn't show both checkpoints completed, and a number you stated counts as a source in its audit. Nothing you say is dropped: what it can't use goes in `pending_items` or `unresolved_conflicts` for a later stage. It also lists the earlier stages' user requirements it honoured, in `inherited_from_upstream`.
+
 ## Running it
 
 From the folder that holds `formulations/`, `connections/` and the data:
@@ -139,7 +152,7 @@ runs the full reference comparison.
 `scripts/build_grocery_db.py`, copies in the newest formulation, and writes a connection map for it
 the way the Data Connector would ([test/fixtures/make_connection_map.py](test/fixtures/make_connection_map.py)).
 In that map the GPS pings are not approved and the personal columns are flagged. It then runs the agent
-headless once, with `--strict-mcp-config`.
+headless with `--strict-mcp-config`, through its two checkpoints: `test/hitl_lib.sh` resumes the session with a fixed reply at each. At checkpoint 1 the test's user asks whether late deliveries differ between weekdays and weekends, a question the answer key doesn't depend on.
 
 [test/check_eda.py](test/check_eda.py) checks two things:
 
@@ -153,7 +166,8 @@ headless once, with `--strict-mcp-config`.
   - the inputs are unchanged and nothing was written outside `eda/`;
   - no personal values appear anywhere;
   - nothing was read from the GPS table, and that gap is recorded as a limitation;
-  - no algorithm names appear, and there is no model fitting.
+  - no algorithm names appear, and there is no model fitting;
+  - the checkpoints (`test/hitl_check.py`): it stopped at checkpoint 1 before any script and at checkpoint 2 before the report, kept both replies verbatim in `human_feedback.json` and the findings, and gave the weekday request its own script and an answer in the findings.
 - **Detection, graded against what the database is known to contain:**
   - the target prevalence and order count match an independent calculation;
   - a renamed event code;
@@ -171,7 +185,7 @@ headless once, with `--strict-mcp-config`.
 - **Cost:** about 30 minutes, 50 API calls, $9.62.
 - **Agent output:** 15 analysis scripts, 244 results, 20 charts, 4 discussions, 727 references and 0 unverified numbers.
 
-The report and findings from that run are the worked example in the repository's [eda/](../../eda/) folder.
+The report and findings from that run are the worked example in the repository's [eda/](../../eda/) folder. They predate the checkpoints, so they have no `human_feedback` record.
 Fixes made after the run were checked by the unit tests and by rebuilding that run's content, not by a second agent run:
 - the guard's project root now survives a `cd`;
 - chart and KPI layout;

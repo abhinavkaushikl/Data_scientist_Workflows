@@ -1,0 +1,71 @@
+{
+ "analyst": "robustness",
+ "question": "Will each run's performance hold up after the validation window? Overfitting, stability across validation months and zones, calibration, and how fragile each contender's position is.",
+ "summary": "Two runs fail the overfitting gate, EXP_005 (0.1572) and EXP_008 (0.129), against a limit of 0.05. Of the six contenders, the logistic regression runs EXP_002 and EXP_004 are the most robust. Their overfit gap is negative (-0.0115), well inside the limit, they have the lowest ECE, and no zone is weak for them alone. The tree contenders pass the gap gate, but only just. Every run, the baseline included, has lower recall in October and in east. Both follow prevalence: there are more late orders competing for the same 10% budget, so this is not a failure of any one run. All contenders beat the rule baseline in both months. EXP_002's lead is fragile. No contender's difference from it is significant, and in the post-change month the gradient boosting runs sit marginally ahead, by less than the meaningful difference. The evidence does not show a real calibration difference among the contenders.",
+ "findings": [
+  {
+   "finding": "EXP_005 (overfit_gap 0.1572) and EXP_008 (overfit_gap 0.129) fail the gate of overfit_gap at most 0.05, so neither is eligible. Each was the first run of its family, and the runs that followed from them (EXP_006 and EXP_007 for random forest, EXP_009 and EXP_010 for gradient boosting) pass.",
+   "experiment_ids": ["EXP_005", "EXP_008", "EXP_006", "EXP_007", "EXP_009", "EXP_010"],
+   "evidence": ["candidates[EXP_005].gates", "candidates[EXP_008].gates", "candidates[EXP_005].parent_experiment_id", "candidates[EXP_008].parent_experiment_id", "criteria.gates"]
+  },
+  {
+   "finding": "Among the contenders, the logistic regression runs EXP_002 and EXP_004 have an overfit_gap of -0.0115: their validation ROC-AUC is above their training ROC-AUC, far inside the 0.05 limit. The baseline's gap is 0.0049. All four tree contenders sit just under the limit: EXP_006 at 0.0431, EXP_007 at 0.0436, EXP_009 at 0.0437 and EXP_010 at 0.0456. They pass, but with little headroom. If the train-validation gap widened after the window, these runs could cross the gate, and the logistic runs would stay far from it.",
+   "experiment_ids": ["EXP_002", "EXP_004", "EXP_006", "EXP_007", "EXP_009", "EXP_010"],
+   "evidence": ["candidates[EXP_002].overfit_gap", "candidates[EXP_004].overfit_gap", "candidates[EXP_006].overfit_gap", "candidates[EXP_007].overfit_gap", "candidates[EXP_009].overfit_gap", "candidates[EXP_010].overfit_gap", "baseline.overfit_gap", "criteria.gates"]
+  },
+  {
+   "finding": "Every run's recall at the budget falls from 2026-09 to 2026-10, the baseline included. EXP_002 falls from 0.4451 to 0.2868, EXP_010 from 0.4543 to 0.2965, EXP_006 from 0.4329 to 0.2933, and the baseline from 0.2713 to 0.2359. Over the same months, validation prevalence rises from 0.1022 to 0.2555. In October, the same 10% budget therefore has to cover more than twice the share of late orders. Meanwhile, every run's PR-AUC rises (EXP_002 from 0.4198 to 0.6577, EXP_010 from 0.4461 to 0.6573). Ranking quality holds, so the swing comes from the budget ceiling and the regime, not from any one run breaking down.",
+   "experiment_ids": ["EXP_002", "EXP_010", "EXP_006", "EXP_000"],
+   "evidence": ["validation.by_month", "candidates[EXP_002].by_month", "candidates[EXP_010].by_month", "candidates[EXP_006].by_month", "baseline.by_month"]
+  },
+  {
+   "finding": "Among the contenders, period_spread runs from 0.1396 (EXP_006) and 0.1407 (EXP_007) up to 0.1568 (EXP_009), 0.1572 (EXP_004), 0.1578 (EXP_010) and 0.1583 (EXP_002). The random forests' smaller spread comes from lower September recall (0.4329, against 0.4451 for EXP_002 and 0.4543 for EXP_010), not from stronger October recall. Their smaller spread is therefore not evidence that they are more stable. The ineligible EXP_005 (0.1664) and EXP_008 (0.163) have the largest spreads.",
+   "experiment_ids": ["EXP_002", "EXP_004", "EXP_006", "EXP_007", "EXP_009", "EXP_010", "EXP_005", "EXP_008"],
+   "evidence": ["candidates[EXP_002].period_spread", "candidates[EXP_004].period_spread", "candidates[EXP_006].period_spread", "candidates[EXP_007].period_spread", "candidates[EXP_009].period_spread", "candidates[EXP_010].period_spread", "candidates[EXP_005].period_spread", "candidates[EXP_008].period_spread", "candidates[EXP_006].by_month", "candidates[EXP_002].by_month", "candidates[EXP_010].by_month"]
+  },
+  {
+   "finding": "In 2026-10, the post-change month and the one most like the period after the window, the contenders rank partly in reverse: EXP_010 0.2965, EXP_009 0.2944, EXP_006 0.2933, EXP_007 0.2922, EXP_004 0.2879 and EXP_002 0.2868. The whole range is narrower than the 0.01 meaningful difference, and the evidence gives no interval for a single month, so this is not a real difference. It does mean that EXP_002's overall lead was built in 2026-09, before the change.",
+   "experiment_ids": ["EXP_002", "EXP_004", "EXP_006", "EXP_007", "EXP_009", "EXP_010"],
+   "evidence": ["candidates[EXP_002].by_month", "candidates[EXP_004].by_month", "candidates[EXP_006].by_month", "candidates[EXP_007].by_month", "candidates[EXP_009].by_month", "candidates[EXP_010].by_month", "criteria.meaningful_difference.threshold"]
+  },
+  {
+   "finding": "All contenders beat the rule baseline in both regimes. In 2026-09 their recall ranges from 0.4329 to 0.4543, against the baseline's 0.2713. In 2026-10 it ranges from 0.2868 to 0.2965, against 0.2359. Over the whole window, the lower ends of their advantage intervals lie above zero: EXP_002 0.0614, EXP_004 0.0613, EXP_009 0.0596, EXP_010 0.0624, EXP_006 0.0485 and EXP_007 0.0483. The advantage over the rule does not depend on which side of the change is measured.",
+   "experiment_ids": ["EXP_002", "EXP_004", "EXP_006", "EXP_007", "EXP_009", "EXP_010", "EXP_000"],
+   "evidence": ["baseline.by_month", "candidates[EXP_002].vs_baseline", "candidates[EXP_004].vs_baseline", "candidates[EXP_006].vs_baseline", "candidates[EXP_007].vs_baseline", "candidates[EXP_009].vs_baseline", "candidates[EXP_010].vs_baseline"]
+  },
+  {
+   "finding": "No contender collapses in a zone where the others hold. Every run's lowest recall is in east, where prevalence is 0.3874. The contenders there range from 0.2197 (EXP_010) to 0.2301 (EXP_006, EXP_007), yet east has every run's highest PR-AUC (EXP_002 0.7636). This is the same budget effect as in October. The widest gaps between contenders are moderate. In north, the random forests score 0.2867 (EXP_006) and 0.2902 (EXP_007), against 0.3147 for EXP_002 and 0.3112 for EXP_004 and EXP_009. In south, EXP_009 (0.381) and EXP_010 (0.375) lead EXP_002 and EXP_004 (0.3512). The one real zone dip belongs to the ineligible EXP_008, whose central recall is 0.386, against 0.4327 to 0.4444 for the contenders. The evidence gives no interval for a zone.",
+   "experiment_ids": ["EXP_002", "EXP_004", "EXP_006", "EXP_007", "EXP_009", "EXP_010", "EXP_008"],
+   "evidence": ["validation.by_zone", "candidates[EXP_002].by_zone", "candidates[EXP_004].by_zone", "candidates[EXP_006].by_zone", "candidates[EXP_007].by_zone", "candidates[EXP_009].by_zone", "candidates[EXP_010].by_zone", "candidates[EXP_008].by_zone"]
+  },
+  {
+   "finding": "All contenders pass the ECE gate, whose limit is the baseline's 0.0864. The logistic runs are best calibrated: EXP_004 0.0507 [0.032, 0.0713] and EXP_002 0.051 [0.0322, 0.0715]. Gradient boosting comes next, EXP_009 0.0549 [0.0344, 0.075] and EXP_010 0.0552 [0.0349, 0.0754], then the random forests, EXP_006 and EXP_007 at 0.0595, with upper bounds of 0.0803, the closest to the gate limit. The Brier score agrees. EXP_002 scores 0.1119 [0.0979, 0.1263] and EXP_010 0.112 [0.097, 0.127], against 0.1184 [0.1025, 0.1339] for EXP_006 and 0.1185 for EXP_007. The evidence has no paired interval for differences in ECE or Brier, and every contender's interval overlaps every other's. The calibration ordering is therefore not shown to be real.",
+   "experiment_ids": ["EXP_002", "EXP_004", "EXP_006", "EXP_007", "EXP_009", "EXP_010"],
+   "evidence": ["candidates[EXP_002].metric_ci.ece", "candidates[EXP_004].metric_ci.ece", "candidates[EXP_006].metric_ci.ece", "candidates[EXP_007].metric_ci.ece", "candidates[EXP_009].metric_ci.ece", "candidates[EXP_010].metric_ci.ece", "candidates[EXP_002].metric_ci.brier", "candidates[EXP_006].metric_ci.brier", "candidates[EXP_010].metric_ci.brier", "baseline.metrics.ece", "criteria.gates"]
+  },
+  {
+   "finding": "EXP_002's lead is fragile. For every other contender, the interval of its difference from EXP_002 includes zero: EXP_004 0.0 [-0.0038, 0.0026], EXP_010 -0.0008 [-0.0201, 0.0149], EXP_009 -0.004 [-0.0256, 0.0154], EXP_007 -0.0136 [-0.0305, 0.0017] and EXP_006 -0.0152 [-0.0308, 0.0008]. The selection intervals are wide: EXP_002 [0.3233, 0.403] and EXP_010 [0.3193, 0.3995]. The leader also changes with the budget. At 0.05, EXP_006 leads with 0.2045; at 0.10 and 0.20, EXP_002 leads.",
+   "experiment_ids": ["EXP_002", "EXP_004", "EXP_006", "EXP_007", "EXP_009", "EXP_010"],
+   "evidence": ["candidates[EXP_004].diff_ci", "candidates[EXP_010].diff_ci", "candidates[EXP_009].diff_ci", "candidates[EXP_007].diff_ci", "candidates[EXP_006].diff_ci", "candidates[EXP_002].selection_ci", "candidates[EXP_010].selection_ci", "budget_sensitivity"]
+  },
+  {
+   "finding": "The random forests remain contenders by a narrow margin. Both trail EXP_002 by more than the 0.01 threshold: EXP_006 by 0.0152 and EXP_007 by 0.0136. They escape being meaningfully worse only because the upper ends of their difference intervals, 0.0008 and 0.0017, lie just above zero.",
+   "experiment_ids": ["EXP_006", "EXP_007"],
+   "evidence": ["candidates[EXP_006].diff_vs_best", "candidates[EXP_006].diff_ci", "candidates[EXP_007].diff_vs_best", "candidates[EXP_007].diff_ci", "criteria.meaningful_difference"]
+  }
+ ],
+ "favoured": ["EXP_002", "EXP_004"],
+ "concerns": [
+  "EXP_002's overall lead comes from 2026-09, before the change. In 2026-10 it is the lowest contender, at 0.2868, against 0.2965 for EXP_010. The gap is below the 0.01 meaningful difference, and there is no single-month interval, but production will look like October, not September.",
+  "The validation window has only one post-change month. period_spread is in effect a single comparison between the two regimes, and it cannot show whether performance settles or keeps moving after the change.",
+  "ECE and Brier are pooled over a window whose prevalence moves from 0.1022 to 0.2555. The evidence has no calibration by month, so it cannot show whether the displayed probabilities hold in the October regime, which is the regime dispatchers will read them in.",
+  "The tree contenders EXP_006, EXP_007, EXP_009 and EXP_010 pass the overfitting gate with gaps from 0.0431 to 0.0456, close to the 0.05 limit. Under drift they could cross it, and the logistic runs, at -0.0115, would not.",
+  "The 10% budget is an assumption the client has not set, and the leader changes with it: at a budget of 0.05, EXP_006 leads with 0.2045. If dispatchers can handle fewer alerts than assumed, the ranking among the contenders may not hold.",
+  "East, with prevalence 0.3874, gets every contender's lowest recall (0.2197 to 0.2301), so dispatchers there are warned about the smallest share of late orders. The evidence gives no zone intervals to show how uncertain these values are."
+ ],
+ "by_family": {
+  "logistic_regression": "EXP_002 and EXP_004 are the most robust contenders. They have a negative overfit gap (-0.0115), the lowest ECE (0.051 and 0.0507) and no zone where they fall behind. Their weak spot is October recall (0.2868, 0.2879), the lowest among the contenders but within the 0.01 meaningful difference. EXP_001 is meaningfully worse than the best.",
+  "random_forest": "EXP_005 fails the overfitting gate (0.1572). EXP_006 and EXP_007 pass close to the limit (0.0431, 0.0436). They have the worst calibration among the contenders (ECE 0.0595) and the weakest north recall. Their smaller period spread reflects a lower September, not a stronger October, and they stay contenders only narrowly (difference interval upper ends of 0.0008 and 0.0017).",
+  "hist_gradient_boosting": "EXP_008 fails the overfitting gate (0.129). EXP_009 and EXP_010 lead the contenders in October (0.2944, 0.2965) and match the logistic runs on Brier (0.1122, 0.112). Their overfit gaps (0.0437, 0.0456) sit closest to the 0.05 limit, and their ECE (0.0549, 0.0552) is slightly higher than the logistic runs', with overlapping intervals."
+ }
+}

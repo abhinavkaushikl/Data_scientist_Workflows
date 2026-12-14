@@ -3,10 +3,10 @@
 
     python3 build_dag.py [--root "modelling & experimentation"]
         writes <root>/06_reports/experimentation_dag.json and experimentation_dag.html
-    python3 build_dag.py --digest [--family F] [--root ...]
+    python3 build_dag.py --digest [--family F[,F...]] [--root ...]
         prints the built DAG JSON without chart data: the fields a summary needs, small enough to read at once.
         If the runs would make it too long for one tool output, it leaves them out and names the families;
-        --family F then prints one family's runs.
+        --family F[,F...] then prints those families' runs.
     python3 build_dag.py --audit "<root>/06_reports/model_comparison.md" [--root ...]
         checks that every number in the summary appears in experimentation_dag.json
 
@@ -27,13 +27,14 @@ import re
 import sys
 from datetime import datetime, timezone
 
-VERSION = "0.1.0"
+VERSION = "0.4.0"
 HERE = os.path.dirname(os.path.realpath(__file__))
 TEMPLATE = os.path.join(os.path.dirname(HERE), "templates", "dag-template.html")
 DEFAULT_ROOT = "modelling & experimentation"
 REPORTS = "06_reports"
 CURVE_KEYS = ("roc", "pr", "calibration", "confusion", "learning_curve", "learning_curve_metric")
-NUM = re.compile(r"(?<![\w.])[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?![\w])")
+# A number is read whole, with any unit letters after it ignored: "5.61s" is 5.61, not 5.
+NUM = re.compile(r"(?<![\w.])[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?!\d)(?!\.\d)")
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?")
 
 
@@ -50,23 +51,59 @@ RUN_FIELDS = ("experiment_id", "model_name", "family", "status", "parent_experim
 def digest(dag, family=None, limit=DIGEST_LIMIT):
     """The DAG without chart data or repeated detail: the top-level sections, and per run only RUN_FIELDS.
     Values are copied as they are; nothing is computed. Null and empty fields are left out.
-    With family, only that family's runs. Without it, if the whole digest would pass limit characters, the
-    runs are left out and the families listed, to be read one --family at a time."""
+    With family (one family, or several separated by commas), only those families' runs. Without it, if the
+    whole digest would pass limit characters, the runs are left out, and the families are listed with
+    batches: comma-separated groups of families whose runs fit in one output, each to be read with --family."""
     runs = [{k: n[k] for k in RUN_FIELDS if n.get(k) not in (None, [], {})}
             for n in dag["nodes"] if n.get("experiment_id") and n["node_id"] == n["experiment_id"]]
     families = list(dict.fromkeys(r.get("family") for r in runs))
     if family is not None:
-        if family not in families:
-            return {"status": "error", "error": f"no runs in family '{family}'", "families": families}
-        return {"family": family, "runs": [r for r in runs if r.get("family") == family]}
+        wanted = [f.strip() for f in family.split(",") if f.strip()]
+        unknown = [f for f in wanted if f not in families]
+        if unknown or not wanted:
+            return {"status": "error", "error": f"no runs in family '{', '.join(unknown) or family}'", "families": families}
+        return {"family": ",".join(wanted), "runs": [r for r in runs if r.get("family") in wanted]}
     v = dag["validation"]
     out = {k: dag[k] for k in ("dag_metadata", "model_comparison", "rejected_models", "final_selection", "gaps")}
     out["validation"] = {"passed": v["passed"], "checks_passed": f"{sum(c['passed'] for c in v['checks'])}/{len(v['checks'])}",
                          "failed": [c for c in v["checks"] if not c["passed"]]}
+    sp = dag.get("selection_process")
+    if sp:
+        cr = sp.get("criteria") or {}
+        out["selection"] = {
+            "decided_by": sp.get("decided_by"), "decision_file": sp.get("decision_file"),
+            "selection_metric": sp.get("selection_metric"), "tie_margin": sp.get("tie_margin"), "tie_break": sp.get("tie_break"),
+            "agreed_success_metrics": [{k: m.get(k) for k in ("id", "name", "measurable_offline")} for m in cr.get("agreed_success_metrics") or []],
+            "selection_metric_why": (cr.get("selection_metric") or {}).get("why"),
+            "gates": [{k: x.get(k) for k in ("metric", "direction", "limit")} for x in cr.get("gates") or []],
+            "baseline_requirement": {k: (cr.get("baseline_requirement") or {}).get(k) for k in ("metric", "min_margin", "must_be_significant")},
+            "candidates": [{k: c.get(k) for k in ("experiment_id", "selection_value", "selection_ci", "diff_vs_best", "eligible",
+                                                  "within_tie_margin", "outcome") if c.get(k) is not None} for c in sp.get("candidates") or []],
+            "steps": [{k: st.get(k) for k in ("name", "result", "text")} for st in sp.get("steps") or []],
+            "rule_outcome": sp.get("rule_outcome"), "deviation": sp.get("deviation"),
+            "selected_experiment_id": sp.get("selected_experiment_id")}
+        hf = sp.get("human_feedback") or {}
+        if hf:      # what the user told the decision stage: carry its requirements and open conflicts forward
+            out["selection"]["human_feedback"] = {
+                "user_input": [{k: i.get(k) for k in ("id", "verbatim", "kind", "handling")}
+                               for cp in ("checkpoint_1", "checkpoint_2") for i in (hf.get(cp) or {}).get("user_input") or []
+                               if isinstance(i, dict)],
+                "user_requirements": hf.get("user_requirements") or [],
+                "unresolved_conflicts": hf.get("unresolved_conflicts") or []}
+        out["selection"] = {k: v for k, v in out["selection"].items() if v not in (None, [], {})}
     out["runs"] = runs
     if len(json.dumps(out, separators=(",", ":"), ensure_ascii=False)) > limit:
-        out["runs"] = {"omitted": "too long for one output; run --digest --family <family> for each family",
-                       "families": families}
+        batches, size = [], 0
+        for f in families:
+            n = len(json.dumps([r for r in runs if r.get("family") == f], separators=(",", ":"), ensure_ascii=False))
+            if batches and size + n <= limit:
+                batches[-1].append(f)
+                size += n
+            else:
+                batches.append([f])
+                size = n
+        out["runs"] = {"omitted": "too long for one output with the rest; run --digest --family <batch> for each batch",
+                       "families": families, "batches": [",".join(b) for b in batches]}
     return out
 
 
@@ -167,13 +204,12 @@ def traces(token, pool):
 def untraced(text, pool):
     text = DATE.sub(" ", text)
     bad = []
-    for m in re.finditer(r"(?<![\w.])[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?%?(?![\w])", text):
+    for m in re.finditer(r"(?<![\w.])[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?!\d)(?!\.\d)%?", text):
         tok = m.group().lstrip("+")
-        if tok.startswith("-"):
-            tok_abs = tok[1:]
-            if traces(tok, pool) or traces(tok_abs, pool):
-                continue
-        elif traces(tok, pool):
+        # a difference may be written with its sign ("-0.0184") or as a size with the direction in words
+        # ("trails by 0.0184"): either traces to the recorded signed value
+        mag = tok.lstrip("-")
+        if traces(tok, pool) or traces(mag, pool) or traces("-" + mag, pool):
             continue
         bad.append(m.group())
     return bad
@@ -416,6 +452,13 @@ def build(root):
         edge(best, "MODEL_COMPARISON", "best_in_family",
              reason_for_transition=f"Best recorded {pm} in {g(fam_by, fam, 'model_name') or fam}",
              observed_outcome=by_id[best].get("observed_outcome"))
+    sid_ = sel_final.get("experiment_id") if sel_final.get("status") == "approved" else None
+    if sid_ in by_id and sid_ not in best_by_family.values():
+        fam_ = by_id[sid_].get("model_family")
+        edge(sid_, "MODEL_COMPARISON", "selected_run",
+             reason_for_transition=(f"The selected run. The best recorded {pm} in "
+                                    f"{g(fam_by, fam_, 'model_name') or fam_} is {best_by_family.get(fam_)}'s"),
+             observed_outcome=by_id[sid_].get("observed_outcome"))
     for f in families:
         fam = f.get("model_family")
         if best_by_family.get(fam) is None:
@@ -521,8 +564,13 @@ def build(root):
         "selected_experiment_id": final.get("experiment_id"),
         "final_status": final["status"],
     }
+    process = selection_process(selection, by_id, pm, final, rules, gap) if selection is not None else None
+    path = winning_path(edges, final.get("experiment_id")) if final["status"] == "approved" else None
+    if final["status"] == "approved" and path is None:
+        gap("FINAL_MODEL", "the winning path from the business problem to the artifacts could not be traced")
     dag = {"dag_metadata": meta, "nodes": nodes, "edges": edges, "model_comparison": comparison,
-           "rejected_models": rejected, "final_selection": final, "gaps": gaps}
+           "rejected_models": rejected, "selection_process": process, "winning_path": path,
+           "final_selection": final, "gaps": gaps}
     dag["validation"] = check(dag, records, plan, root)
     for r in exps:
         if r.get("parent_experiment_id") is None or not r.get("launch_reason"):
@@ -537,6 +585,79 @@ def build(root):
             gap(r["experiment_id"], f"its recorded reason cites {', '.join(bad)}, which isn't in {p['experiment_id']}'s "
                                     "record, the plan's rules or this run's configuration")
     return dag
+
+
+def selection_process(selection, by_id, pm, final, rules, gap):
+    """selection.json's record of how the selection was made, copied and checked against the runs.
+    A value that differs from its run, or a check whose pass/fail contradicts its own value and limit, stops the
+    build. A step citing a number found nowhere in the candidates, the baseline or the rules is a gap."""
+    sp = selection.get("selection_process")
+    if not sp:
+        gap("MODEL_COMPARISON", "selection.json doesn't record its selection steps, so the page shows only the "
+                                "recorded reason for the final choice")
+        return None
+    cands = sp.get("candidates") or []
+    ids = [c.get("experiment_id") for c in cands]
+    for c in cands:
+        eid = c.get("experiment_id")
+        rec = by_id.get(eid)
+        if rec is None or rec.get("status") != "completed":
+            raise BuildError(f"selection_process lists {eid} as a candidate, but it is not a completed run in the registry")
+        sel_key = sp.get("selection_metric")
+        for key, recorded in (("validation_primary", g(rec, "validation", "metrics", pm)),
+                              ("train_seconds", g(rec, "cost", "train_seconds")),
+                              ("selection_value", g(rec, "validation", "metrics", sel_key) if sel_key else None),
+                              ("predict_ms_per_1k_rows", g(rec, "cost", "predict_ms_per_1k_rows")),
+                              ("model_size_bytes", g(rec, "cost", "model_size_bytes"))) + tuple(
+                              (f"metrics.{k}", g(rec, "validation", "metrics", k)) for k in (c.get("metrics") or {})):
+            mine = (c.get("metrics") or {}).get(key[8:]) if key.startswith("metrics.") else c.get(key)
+            if mine is not None and recorded is not None and mine != recorded:
+                raise BuildError(f"selection_process gives {eid} {key} {mine}, but the registry records {recorded}")
+        for ch in c.get("checks") or []:
+            v, lim, d = ch.get("value"), ch.get("limit"), ch.get("direction")
+            if not isinstance(ch.get("passed"), bool):
+                raise BuildError(f"selection_process check '{ch.get('rule')}' for {eid} has no pass/fail")
+            if d in ("at_most", "at_least") and isinstance(v, (int, float)) and isinstance(lim, (int, float)):
+                if ch["passed"] != (v <= lim if d == "at_most" else v >= lim):
+                    raise BuildError(f"selection_process says {eid} {'passed' if ch['passed'] else 'failed'} "
+                                     f"'{ch.get('rule')}', but its value {v} and limit {lim} ({d}) say otherwise")
+    for st in sp.get("steps") or []:
+        unknown = [x for x in st.get("result") or [] if x not in ids]
+        if unknown:
+            raise BuildError(f"selection step '{st.get('name')}' names {', '.join(unknown)}, which are not candidates")
+    want = final.get("experiment_id") if final.get("status") == "approved" else None
+    if sp.get("selected_experiment_id") != want:
+        raise BuildError(f"selection_process selects {sp.get('selected_experiment_id')}, but the final selection is {want}")
+    pool = numbers_in(cands) | numbers_in(sp.get("baseline")) | numbers_in(rules) | numbers_in(sp.get("criteria")) | numbers_in(
+        {k: sp.get(k) for k in ("tie_margin",)}) | {float(len(st.get("result") or [])) for st in sp.get("steps") or []}
+    for st in sp.get("steps") or []:
+        bad = untraced(st.get("text") or "", pool)
+        if bad:
+            gap("MODEL_COMPARISON", f"selection step '{st.get('name')}' cites {', '.join(bad)}, which isn't in the "
+                                    "candidates, the baseline or the rules")
+    return sp
+
+
+def winning_path(edges, sid):
+    """The recorded route to the selected run and on to its artifacts: back from the run along its single incoming
+    edge to the business problem, then run -> comparison -> final model -> artifacts. None if any link is missing."""
+    incoming = {}
+    for e in edges:
+        incoming.setdefault(e["target_node"], []).append(e)
+    chain, cur = [], sid
+    while cur != "BUSINESS_PROBLEM":
+        ins = incoming.get(cur) or []
+        if len(ins) != 1 or len(chain) > len(edges):
+            return None
+        chain.append(ins[0])
+        cur = ins[0]["source_node"]
+    chain.reverse()
+    for s, t in ((sid, "MODEL_COMPARISON"), ("MODEL_COMPARISON", "FINAL_MODEL"), ("FINAL_MODEL", "ARTIFACTS")):
+        e = next((e for e in edges if e["source_node"] == s and e["target_node"] == t), None)
+        if e is None:
+            return None
+        chain.append(e)
+    return {"nodes": ["BUSINESS_PROBLEM"] + [e["target_node"] for e in chain], "edges": [e["edge_id"] for e in chain]}
 
 
 # ----------------------------------------------------------------------------- checks
@@ -629,6 +750,13 @@ def audit(md_path, dag_path):
     with open(md_path) as fh:
         text = fh.read()
     pool = numbers_in(dag, skip=("curves", "test_curves", "sources", "generated_at"))
+    # What the user said at this stage's checkpoints is a source too: their own numbers may be quoted.
+    fb = os.path.join(os.path.dirname(dag_path), "human_feedback.json")
+    if os.path.exists(fb):
+        with open(fb) as fh:
+            hf = json.load(fh)
+        pool |= numbers_in([i.get("verbatim") for cp in ("checkpoint_1", "checkpoint_2")
+                            for i in (hf.get(cp) or {}).get("user_input") or [] if isinstance(i, dict)])
     bad = []
     for n, line in enumerate(text.splitlines(), 1):
         line = re.sub(r"^\s*(?:\d+\.|[-*])\s+", "", line)        # list markers
@@ -645,7 +773,7 @@ def main():
     ap.add_argument("--template", default=TEMPLATE)
     ap.add_argument("--audit", metavar="MD", help="audit a summary's numbers against the built DAG JSON")
     ap.add_argument("--digest", action="store_true", help="print the built DAG JSON without chart data")
-    ap.add_argument("--family", help="with --digest: print only this family's runs")
+    ap.add_argument("--family", help="with --digest: print only these families' runs (comma-separated)")
     args = ap.parse_args()
     root = os.path.abspath(args.root)
     reports = os.path.join(root, REPORTS)

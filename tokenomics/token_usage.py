@@ -46,7 +46,7 @@ APPROVED = re.compile(r'"status"\s*:\s*"approved"')
 # Pipeline stage of each plugin's agent, as in CLAUDE.md. Stage 6, the ML Solution Agent, isn't built yet,
 # so numbering by marketplace position would be wrong. A plugin missing here shows no stage number.
 STAGE = {"problem-screening-agent": 1, "problem-formulation-agent": 2, "formulation-explainer-agent": 3,
-         "data-connector-agent": 4, "eda-investigation-agent": 5, "experimentation-dag-agent": 7}
+         "data-connector-agent": 4, "eda-investigation-agent": 5, "decisive-agent": 7, "experimentation-dag-agent": 8}
 
 
 # --- reading transcripts --------------------------------------------------------

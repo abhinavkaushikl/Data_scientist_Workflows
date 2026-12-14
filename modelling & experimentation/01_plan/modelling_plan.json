@@ -1,6 +1,6 @@
 {
  "plan_id": "PLAN_ML1_AT_PLACEMENT_V1",
- "created_at": "2026-12-13T02:00:42",
+ "created_at": "2026-12-13T14:43:05",
  "project": "grocery-delivery-delays",
  "source_formulation": "formulations/2026-12-09-grocery-delivery-delays.json",
  "ml_problem_id": "ML1",
@@ -172,8 +172,9 @@
   "overfitting_metric_why": "PR-AUC depends on prevalence, and the late share rises sharply in the validation window (October 2026), so a train-minus-validation PR-AUC gap mixes overfitting with the shift. ROC-AUC does not depend on prevalence, so its gap is used to judge overfitting.",
   "overfitting_gap_threshold": 0.05,
   "improvement_threshold": 0.005,
+  "tie_margin": 0.005,
   "baseline_margin_required": 0.02,
   "alert_budget_share": 0.1,
-  "selection": "Among completed experiments whose train-minus-validation ROC-AUC gap is at most 0.05 and whose validation Brier score is no worse than the baseline's, pick the highest validation PR-AUC. If two are within 0.005, prefer the one with the lower training time. Approve it only if it beats the rule baseline's validation PR-AUC by at least 0.02; otherwise no model is approved."
+  "selection": "Chosen by the decisive agent against the success metrics agreed in the formulation. Its criteria (selection metric, gates, what counts as a meaningful difference, tie-break) are written before it reads any result, in 05_selection/decision/criteria.json."
  }
 }

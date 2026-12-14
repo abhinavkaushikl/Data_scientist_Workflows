@@ -1,6 +1,6 @@
 {
   "name": "eda-investigation-agent",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Principal Data Scientist EDA Investigation Agent: investigates a formulation's data read-only through the Data Connector's approved connection map, and builds a standalone HTML report with charts and three-scientist discussions plus a structured findings JSON for the ML Solution Agent.",
   "author": {
     "name": "Abhinav Kaushik"

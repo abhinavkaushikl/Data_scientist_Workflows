@@ -1,0 +1,6 @@
+{
+  "name": "decisive-agent",
+  "version": "0.2.0",
+  "description": "Stage 7: chooses the model the way a Principal Data Scientist would. A criteria analyst fixes the selection criteria from the agreed success metrics before any result is read; a script computes the evidence with paired bootstrap intervals; performance, robustness and operations analysts assess it; the lead decides and writes a memo that starts from the agreed success metrics.",
+  "author": {"name": "Abhinav Kaushik"}
+}

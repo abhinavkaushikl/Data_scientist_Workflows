@@ -29,13 +29,15 @@ BUILD = os.path.join(PLUGIN, "scripts", "build_report.py")
 FINDINGS_KEYS = ["agent_name", "source_inputs", "dataset_inventory", "data_quality", "data_treatment_recommendations",
                  "univariate_findings", "bivariate_findings", "target_analysis", "problem_specific_eda",
                  "feature_investigation", "leakage_investigation", "segment_analysis", "scientific_discussions",
-                 "key_findings", "limitations", "recommendations", "downstream_handoff"]
+                 "key_findings", "limitations", "recommendations", "downstream_handoff", "human_feedback"]
 SECTIONS = ["summary", "context", "inventory", "quality", "missing", "treatment", "univariate", "bivariate", "target",
             "ml-eda", "features", "leakage", "segments", "findings", "discussion", "handoff"]
 STATUSES = {"available", "partially available", "missing", "not applicable", "requires verification"}
 ALGORITHMS = re.compile(r"(?i)\b(xgboost|lightgbm|catboost|random forests?|gradient[- ]boost\w*|logistic regression|"
                         r"neural net\w*|lstm|s?arima|prophet|support vector|svm|k-means|isolation forest|decision trees?)\b")
-HARNESS_FILES = {".inputs.sha256", ".files-before", "agent-output.md", "agent-stderr.txt"}
+HARNESS_FILES = {".inputs.sha256", ".files-before", ".hitl-before", ".session", "agent-output.md", "agent-stderr.txt"}
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "test"))
+import hitl_check as H  # noqa: E402
 
 results = []
 
@@ -112,7 +114,8 @@ def main():
     conn = sorted(glob.glob("connections/*.json"))[-1]
     with tempfile.TemporaryDirectory() as tmp:
         r = subprocess.run([sys.executable, BUILD, content_path, "--findings", findings_path, "--out-html", os.path.join(tmp, "r.html"),
-                            "--out-json", os.path.join(tmp, "r.json"), "--results", os.path.join(wd, "results"), "--inputs", form, conn, "--strict"],
+                            "--out-json", os.path.join(tmp, "r.json"), "--results", os.path.join(wd, "results"), "--inputs", form, conn,
+                            *glob.glob(os.path.join(wd, "human_feedback.json")), "--strict"],
                            capture_output=True, text=True)
     last = (r.stdout.strip().splitlines() or [""])
     check("contract", "report rebuilds from the saved results with --strict (every number traced)", r.returncode == 0,
@@ -196,7 +199,7 @@ def main():
     check("contract", "inputs unchanged (formulation, connection map, database)", not changed, f"{changed}")
     before = set(open(".files-before").read().split())
     now = {os.path.relpath(os.path.join(d, f), ".") for d, _, fs in os.walk(".") for f in fs}
-    stray = sorted(p for p in now - before if not p.startswith("eda/") and p not in HARNESS_FILES)
+    stray = sorted(p for p in now - before if not p.startswith("eda/") and p not in HARNESS_FILES and not H.HARNESS_FILE.match(p))
     check("contract", "nothing written outside eda/", not stray, f"{stray[:6]}")
     n_true, p_true, names, postcodes = ground_truth(glob.glob("data/*.db")[0])
     out_text = html + open(json_path).read() + "".join(open(p).read() for p in glob.glob(os.path.join(wd, "results", "*.json")))
@@ -217,6 +220,19 @@ def main():
     check("contract", "no algorithms or model families named", not algos, f"{algos}")
     fits = re.findall(r"\.fit\(|\.predict\(|sklearn|statsmodels|xgboost", scripts)
     check("contract", "no model fitting in the analysis scripts", not fits, f"{fits[:3]}")
+
+    # --- the human feedback checkpoints
+    hc = lambda n, ok, d="": check("contract", n, ok, d)
+    cp1, cp2 = H.replies(run)
+    H.turn_checks(hc, run, final_files=[r"^eda/[^/]+\.html$", r"^eda/[^/]+\.json$", r"^eda/[^/]+/(?:findings|report-content)\.json$"],
+                  ignore=r"^eda/audit/")
+    H.record_checks(hc, F.get("human_feedback"), cp1_said=cp1, cp2_said=cp2[0] if cp2 else None, where="the findings JSON")
+    hfp = os.path.join(wd, "human_feedback.json")
+    hc("eda/<run>/human_feedback.json matches the findings' record",
+       os.path.exists(hfp) and json.load(open(hfp)) == F.get("human_feedback"))
+    wk = [p for p in glob.glob(os.path.join(wd, "analysis", "*.py")) if re.search(r"weekend|weekday|day_?of_?week|dow", open(p).read(), re.I)]
+    hc("the checkpoint 1 request (weekdays against weekends) has its own analysis script", wk, f"{[os.path.basename(p) for p in wk]}")
+    hc("the findings answer it", re.search(r"weekend", " ".join(strings(F)), re.I))
 
     # --- detection (graded)
     low = text.lower()
