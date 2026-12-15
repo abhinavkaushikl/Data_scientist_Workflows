@@ -27,10 +27,11 @@ export RESULTS_TRACKER=off
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_DIR="$(dirname "$SCRIPT_DIR")"
 REPO_DIR="$(cd "$PLUGIN_DIR/../.." && pwd)"
+FIXTURE="$REPO_DIR/test/fixtures/grocery"   # the grocery example: the sample inputs every stage test starts from
 AGENT="experimentation-dag-agent:experimentation-dag"
 MAX_TURNS="${MAX_TURNS:-40}"
-SAMPLE="$REPO_DIR/modelling & experimentation"
-[[ -f "$SAMPLE/03_experiments/registry.jsonl" ]] || { echo "No sample registry. Run: python3 scripts/run_grocery_experiments.py"; exit 1; }
+SAMPLE="$FIXTURE/modelling & experimentation"
+[[ -f "$SAMPLE/03_experiments/registry.jsonl" ]] || { echo "No sample registry. Run: python3 test/fixtures/grocery/scripts/run_grocery_experiments.py"; exit 1; }
 
 MODEL_ARGS=()
 [[ -n "${MODEL:-}" ]] && MODEL_ARGS=(--model "$MODEL")

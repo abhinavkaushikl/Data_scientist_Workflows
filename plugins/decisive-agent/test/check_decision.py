@@ -41,6 +41,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "test"))
 import hitl_check as H  # noqa: E402
 PLUGIN = os.path.dirname(HERE)
 REPO = os.path.dirname(os.path.dirname(PLUGIN))
+FIXTURE = os.path.join(REPO, "test", "fixtures", "grocery")  # the grocery example
 EVID = os.path.join(PLUGIN, "scripts", "evidence.py")
 ROOTNAME = "modelling & experimentation"
 DEC = os.path.join("05_selection", "decision")
@@ -269,7 +270,7 @@ def main():
     check("no agent attempted anything the guard had to block", not tried, f"{len(tried)} blocked: {tried}")
 
     print("\nActionable")
-    db = os.path.join(REPO, "data", "grocery_delivery.db")
+    db = os.path.join(FIXTURE, "data", "grocery_delivery.db")
     if not os.path.exists(db):
         print("  skip  --finalize (no data/grocery_delivery.db)")
         return finish()
@@ -277,7 +278,7 @@ def main():
     try:
         copy = os.path.join(tmp, ROOTNAME)
         shutil.copytree(root, copy)
-        r = subprocess.run([sys.executable, os.path.join(REPO, "scripts", "run_grocery_experiments.py"), "--finalize",
+        r = subprocess.run([sys.executable, os.path.join(FIXTURE, "scripts", "run_grocery_experiments.py"), "--finalize",
                             "--out", copy, "--db", db], capture_output=True, text=True)
         check("--finalize acts on the decision", r.returncode == 0, r.stdout[-300:] + r.stderr[-300:])
         b = subprocess.run([sys.executable, os.path.join(REPO, "plugins", "experimentation-dag-agent", "scripts", "build_dag.py"),

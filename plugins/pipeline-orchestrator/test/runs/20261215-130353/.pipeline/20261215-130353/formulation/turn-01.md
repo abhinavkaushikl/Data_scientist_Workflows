@@ -1,0 +1,5 @@
+**Checkpoint 1 of 2 · before I start**
+
+I'm using `briefs/2026-12-09-grocery-delivery-delays.json`, which the client approved on 2026-12-09. A regional grocery delivery business has seen complaints about late orders rise over roughly two months. The client wants two things: to understand why deliveries feel slower, and live, in-shift early warnings for dispatch managers about orders likely to run late. Success is total delivery time from order placed to delivered under 45 minutes, a figure the client gave. Several things are still unknown: whether delivery times have actually been measured to have increased, which events the timestamps capture, what dispatch managers can do after a warning, and whether driver GPS data may be used. The brief has no `human_feedback` record, so no user requirements carry over from earlier stages.
+
+Before we start the business-to-ML discussion, do you have any additional domain knowledge, business assumptions, metric preferences or specific aspects you want the two scientists to challenge?

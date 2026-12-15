@@ -11,7 +11,7 @@ modelling & experimentation/                       ├─ criteria-analyst      
   03_experiments/validation_outcomes.npz           └─ operations-analyst            decision.md       the memo
 ```
 
-Then `python3 scripts/run_grocery_experiments.py --finalize` acts on the decision:
+Then `python3 test/fixtures/grocery/scripts/run_grocery_experiments.py --finalize` acts on the decision:
 - it refits only the selected run, and checks that the run reproduces its recorded validation metrics;
 - it scores the untouched test set once;
 - it writes `05_selection/selection.json`.
@@ -105,9 +105,9 @@ Your words are kept verbatim, classified (business fact, preference, requirement
 From the folder that holds `briefs/`, `formulations/` and `modelling & experimentation/`:
 
 ```bash
-python3 scripts/run_grocery_experiments.py            # the experiments (about 20 s); saves each run's validation scores
+python3 test/fixtures/grocery/scripts/run_grocery_experiments.py            # the experiments (about 20 s); saves each run's validation scores
 claude --agent decisive-agent:decisive "Decide which model to select"
-python3 scripts/run_grocery_experiments.py --finalize # refit the decided run, score the test set once, write selection.json
+python3 test/fixtures/grocery/scripts/run_grocery_experiments.py --finalize # refit the decided run, score the test set once, write selection.json
 ```
 
 or, inside a session, `/decisive-agent:decide`. To compute or inspect the evidence without an agent, run `python3 plugins/decisive-agent/scripts/evidence.py --summary`. It needs a `criteria.json`; `test/fixtures/criteria.json` is one.

@@ -4,7 +4,7 @@
 
 How many tokens each agent in this marketplace uses per run, and what that costs at API list prices. It is built from Claude Code's own session transcripts, so every number was measured, not estimated.
 
-Data as of 2026-12-14 13:08 (IST, UTC+0530). See [How it's measured](#how-its-measured).
+Data as of 2026-12-15 13:20 (IST, UTC+0530). See [How it's measured](#how-its-measured).
 
 ## Cost per agent run
 
@@ -12,19 +12,19 @@ Per-run figures are averages over completed runs, the ones in which the agent sa
 
 | Stage | Agent | Completed runs | Incomplete runs | API calls / run | Input tokens / run | Output tokens / run | Cost / run | Cost range | Total, all runs |
 |---|---|--:|--:|--:|--:|--:|--:|--:|--:|
-| 1 | `problem-screening-agent:problem-screener` | 4 | 4 | 18 | 219.0k | 11.6k | $0.39 | $0.27 to $0.49 | $2.63 |
-| 2 | `problem-formulation-agent:formulation-debate` | 1 | 1 | 4 | 129.4k | 68.7k | $2.00 |  | $2.26 |
-| 3 | `formulation-explainer-agent:formulation-explainer` | 1 | 2 | 5 | 387.0k | 85.6k | $2.98 |  | $4.38 |
-| 4 | `data-connector-agent:data-connector` | 2 | 2 | 24 | 2.38M | 57.2k | $2.68 | $2.57 to $2.79 | $7.05 |
+| 1 | `problem-screening-agent:problem-screener` | 5 | 5 | 19 | 370.5k | 14.6k | $0.56 | $0.27 to $1.22 | $4.06 |
+| 2 | `problem-formulation-agent:formulation-debate` | 3 | 1 | 6 | 317.6k | 72.3k | $2.25 | $1.44 to $3.29 | $6.99 |
+| 3 | `formulation-explainer-agent:formulation-explainer` | 2 | 4 | 6 | 500.0k | 81.5k | $2.95 | $2.92 to $2.98 | $11.38 |
+| 4 | `data-connector-agent:data-connector` | 2 | 4 | 24 | 2.38M | 57.2k | $2.68 | $2.57 to $2.79 | $10.57 |
 | 5 | `eda-investigation-agent:eda-investigator` | 1 | 0 | 50 | 9.19M | 234.4k | $9.62 |  | $9.62 |
-| 7 | `decisive-agent:criteria-analyst` | 3 | 0 | 6 | 363.6k | 19.2k | $0.83 | $0.78 to $0.92 | $2.50 |
-| 7 | `decisive-agent:decisive` | 3 | 0 | 16 | 949.5k | 20.0k | $1.37 | $1.25 to $1.46 | $4.10 |
-| 7 | `decisive-agent:operations-analyst` | 3 | 0 | 9 | 523.6k | 18.8k | $0.84 | $0.80 to $0.92 | $2.52 |
-| 7 | `decisive-agent:performance-analyst` | 3 | 0 | 9 | 472.8k | 22.6k | $0.88 | $0.77 to $1.01 | $2.64 |
-| 7 | `decisive-agent:robustness-analyst` | 3 | 0 | 7 | 338.6k | 20.6k | $0.81 | $0.63 to $1.02 | $2.42 |
+| 7 | `decisive-agent:criteria-analyst` | 4 | 0 | 7 | 399.2k | 20.2k | $0.87 | $0.78 to $0.99 | $3.49 |
+| 7 | `decisive-agent:decisive` | 4 | 0 | 17 | 1.25M | 25.3k | $1.65 | $1.25 to $2.49 | $6.59 |
+| 7 | `decisive-agent:operations-analyst` | 4 | 0 | 10 | 549.9k | 18.5k | $0.85 | $0.80 to $0.92 | $3.40 |
+| 7 | `decisive-agent:performance-analyst` | 4 | 0 | 8 | 433.5k | 22.4k | $0.86 | $0.77 to $1.01 | $3.46 |
+| 7 | `decisive-agent:robustness-analyst` | 4 | 0 | 7 | 337.2k | 19.9k | $0.78 | $0.63 to $1.02 | $3.14 |
 | 8 | `experimentation-dag-agent:experimentation-dag` | 5 | 1 | 10 | 458.5k | 12.8k | $0.79 | $0.46 to $1.22 | $4.09 |
 
-**One problem through the whole pipeline: about $23.20**, the sum of the average completed run of each stage.
+**One problem through the whole pipeline: about $23.86**, the sum of the average completed run of each stage.
 
 ## Where each agent's cost goes
 
@@ -32,15 +32,15 @@ Share of each agent's cost, summed over its runs.
 
 | Agent | Output | Cache writes | Cache reads | Uncached input |
 |---|--:|--:|--:|--:|
-| `problem-screener` | 50% | 38% | 13% | 0% |
-| `formulation-debate` | 61% | 38% | 1% | 0% |
-| `formulation-explainer` | 45% | 53% | 2% | 0% |
-| `data-connector` | 36% | 45% | 18% | 0% |
+| `problem-screener` | 46% | 41% | 13% | 0% |
+| `formulation-debate` | 62% | 36% | 2% | 0% |
+| `formulation-explainer` | 49% | 48% | 3% | 0% |
+| `data-connector` | 34% | 48% | 18% | 0% |
 | `eda-investigator` | 49% | 33% | 18% | 0% |
-| `criteria-analyst` | 46% | 47% | 7% | 0% |
-| `decisive` | 29% | 58% | 12% | 0% |
-| `operations-analyst` | 45% | 45% | 11% | 0% |
-| `performance-analyst` | 51% | 39% | 9% | 0% |
+| `criteria-analyst` | 46% | 46% | 7% | 0% |
+| `decisive` | 31% | 55% | 14% | 0% |
+| `operations-analyst` | 44% | 45% | 11% | 0% |
+| `performance-analyst` | 52% | 40% | 8% | 0% |
 | `robustness-analyst` | 51% | 42% | 7% | 0% |
 | `experimentation-dag` | 31% | 59% | 10% | 0% |
 
@@ -48,9 +48,9 @@ Share of each agent's cost, summed over its runs.
 
 | Category | Sessions | Input tokens | Output tokens | Cost |
 |---|--:|--:|--:|--:|
-| Agent runs | 39 | 29.18M | 962.3k | $44.21 |
+| Agent runs | 53 | 39.66M | 1.50M | $66.78 |
 | Test harness (simulated client) | 6 | 25.22M | 4.5k | $15.40 |
-| Development (building and editing the plugins) | 9 | 229.68M | 1.87M | $124.39 |
+| Development (building and editing the plugins) | 11 | 252.96M | 2.02M | $139.51 |
 
 ## Session ledger
 
@@ -58,6 +58,22 @@ Newest first. Times are local.
 
 | Started | Session | Agent / category | Where | Model | API calls | Uncached input | Cache write | Cache read | Output | Cost |
 |---|---|---|---|---|--:|--:|--:|--:|--:|--:|
+| 2026-12-15 13:09 | `8177b81e` | formulation-explainer | pipeline-orchestrator test run 20261215-130353 | opus-5-5 | 7 | 18 | 160.4k | 452.6k | 77.4k | $2.92 |
+| 2026-12-15 13:03 | `4dee3cba` | formulation-debate | pipeline-orchestrator test run 20261215-130353 | opus-5-5 | 7 | 18 | 70.7k | 251.3k | 41.2k | $1.44 |
+| 2026-12-15 12:26 | `b3883340` | development | repo root | opus-5-5 | 14 | 54 | 43.6k | 282.4k | 1.8k | $0.44 |
+| 2026-12-15 12:25 | `aad123a3` | development | repo root | opus-5-5 | 20 | 78 | 41.2k | 638.9k | 1.4k | $0.48 |
+| 2026-12-15 12:25 | `b3cc723f` | formulation-explainer (incomplete) | formulation-explainer-agent test run 20261215-122508 | opus-5-5 | 5 | 14 | 123.2k | 289.6k | 48.6k | $2.02 |
+| 2026-12-15 12:25 | `d7d2b6de` | data-connector (incomplete) | data-connector-agent test run 20261215-122508 | opus-5-5 | 26 | 80 | 171.5k | 3.05M | 52.8k | $3.04 |
+| 2026-12-15 12:25 | `9731c5b1` | problem-screener | problem-screening-agent test run 20261215-122508 | opus-5-5 | 22 | 84 | 62.3k | 914.0k | 26.7k | $1.22 |
+| 2026-12-14 17:21 | `f78f6440` | data-connector (incomplete) | data-connector-agent test run 20261214-172120 | opus-5-5 | 1 | 2 | 59.9k | 0 | 225 | $0.48 |
+| 2026-12-14 17:21 | `df9cc0b6` | problem-screener (incomplete) | problem-screening-agent test run 20261214-172120 | opus-5-5 | 1 | 2 | 22.6k | 0 | 1.8k | $0.22 |
+| 2026-12-14 17:17 | `00f2c665` | formulation-explainer (incomplete) | formulation-explainer-agent test run 20261214-171758 | opus-5-5 | 5 | 14 | 109.2k | 290.9k | 56.4k | $2.06 |
+| 2026-12-14 17:10 | `4ec5c5a8` | operations-analyst (as subagent) | decisive-agent test run 20261214-170613 | opus-5-5 | 10 | 20 | 82.7k | 546.1k | 17.5k | $0.87 |
+| 2026-12-14 17:10 | `4ec5c5a8` | robustness-analyst (as subagent) | decisive-agent test run 20261214-170613 | opus-5-5 | 7 | 14 | 61.2k | 271.6k | 17.7k | $0.71 |
+| 2026-12-14 17:10 | `4ec5c5a8` | performance-analyst (as subagent) | decisive-agent test run 20261214-170613 | opus-5-5 | 6 | 12 | 66.1k | 249.4k | 21.8k | $0.82 |
+| 2026-12-14 17:06 | `4ec5c5a8` | criteria-analyst (as subagent) | decisive-agent test run 20261214-170613 | opus-5-5 | 8 | 16 | 88.2k | 417.9k | 23.1k | $0.99 |
+| 2026-12-14 17:06 | `9af4bce6` | formulation-debate | problem-formulation-agent test run 20261214-170613 | opus-5-5 | 7 | 18 | 135.2k | 366.2k | 106.9k | $3.29 |
+| 2026-12-14 17:06 | `4ec5c5a8` | decisive | decisive-agent test run 20261214-170613 | opus-5-5 | 21 | 54 | 157.2k | 2.01M | 41.3k | $2.49 |
 | 2026-12-14 12:58 | `8ca7d93a` | development | repo root | opus-5-5 | 11 | 42 | 20.8k | 182.7k | 1.3k | $0.23 |
 | 2026-12-14 12:57 | `a3fdd2b6` | development | repo root | opus-5-5 | 17 | 66 | 33.4k | 481.8k | 930 | $0.38 |
 | 2026-12-14 12:57 | `1bc2722f` | data-connector (incomplete) | data-connector-agent test run 20261214-125719 | opus-5-5 | 19 | 60 | 127.0k | 2.03M | 12.6k | $1.67 |
@@ -92,7 +108,7 @@ Newest first. Times are local.
 | 2026-12-11 01:30 | `6ef17dba` | simulated client | data-connector-agent test (no run folder) | opus-5-5 | 14 | 54 | 24.3k | 94.8k | 1.1k | $0.23 |
 | 2026-12-11 01:29 | `925ad704` | data-connector | data-connector-agent test run 20261211-012916 | opus-5-5 | 24 | 76 | 150.6k | 2.36M | 55.8k | $2.79 |
 | 2026-12-11 01:27 | `5fde3914` | data-connector (incomplete) | outside this repo | haiku-5-5 | 2 | 4 | 52.6k | 52.4k | 230 | $0.01 |
-| 2026-12-11 01:10 | `b7ebec9c` | development | repo root | opus-5-5 | 634 | 1.3k | 2.54M | 133.72M | 981.5k | $66.73 |
+| 2026-12-11 01:10 | `b7ebec9c` | development | repo root | opus-5-5 | 767 | 1.6k | 3.42M | 155.12M | 1.13M | $80.93 |
 | 2026-12-09 02:47 | `04804ba7` | formulation-explainer | formulation-explainer-agent test run 20261209-024723 | opus-5-5 | 5 | 10 | 153.0k | 234.0k | 85.6k | $2.98 |
 | 2026-12-09 02:26 | `af339721` | formulation-explainer (incomplete) | formulation-explainer-agent test run 20261209-022656 | opus-5-5 | 2 | 4 | 41.7k | 11.7k | 414 | $0.34 |
 | 2026-12-09 02:14 | `4cde0982` | development | repo root | opus-5-5 | 320 | 688 | 1.93M | 71.86M | 662.6k | $43.04 |

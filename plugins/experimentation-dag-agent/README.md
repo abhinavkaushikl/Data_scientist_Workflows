@@ -10,7 +10,7 @@ modelling & experimentation/              ->  experimentation-dag  ->  modelling
   05_selection/selection.json
 ```
 
-It trains, re-runs and recommends nothing. Every node, reason and number comes from the registry, which stage 6 writes as it runs. Until stage 6 (the ML Solution Agent) is built, [scripts/run_grocery_experiments.py](../../scripts/run_grocery_experiments.py) writes the registry from real scikit-learn runs on the grocery database.
+It trains, re-runs and recommends nothing. Every node, reason and number comes from the registry, which stage 6 writes as it runs. Until stage 6 (the ML Solution Agent) is built, [test/fixtures/grocery/scripts/run_grocery_experiments.py](../../test/fixtures/grocery/scripts/run_grocery_experiments.py) writes the registry from real scikit-learn runs on the grocery database.
 
 ## What the DAG shows
 
@@ -94,12 +94,12 @@ or, inside a session, `/experimentation-dag-agent:dag`. To build the page withou
 python3 plugins/experimentation-dag-agent/scripts/build_dag.py --root "modelling & experimentation"
 ```
 
-To regenerate the grocery registry first (about 25 seconds; needs scikit-learn and the database from `python3 scripts/build_grocery_db.py`), then decide and finalize before building:
+To regenerate the grocery registry first (about 25 seconds; needs scikit-learn and the database from `python3 test/fixtures/grocery/scripts/build_grocery_db.py`), then decide and finalize before building:
 
 ```bash
-python3 scripts/run_grocery_experiments.py
+python3 test/fixtures/grocery/scripts/run_grocery_experiments.py
 claude --agent decisive-agent:decisive "Decide which model to select"
-python3 scripts/run_grocery_experiments.py --finalize
+python3 test/fixtures/grocery/scripts/run_grocery_experiments.py --finalize
 ```
 
 ## The grocery example

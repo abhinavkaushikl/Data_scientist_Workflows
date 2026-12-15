@@ -9,9 +9,11 @@ A Claude Code plugin marketplace (`datascientist-agents`) for data science engag
 | 3 | [formulation-explainer-agent](plugins/formulation-explainer-agent/README.md) | Conversational explainer. It turns a formulation JSON into a self-contained, Apple-style HTML report in which two illustrated scientists talk the reader through it, and leaves the JSON unchanged. | `explanations/<date>-<name>.html` |
 | 4 | [data-connector-agent](plugins/data-connector-agent/README.md) | Interactive data connector. It asks the client where each data requirement lives (local files, any SQL database or warehouse, cloud storage, REST APIs), connects read-only behind a guard hook, catalogs what exists and maps it to every requirement. | `connections/<date>-<name>.json` |
 | 5 | [eda-investigation-agent](plugins/eda-investigation-agent/README.md) | Principal Data Scientist EDA. Three scientists investigate the data read-only through the connection map: quality, missingness, outliers, distributions, relationships, the target, time series, leakage and segments. It recommends treatments without applying them, trains no models, and every number is traced to a computed result. | `eda/<date>-<name>.html` (a report with charts and discussions) and `eda/<date>-<name>.json` |
-| 6 | ML Solution Agent (not built yet) | Runs the baseline and experiments, recording every run and its validation scores in an experiment registry. For the grocery example, [scripts/run_grocery_experiments.py](scripts/run_grocery_experiments.py) stands in: it runs real scikit-learn experiments on the grocery database, and its `--finalize` acts on stage 7's decision. | `modelling & experimentation/01_plan` to `03_experiments` |
+| 6 | ML Solution Agent (not built yet) | Runs the baseline and experiments, recording every run and its validation scores in an experiment registry. For the grocery example, [test/fixtures/grocery/scripts/run_grocery_experiments.py](test/fixtures/grocery/scripts/run_grocery_experiments.py) stands in: it runs real scikit-learn experiments on the grocery database, and its `--finalize` acts on stage 7's decision. | `modelling & experimentation/01_plan` to `03_experiments` |
 | 7 | [decisive-agent](plugins/decisive-agent/README.md) | Decisive Agent. It chooses the model the way a Principal Data Scientist would, as a lead with four subagents. A criteria analyst fixes the selection metric, gates, meaningful difference and tie-break from the agreed success metrics before any result is read. A script computes the evidence with paired bootstrap intervals. Performance, robustness and operations analysts assess it in parallel, and the lead decides. Its memo opens with the agreed success metrics: "on them, we select this run, because...". | `modelling & experimentation/05_selection/decision/` (`decision.md`, `decision.json`, criteria, evidence, assessments) |
 | 8 | [experimentation-dag-agent](plugins/experimentation-dag-agent/README.md) | Experimentation DAG. It turns the experiment registry into an interactive, standalone HTML graph of the whole modelling journey: the plan, the baseline, one branch per algorithm, every run (failed ones too) and why it led to the next, the comparison, the rejected models and the final model with its artifacts. Its "Winning path" view opens with the decision in brief: the agreed success metrics, the metric that decided, the decisive agent's statement and how many runs each selection step kept. A builder checks the DAG data rules, and every value traces to the registry. | `modelling & experimentation/06_reports/experimentation_dag.html`, `.json` and `model_comparison.md` |
+
+**One command runs it all.** [pipeline-orchestrator](plugins/pipeline-orchestrator/README.md) runs the stages for you: `/pipeline-orchestrator:solve <problem statement>` in Claude Code (or `ds-pipeline "<problem statement>"` in a terminal) starts each agent in order, hands each stage's output to the next, and brings you every agent's questions. You never start an agent yourself. It pauses and resumes, and it stops at stage 6 until modelling results exist.
 
 **[flow.md](flow.md)** shows the whole system in diagrams: architecture, each agent's inputs and outputs, the orchestration waves and gates, the human feedback checkpoints, and the artifact handoffs.
 
@@ -26,37 +28,55 @@ What you say is kept word for word in a `human_feedback` record saved with the s
 
 Each checkpoint message starts with a marked line, `**Checkpoint 1 of 2 · before I start**` or `**Checkpoint 2 of 2 · before I finalize**`, and ends the agent's turn. In an interactive session, just reply. Headless, resume the session with your answer: `claude -p --resume <session-id> "<your reply>"`. [flow.md](flow.md#31-human-feedback-checkpoints) has the state machine and what each stage asks.
 
-Stage 6, the ML Solution Agent, isn't built yet; it will read the EDA findings JSON and write the experiment registry that stages 7 and 8 read. `briefs/`, `formulations/`, `explanations/`, `eda/` and `modelling & experimentation/` hold a worked example: a grocery delivery business whose customers say deliveries feel slower. Open [the EDA report](eda/2026-12-11-grocery-delivery-delays.html) to see what the data says, [the decision memo](<modelling & experimentation/05_selection/decision/decision.md>) to see which model was chosen and why, against the agreed success metrics, and [the experimentation DAG](<modelling & experimentation/06_reports/experimentation_dag.html#mode=winner>) to see the whole modelling journey and the winning path.
+Stage 6, the ML Solution Agent, isn't built yet; it will read the EDA findings JSON and write the experiment registry that stages 7 and 8 read. [test/fixtures/grocery/](test/fixtures/grocery/) holds a worked example, kept out of the repo root so your own runs start clean. Its `briefs/`, `formulations/`, `explanations/`, `eda/`, `results/` and `modelling & experimentation/` are the inputs every stage's test starts from. The example is a grocery delivery business whose customers say deliveries feel slower. Open [the EDA report](test/fixtures/grocery/eda/2026-12-11-grocery-delivery-delays.html) to see what the data says, [the decision memo](<test/fixtures/grocery/modelling & experimentation/05_selection/decision/decision.md>) to see which model was chosen and why, against the agreed success metrics, and [the experimentation DAG](<test/fixtures/grocery/modelling & experimentation/06_reports/experimentation_dag.html#mode=winner>) to see the whole modelling journey and the winning path.
 
 One more plugin is a utility, not a stage. [results-tracker](plugins/results-tracker/README.md) keeps the **results repository**, `results/`. After every agent turn it records each new or changed result there with its version, what changed and what it was built from, so the modelling stage can find everything later. See [Results repository](#results-repository).
 
 ## Grocery example data
 
-`data/grocery_delivery.db` is a dummy SQLite database for the same business, for testing the data connector and later stages. It has 14 tables, one for each data requirement in the formulation: orders and timestamped order events, cancellations, drivers, shifts, dispatch assignments, complaints, a log of business changes, weather, holidays, and sensitive driver GPS for the last 14 days. It covers 60k orders from September 2025 to December 2026, and everything in it is invented. It is gitignored, so build it first; it takes about 4 seconds and is the same every time:
+`test/fixtures/grocery/data/grocery_delivery.db` is a dummy SQLite database for the same business, for testing the data connector and later stages. It has 14 tables, one for each data requirement in the formulation: orders and timestamped order events, cancellations, drivers, shifts, dispatch assignments, complaints, a log of business changes, weather, holidays, and sensitive driver GPS for the last 14 days. It covers 60k orders from September 2025 to December 2026, and everything in it is invented. It is gitignored, so build it first; it takes about 4 seconds and is the same every time:
 
 ```bash
-python3 scripts/build_grocery_db.py
-export GROCERY_DB_URL="sqlite:///$PWD/data/grocery_delivery.db"   # optional: reach it like any other database
-claude --agent data-connector-agent:data-connector "Connect the data for the newest formulation"   # then tell it: data/grocery_delivery.db, or the variable GROCERY_DB_URL
+python3 test/fixtures/grocery/scripts/build_grocery_db.py
+export GROCERY_DB_URL="sqlite:///$PWD/test/fixtures/grocery/data/grocery_delivery.db"   # optional: reach it like any other database
+claude --agent data-connector-agent:data-connector "Connect the data for the newest formulation"   # then tell it: test/fixtures/grocery/data/grocery_delivery.db, or the variable GROCERY_DB_URL
 ```
 
 The data connector reaches any SQL database or warehouse the same way, through one SQLAlchemy URL in an environment variable. That covers PostgreSQL, MySQL, SQL Server, Oracle, RDS and Aurora, Redshift, Athena, Snowflake, BigQuery, Databricks and DuckDB. It can do this with MCP, through its bundled `db-catalog` server, or without MCP, through `scripts/probe_sql.py`. Both give identical results. See the [plugin README](plugins/data-connector-agent/README.md#databases-with-or-without-mcp).
 
 ## Quick start
 
+Install everything with one command: all 9 plugins, with their agents, skills, guard hooks and the connector's `db-catalog` MCP server. You need Claude Code and Python 3 with numpy.
+
 ```bash
-claude plugin marketplace add ./DataScientist_Agents   # or abhinavkaushikl/Data_scientist_Workflows
-claude plugin install problem-screening-agent@datascientist-agents
-claude plugin install problem-formulation-agent@datascientist-agents
-claude plugin install formulation-explainer-agent@datascientist-agents
-claude plugin install data-connector-agent@datascientist-agents
-claude plugin install eda-investigation-agent@datascientist-agents
-claude plugin install decisive-agent@datascientist-agents
-claude plugin install experimentation-dag-agent@datascientist-agents
-claude plugin install results-tracker@datascientist-agents   # records every result in results/
+curl -fsSL https://raw.githubusercontent.com/abhinavkaushikl/Data_scientist_Workflows/main/install.sh | bash
 ```
 
-Then run the stages in order from the same folder. Every agent stops twice for your input (see [Human feedback checkpoints](#human-feedback-checkpoints)), so answer it in the session:
+- **From a clone**, run `./install.sh`. It installs that checkout, so edits to the plugins load in place at the next session.
+- **For one project only**, add `--scope project` (through curl: `| bash -s -- --scope project`). This writes the marketplace and all 9 plugins into that folder's `.claude/settings.json`. Commit that file, and anyone who opens the folder in Claude Code and trusts it is offered the same plugins.
+- **Re-running is safe.** It refreshes the marketplace, updates the installed plugins, re-enables disabled ones and installs any plugin added since. It reads the plugin list from the marketplace, so the script never needs editing when a plugin is added.
+- **Python packages.** It checks them but installs none: numpy is required (EDA and decisive), and SQLAlchemy is optional (the connector, for databases other than SQLite).
+- **To uninstall**, run `claude plugin uninstall <plugin>@datascientist-agents` for each plugin, then `claude plugin marketplace remove datascientist-agents`.
+
+To install by hand instead, run `claude plugin marketplace add abhinavkaushikl/Data_scientist_Workflows`, then `claude plugin install <plugin>@datascientist-agents` for each plugin in the table above.
+
+Then open Claude Code in your project folder and type one command with your problem:
+
+```
+/pipeline-orchestrator:solve Our delivery times got worse since October
+```
+
+Every agent then runs in turn on its own. When one asks you something, the question appears in the chat; you type your reply, and it goes back to that agent word for word. Say "pause" to stop; `/pipeline-orchestrator:solve` with no problem carries on.
+
+The installer also adds the same thing as a terminal command, `ds-pipeline`, for use outside Claude Code:
+
+```bash
+ds-pipeline "Our delivery times got worse since October"   # runs every stage in turn; you answer the agents' questions
+ds-pipeline            # after /quit or Ctrl-C: carries on where it stopped
+ds-pipeline --status   # where the run is, what each stage saved, what it cost
+```
+
+**Running one stage at a time.** Start the agents yourself, in order, from the same folder. Every agent stops twice for your input (see [Human feedback checkpoints](#human-feedback-checkpoints)), so answer it in the session:
 
 ```bash
 claude --agent problem-screening-agent:problem-screener "Our data is degrading."   # a conversation; saves briefs/<date>-<name>.json
@@ -64,9 +84,9 @@ claude --agent problem-formulation-agent:formulation-debate "Formulate from the 
 claude --agent formulation-explainer-agent:formulation-explainer "Explain the newest formulation"   # asks you twice, then saves explanations/
 claude --agent data-connector-agent:data-connector "Connect the data for the newest formulation"   # a conversation; read-only
 claude --agent eda-investigation-agent:eda-investigator "Investigate the data for the newest formulation"   # read-only; saves eda/<date>-<name>.html and .json
-python3 scripts/run_grocery_experiments.py   # stand-in for stage 6: real experiments, writes "modelling & experimentation/"
+python3 test/fixtures/grocery/scripts/run_grocery_experiments.py   # stand-in for stage 6: real experiments, writes "modelling & experimentation/"
 claude --agent decisive-agent:decisive "Decide which model to select"   # lead + 4 subagents; saves 05_selection/decision/
-python3 scripts/run_grocery_experiments.py --finalize   # refits the decided run, scores the test set once, writes 05_selection/
+python3 test/fixtures/grocery/scripts/run_grocery_experiments.py --finalize   # refits the decided run, scores the test set once, writes 05_selection/
 claude --agent experimentation-dag-agent:experimentation-dag "Build the experimentation DAG"   # saves 06_reports/
 ```
 
@@ -81,7 +101,7 @@ Each stage saves its result in its own folder, and a re-run can replace an earli
 - `README.md` shows the current version of each stage and a summary for modelling, copied word for word: the problem, the ML problems and targets, the data sources, the data-quality issues and recommended treatments, the key findings, the leakage risks and the hand-off.
 - `CHANGELOG.md` lists every update, newest first.
 
-The grocery example is already recorded: open [results/grocery-delivery-delays](results/grocery-delivery-delays/README.md). To record by hand, run `/results-tracker:track` or `python3 plugins/results-tracker/scripts/track.py`.
+The grocery example is already recorded: open [results/grocery-delivery-delays](test/fixtures/grocery/results/grocery-delivery-delays/README.md). To record by hand, run `/results-tracker:track` or `python3 plugins/results-tracker/scripts/track.py`.
 
 ## Tokenomics
 
@@ -103,13 +123,15 @@ One problem through all seven built stages costs about **$23.20**. Stage 6, the 
 
 ```
 .claude-plugin/marketplace.json   the marketplace: lists every plugin
+install.sh                        installs every plugin in one command (curl ... | bash, or ./install.sh from a clone)
 plugins/<plugin>/                 agent prompt, skill, README, templates or hooks, test harness
-briefs/ formulations/ explanations/ eda/   worked example outputs, one folder per stage
-modelling & experimentation/      the worked example's experiment registry (01_plan to 03_experiments), its decision and selected model (05_selection, 04_models) and its DAG (06_reports)
-results/                          the results repository: every version of every result, by problem (results-tracker)
-data/grocery_delivery.db          dummy grocery database (gitignored; built by the script below)
-scripts/build_grocery_db.py       builds it; its docstring is the answer key, so keep it from agents under test
-scripts/run_grocery_experiments.py  stand-in for stage 6: runs real ML1 experiments on it and writes the registry; --finalize acts on the decision
+test/fixtures/grocery/            the worked grocery example, the input to every stage's test:
+  briefs/ formulations/ explanations/ eda/   its outputs, one folder per stage
+  modelling & experimentation/    its experiment registry (01_plan to 03_experiments), decision and selected model (05_selection, 04_models) and DAG (06_reports)
+  results/                        its results repository: every version of every result (results-tracker)
+  data/grocery_delivery.db        dummy grocery database (gitignored; built by the script below)
+  scripts/build_grocery_db.py     builds it; its docstring is the answer key, so keep it from agents under test
+  scripts/run_grocery_experiments.py  stand-in for stage 6: runs real ML1 experiments and writes the registry; --finalize acts on the decision
 test/                             shared test helpers for the two human feedback checkpoints: hitl_lib.sh, hitl_check.py, hitl-lint.py
 tokenomics/token_usage.py         builds usage.md from Claude Code transcripts
 tokenomics/ledger.json            every measured session, kept after transcripts expire
@@ -136,11 +158,13 @@ Every plugin is built from the same parts:
 | eda-investigation-agent | `eda-investigator`: writes analysis scripts on its statistics library, then the report content and the findings JSON; a builder turns them into the report. Its tools are Read, Glob, Grep, Write and Bash. | `/eda-investigation-agent:investigate [formulation] [connection map]` also turns on the guard hook. | `scripts/` holds `edalib.py` (read-only statistics) and `build_report.py`. `templates/` holds the report template and content schema. `reference/edalib.md` documents the library. `hooks/` holds the read-only guard. |
 | decisive-agent | `decisive`: the lead. It starts `criteria-analyst` (fixes the criteria blind), runs the evidence script, starts `performance-analyst`, `robustness-analyst` and `operations-analyst` in parallel, then decides and writes the memo. Five agent files; the lead's tools are Read, Glob, Write, Bash and Agent. | `/decisive-agent:decide [root]` uses `modelling & experimentation` by default and turns on the guard hook. | `scripts/evidence.py` reproduces every recorded metric, computes the bootstrap evidence and checks the criteria and the decision. `reference/decision-contract.md` defines every file. `hooks/` holds a per-agent allowlist guard that also enforces the order. |
 | experimentation-dag-agent | `experimentation-dag`: runs the builder on the experiment registry, then writes a short model comparison and audits its numbers. Its tools are Read, Glob, Write and Bash. | `/experimentation-dag-agent:dag [root]` uses `modelling & experimentation` by default and turns on the guard hook. | `scripts/build_dag.py` builds and checks the DAG JSON and renders `templates/dag-template.html`, the fixed interactive page. `reference/registry-contract.md` defines the registry. `hooks/` holds the allowlist guard. |
+| pipeline-orchestrator | None. It is a script that runs the other agents, one headless session per stage, and relays their questions to you. | `/pipeline-orchestrator:solve <problem>`: runs the script in chat mode and relays each question and your reply. Or `ds-pipeline` in a terminal. | `scripts/orchestrate.py` (standard library only). `test/` has a fake CLI for the unit tests and a real end-to-end run. |
 | results-tracker | None. It is a script, not an agent, and uses no tokens. | `/results-tracker:track [problem]` records results now and reports what is current. | `scripts/track.py` does the recording. `hooks/` runs it when a turn or a subagent finishes. |
 
 ## Development
 
 - **Testing.** Each plugin has a harness in `plugins/<plugin>/test/` that runs the agent headless and checks its output. See each plugin's README. The harnesses set `RESULTS_TRACKER=off`, so an installed results tracker doesn't write into their run folders. The tracker's own test is `python3 plugins/results-tracker/test/track-test.py`.
+- **Testing the orchestrator.** `python3 plugins/pipeline-orchestrator/test/orchestrator-test.py` drives it against a fake `claude` that plays every agent and fails on cue, at no cost. `plugins/pipeline-orchestrator/test/e2e-test.sh` runs the real formulation and explainer agents through it.
 - **Testing the checkpoints.** The harnesses play the user. The screener and connector tests have a simulated client, and the other five use `test/hitl_lib.sh`, which resumes the agent's session with a fixed reply at each checkpoint. `test/hitl_check.py` then checks every run the same way. Did the agent stop at checkpoint 1 before writing anything? Did it stop at checkpoint 2, with the agreed question, before any deliverable existed? And is the reply kept word for word in a complete record? `python3 test/hitl-lint.py` checks that every agent prompt and skill carries the module.
 - **Token usage.** Each test run records its own tokens. To refresh `usage.md` by hand, for example after using an agent for real, run:
 

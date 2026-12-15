@@ -1,6 +1,6 @@
 # Multi-Agent Data Science Workflow
 
-Seven Claude Code agents take a vague business problem through to an evidence-based data investigation, a model chosen against the success metrics agreed at the start, and an interactive history of every modelling experiment. Stage 6, the ML Solution Agent, is planned; for the worked example, `scripts/run_grocery_experiments.py` stands in for it and writes a real experiment registry. **JSON files are the machine-to-machine contracts. HTML reports are for people.** Stages 1 to 5 hand off dated files in a stage folder, `<folder>/<YYYY-MM-DD>-<name>.<ext>`; stages 6 to 8 use the fixed folders of `modelling & experimentation/`: `01_plan` to `05_selection`, with the decision in `05_selection/decision/`, then `06_reports`.
+Seven Claude Code agents take a vague business problem through to an evidence-based data investigation, a model chosen against the success metrics agreed at the start, and an interactive history of every modelling experiment. Stage 6, the ML Solution Agent, is planned; for the worked example, `test/fixtures/grocery/scripts/run_grocery_experiments.py` stands in for it and writes a real experiment registry. **JSON files are the machine-to-machine contracts. HTML reports are for people.** Stages 1 to 5 hand off dated files in a stage folder, `<folder>/<YYYY-MM-DD>-<name>.<ext>`; stages 6 to 8 use the fixed folders of `modelling & experimentation/`: `01_plan` to `05_selection`, with the decision in `05_selection/decision/`, then `06_reports`.
 
 **Every agent works with the user, at two mandatory checkpoints:** one question before it starts, and a summary with one fixed question before it finalizes. What the user says is kept verbatim in a `human_feedback` record that travels with the stage's output to the next agent (section 3.1).
 
@@ -10,7 +10,7 @@ Seven Claude Code agents take a vague business problem through to an evidence-ba
 | 🟩 Data connectors and client data sources | 🟨 Machine-readable artifact (JSON) |
 | 🟥 Human-readable artifact (HTML, MD) | ⬜ Dashed outline: planned or TBD |
 
-> **Orchestrator status: TBD.** No orchestration framework exists in this repo yet. Today the user runs each stage in order (`claude --agent …`). File-naming conventions pass the inputs along, and the `results-tracker` hook keeps versions and lineage. The orchestrator below is the target role. Section 3 maps each of its responsibilities to what exists today.
+> **Orchestrator: `ds-pipeline`** (the `pipeline-orchestrator` plugin, 0.2.0). One command, `/pipeline-orchestrator:solve <problem statement>` in Claude Code or `ds-pipeline "<problem statement>"` in a terminal, runs the stages in order, one headless Claude Code session per agent. It shows the user every question and checkpoint, in the chat or the terminal, resumes each session with the answer, checks each saved output, hands it to the next stage, and keeps a resumable state in `.pipeline/`. The `results-tracker` hook keeps versions and lineage. You can still run each stage by hand (`claude --agent …`). Section 3 maps each orchestrator responsibility to what exists; parallel branches and stage 6 are still TBD.
 
 ---
 
@@ -18,7 +18,7 @@ Seven Claude Code agents take a vague business problem through to an evidence-ba
 
 ```mermaid
 flowchart TB
-    orch{{"Orchestrator · TBD<br/>triggers · routes inputs · checks gates · retries"}}
+    orch{{"Orchestrator · ds-pipeline<br/>triggers · routes inputs · relays questions · retries"}}
     client(["Client / business user"])
 
     subgraph SRC["Client data"]
@@ -168,7 +168,7 @@ flowchart LR
 | **3 · Formulation Explainer Agent** | Autonomous between 2 checkpoints | Explains the formulation as an illustrated conversation. Leaves the JSON untouched. | Formulation → `explanations/*.html` |
 | **4 · Data Connector Agent** | Interactive · 2 checkpoints · read-only | Asks where each data requirement lives, connects read-only and catalogs metadata only (schemas, row counts, time ranges). | Formulation → `connections/*.json` |
 | **5 · EDA Investigation Agent** | Autonomous between 2 checkpoints · read-only | Measures data quality, the target, leakage and segments, and recommends treatments without applying them. Every number traces to a computed result. | Formulation + map → `eda/*.json` + `eda/*.html` |
-| **6 · ML Solution Agent** | Planned | Baselines, features, experiments and evaluation (planned scope). Must record every run, with its validation scores, in the experiment registry. Today `scripts/run_grocery_experiments.py` stands in; its `--finalize` acts on stage 7's decision. | Formulation + EDA findings → `modelling & experimentation/01_plan` … `03_experiments` |
+| **6 · ML Solution Agent** | Planned | Baselines, features, experiments and evaluation (planned scope). Must record every run, with its validation scores, in the experiment registry. Today `test/fixtures/grocery/scripts/run_grocery_experiments.py` stands in; its `--finalize` acts on stage 7's decision. | Formulation + EDA findings → `modelling & experimentation/01_plan` … `03_experiments` |
 | **7 · Decisive Agent** | Autonomous between 2 checkpoints · lead + 4 subagents · guard | Chooses the model like a Principal Data Scientist. A criteria analyst fixes the selection metric, gates, meaningful difference and tie-break from the agreed success metrics before any result is read. A script computes the evidence (paired bootstrap intervals), three analysts assess performance, robustness and operations in parallel, and the lead decides. The memo opens with the agreed success metrics. | Registry + brief + formulation → `05_selection/decision/` (`criteria.json`, `evidence.json`, `assessments/`, `decision.json`, `decision.md`) |
 | **8 · Experimentation DAG Agent** | Autonomous between 2 checkpoints · allowlist guard | Runs a builder that turns the registry into a checked DAG JSON and a fixed interactive HTML page, then writes a short model comparison whose numbers are audited against the DAG. Trains and recommends nothing. | Registry → `06_reports/experimentation_dag.html` + `.json` + `model_comparison.md` |
 
@@ -264,7 +264,7 @@ Each ◇ is a gate the orchestrator checks before it releases the next wave. A f
 
 **Parallelism:** after wave 2, the Explainer and the Data Connector run at the same time. The Explainer can keep running through waves 4 and 5, because nothing waits for it. The EDA agent joins two inputs: the Formulation JSON and the approved Connection map JSON. Inside wave 6, the Decisive Agent runs in a fixed order: the criteria analyst first and alone, then the evidence script, then the performance, robustness and operations analysts in parallel, then the lead's decision. Its guard enforces that order.
 
-**Orchestrator loop** (target behaviour for each agent run; framework TBD):
+**Orchestrator loop** for each agent run (`ds-pipeline`; the statuses it records are section 3.1's):
 
 ```mermaid
 stateDiagram-v2
@@ -283,16 +283,16 @@ stateDiagram-v2
 
 | # | Orchestrator responsibility | Today in this repo | Gap |
 |--:|---|---|---|
-| 1 | Trigger agents in dependency order | The user runs `claude --agent …` stage by stage | TBD |
-| 2 | Pass the correct upstream output | Each agent takes the named file, else the newest dated file upstream. EDA matches the map to the formulation by `agent_metadata.input_file`. | — |
+| 1 | Trigger agents in dependency order | `ds-pipeline` runs stages 1 to 8 in order, one `claude -p --agent` session each; `--from`, `--until` and `--skip` pick the range. By hand, `claude --agent …` stage by stage | — |
+| 2 | Pass the correct upstream output | `ds-pipeline` names the file the previous stage just saved in each agent's first message. By hand, each agent takes the named file, else the newest dated file upstream. EDA matches the map to the formulation by `agent_metadata.input_file`. | — |
 | 3 | Preserve artifact references | `agent_metadata.input_file` in the formulation and connection map; `built_from` lineage in `results/` | Explainer and EDA don't record their inputs (lineage is inferred) |
-| 4 | Validate mandatory outputs | Brief and map saved only on client approval; EDA `build_report.py --strict`; the Decisive Agent's `evidence.py --check-criteria` and `--check-decision`; the DAG builder's data rules and its `--audit` of the summary | No check on the formulation's schema at run time |
-| 5 | Track execution status | `results/<problem>/manifest.json` and `CHANGELOG.md` track versions, not run states | TBD |
-| 6 | Manage parallel branches | Explainer ∥ Connector possible; nothing coordinates them | TBD |
+| 4 | Validate mandatory outputs | `ds-pipeline` sends invalid JSON back to the agent and warns on a missing or incomplete `human_feedback` record; brief and map saved only on client approval; EDA `build_report.py --strict`; the Decisive Agent's `evidence.py --check-criteria` and `--check-decision`; the DAG builder's data rules and its `--audit` of the summary | No check on the formulation's schema at run time |
+| 5 | Track execution status | `.pipeline/<run>/state.json`: each stage's status, session, inputs, output, turns, answers, warnings and cost; `ds-pipeline --status` shows it. `results/<problem>/` tracks versions | — |
+| 6 | Manage parallel branches | Explainer ∥ Connector possible, but `ds-pipeline` runs them one after the other, because both ask the user questions in one place (the chat or the terminal) | TBD |
 | 7 | Block downstream without inputs | Agents stop or ask when an input is missing; EDA refuses an unapproved map | — |
-| 8 | Handle failures and retries | Manual re-run: stages 1–4 add a `-2`, `-3` suffix instead of overwriting | TBD |
+| 8 | Handle failures and retries | `ds-pipeline` retries a dead session twice, continues an agent out of tool-call budget, sends invalid JSON back to be fixed, then marks the stage `BLOCKED` with the reason. Re-running it resumes. A stage re-run by hand adds a `-2`, `-3` suffix instead of overwriting | — |
 | 9 | Keep traceability | Ids carried through: `BM*`, `ML*` → requirements `R*` → sources `S*` → findings `F*` → experiments `EXP_*` → the decision, which cites the `BM*` it serves and the registry's and criteria's sha256; versions in `results/`. The user's words carry `U*` and `UR*` ids in every stage's `human_feedback` record, and each stage lists the earlier ones it honoured in `inherited_from_upstream`. | The registry doesn't yet name the EDA findings it used; `results/` doesn't record `modelling & experimentation/` |
-| 10 | Run the human feedback checkpoints | Each agent asks its checkpoint question and ends its turn, its message marked `Checkpoint 1 of 2` or `Checkpoint 2 of 2`. The session resumes with the reply (`claude --resume <session> "<reply>"`). The test harnesses do this with `test/hitl_lib.sh`. A subagent returns the checkpoint message to its caller. | No persistent UI or queue of open questions; the user answers in the session |
+| 10 | Run the human feedback checkpoints | Each agent asks its checkpoint question and ends its turn, its message marked `Checkpoint 1 of 2` or `Checkpoint 2 of 2`. The session resumes with the reply (`claude --resume <session> "<reply>"`). The test harnesses do this with `test/hitl_lib.sh`. A subagent returns the checkpoint message to its caller. `ds-pipeline` does this for every stage, relaying each question to the terminal, or to the chat with `/pipeline-orchestrator:solve`. | One user at a time: no web UI or shared queue of open questions |
 
 ### 3.1 Human feedback checkpoints
 
@@ -315,7 +315,7 @@ stateDiagram-v2
     HANDED_OFF --> [*]
 ```
 
-**How the states show today, with no orchestrator.** `AWAITING_USER_INPUT` and `AWAITING_USER_FEEDBACK` are an ended turn whose message carries the line `**Checkpoint 1 of 2 · before I start**` or `**Checkpoint 2 of 2 · before I finalize**`. Resuming the session with the user's reply moves on. Checkpoint 2's question is the same for every agent: "Before I finalize this stage and pass the results to the next agent, is there anything you would like me to add, modify or investigate further?"
+**How the states show.** `AWAITING_USER_INPUT` and `AWAITING_USER_FEEDBACK` are an ended turn whose message carries the line `**Checkpoint 1 of 2 · before I start**` or `**Checkpoint 2 of 2 · before I finalize**`. Resuming the session with the user's reply moves on. `ds-pipeline` detects the marker, records the status in its state file, shows the question and resumes the session with the answer. It adds `AWAITING_USER_REPLY` for the screener's and connector's other questions, and `PENDING`, `SKIPPED` and `BLOCKED` around the stage. Checkpoint 2's question is the same for every agent: "Before I finalize this stage and pass the results to the next agent, is there anything you would like me to add, modify or investigate further?"
 
 **Using the user's input.** The agent keeps the words verbatim and classifies each point as a business fact, preference, requirement, hypothesis, technical approach or correction. It applies the point where it belongs, and says plainly when it conflicts with an input or with scientific validity. Nothing is dropped: what a stage can't use goes to `pending_items` or `unresolved_conflicts`, for a later stage.
 
@@ -436,5 +436,5 @@ Every artifact in a dated stage folder (stages 1 to 5, except the audit log and 
 - Numbering follows the repo's stages. The baseline brief's "Agent 4 / Agent 5" are stages 5 and 6 here, and the Data Connector is stage 4.
 - The Screening Agent records no ML opportunities: its prompt forbids solution choices. ML framing starts at stage 2.
 - The formulation's handoff names a "Data Investigation Agent". Stages 4 and 5 together fill that role.
-- The PDS Debate, Explainer, EDA, Decisive and Experimentation DAG agents work on their own between their two checkpoints. Headless, each checkpoint ends the run, and resuming the session with the user's reply continues it. The Decisive Agent is the only one that starts subagents: its lead starts its four analysts, the guard lets it start only those, in order, and only the lead talks to the user. The Screening and Data Connector agents need a live session with the client throughout, so an orchestrator must route every question to a person.
+- The PDS Debate, Explainer, EDA, Decisive and Experimentation DAG agents work on their own between their two checkpoints. Headless, each checkpoint ends the run, and resuming the session with the user's reply continues it. The Decisive Agent is the only one that starts subagents: its lead starts its four analysts, the guard lets it start only those, in order, and only the lead talks to the user. The Screening and Data Connector agents need a live session with the client throughout, so `ds-pipeline` routes every one of their questions to the person at the terminal.
 - Each stage's `human_feedback` record travels with its output. The next agent reads it, honours the user's requirements, and lists them in its own `inherited_from_upstream`.

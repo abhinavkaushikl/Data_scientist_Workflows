@@ -3,7 +3,7 @@
   - without MCP: scripts/probe_sql.py, run as a command;
   - with MCP:    mcp/db_catalog_server.py, spoken to over stdio like Claude Code does.
 
-Builds the grocery database (scripts/build_grocery_db.py at the repo root) in a temporary
+Builds the grocery database (test/fixtures/grocery/scripts/build_grocery_db.py) in a temporary
 folder and checks both routes against it. They must find the same tables and exact row
 counts, report only real date ranges, flag personal columns, enforce read-only, refuse
 passwords without echoing them, and print no cell values. No model calls; needs SQLAlchemy.
@@ -28,7 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN = os.path.dirname(HERE)
 PROBE = os.path.join(PLUGIN, "scripts", "probe_sql.py")
 SERVER = os.path.join(PLUGIN, "mcp", "db_catalog_server.py")
-BUILDER = os.path.normpath(os.path.join(PLUGIN, "..", "..", "scripts", "build_grocery_db.py"))
+BUILDER = os.path.normpath(os.path.join(PLUGIN, "..", "..", "test", "fixtures", "grocery", "scripts", "build_grocery_db.py"))
 results = []
 
 

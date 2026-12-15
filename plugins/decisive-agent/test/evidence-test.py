@@ -23,8 +23,9 @@ import tempfile
 HERE = os.path.dirname(os.path.realpath(__file__))
 PLUGIN = os.path.dirname(HERE)
 REPO = os.path.dirname(os.path.dirname(PLUGIN))
+FIXTURE = os.path.join(REPO, "test", "fixtures", "grocery")  # the grocery example
 SCRIPT = os.path.join(PLUGIN, "scripts", "evidence.py")
-SAMPLE = os.path.join(REPO, "modelling & experimentation")
+SAMPLE = os.path.join(FIXTURE, "modelling & experimentation")
 spec = importlib.util.spec_from_file_location("evidence", SCRIPT)
 E = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(E)
@@ -41,7 +42,7 @@ def project():
     """A temporary project: brief, formulation and a copy of the registry without later outputs."""
     tmp = tempfile.mkdtemp()
     for d in ("briefs", "formulations"):
-        shutil.copytree(os.path.join(REPO, d), os.path.join(tmp, d))
+        shutil.copytree(os.path.join(FIXTURE, d), os.path.join(tmp, d))
     root = os.path.join(tmp, "modelling & experimentation")
     shutil.copytree(SAMPLE, root, ignore=shutil.ignore_patterns("04_models", "05_selection", "06_reports"))
     os.makedirs(os.path.join(root, *E.DECISION_DIR.split(os.sep)), exist_ok=True)
@@ -330,7 +331,7 @@ def main():
               and E.untraced("You asked for under 7.5 ms.", E.evidence_pool(root)) == ["7.5"])
 
         # 7. finalize and the DAG
-        db = os.path.join(REPO, "data", "grocery_delivery.db")
+        db = os.path.join(FIXTURE, "data", "grocery_delivery.db")
         try:
             import sklearn  # noqa: F401
             have_sk = True
@@ -346,7 +347,7 @@ def main():
             d, m, a = valid_decision(ev)
             shutil.rmtree(os.path.join(root, E.DECISION_DIR, "assessments"), ignore_errors=True)
             put_decision(root, d, m, a)
-            r = subprocess.run([sys.executable, os.path.join(REPO, "scripts", "run_grocery_experiments.py"), "--finalize",
+            r = subprocess.run([sys.executable, os.path.join(FIXTURE, "scripts", "run_grocery_experiments.py"), "--finalize",
                                 "--out", root, "--db", db], capture_output=True, text=True)
             sel_path = os.path.join(root, "05_selection", "selection.json")
             ok = r.returncode == 0 and os.path.exists(sel_path)

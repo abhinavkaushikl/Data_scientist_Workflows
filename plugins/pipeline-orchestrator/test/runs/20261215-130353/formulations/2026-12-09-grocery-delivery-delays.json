@@ -1,0 +1,837 @@
+{
+  "agent_metadata": {
+    "agent_name": "Principal Data Scientist Debate Agent",
+    "input_source": "Screening Agent",
+    "input_file": "briefs/2026-12-09-grocery-delivery-delays.json",
+    "scope": "Business-to-ML problem formulation",
+    "actual_data_access_required": false
+  },
+  "domain": {
+    "industry": "Retail / last-mile logistics",
+    "sub_domain": "On-demand grocery delivery: late-order risk prediction for live dispatch, and diagnosis of a delivery-time regression",
+    "business_context": "A regional grocery delivery business (client-stated) delivers physical grocery orders to customers. Customer complaints about orders arriving late, by over an hour, began rising about two months before 2026-12-09. The slowdown is known only through complaints, not through measured delivery times. The client's target is total delivery time (order placed to order delivered) under 45 minutes. Whether this is a customer promise or an internal goal is unknown. The business is assumed to offer on-demand delivery; this is the screener's assumption, unconfirmed.",
+    "stakeholders": [
+      "Dispatch managers (primary users; act during each shift)",
+      "Customers (experience lateness, file complaints)",
+      "Ops IT (would maintain the solution, per the client)",
+      "Drivers (their GPS data is sensitive; use unconfirmed)",
+      "Business leadership (client sponsor; owns the 45-minute target)"
+    ],
+    "operational_workflow": "Proposed understanding, unconfirmed: a customer places an order; the store picks it; dispatch assigns a driver; the driver collects and delivers. Dispatch managers oversee live orders during each shift. Which of these events are timestamped is not known. The actions managers can take when an order is at risk are not known."
+  },
+  "business_problem": {
+    "problem_statement": "Customer complaints about late grocery deliveries (orders arriving over an hour late) have risen over roughly two months. The business wants total delivery time back under its 45-minute target and fewer late-delivery complaints. It needs to know whether and where delivery times actually worsened, and to give dispatch managers live, in-shift warnings of orders at risk of exceeding 45 minutes early enough to act. Warnings can improve outcomes only if managers have effective actions, and those are not yet known.",
+    "business_symptoms": [
+      "Rising customer complaints about late deliveries (client-stated)",
+      "Complaints concern orders arriving late by over an hour (client-stated)",
+      "Rise began about two months before the brief; gradual or sudden is unknown",
+      "Delivery times are perceived as slower, but no measured change has been reported"
+    ],
+    "root_causes": [
+      "Hypothesis (no evidence in brief): order demand grew faster than driver or picker capacity",
+      "Hypothesis (no evidence in brief): staffing, driver or delivery-partner changes",
+      "Hypothesis (no evidence in brief): service-area or zone changes that lengthened travel",
+      "Hypothesis (no evidence in brief): a systems or dispatch-logic change",
+      "Hypothesis (no evidence in brief): seasonal or weather effects in the period",
+      "Hypothesis (no evidence in brief): a change in complaint channels or reporting, rather than in delivery times"
+    ],
+    "affected_processes": [
+      "Order placement and acceptance",
+      "Store picking",
+      "Driver assignment and dispatch",
+      "Last-mile travel and handover",
+      "Customer complaint handling",
+      "Shift staffing (indirectly)"
+    ],
+    "current_decision_process": "Reactive, inferred: dispatch managers notice problems when orders are visibly overdue or customers complain. No systematic early warning exists, per the brief.",
+    "desired_decision_process": "During each shift, dispatch managers see a short, prioritised list of live orders at risk of exceeding 45 minutes total delivery time. The list is limited to a manageable alert budget and comes with enough lead time to act. The actions to take are still to be defined with the managers. Separately, leadership gets a measured diagnosis of when, where and at which stage delivery times worsened."
+  },
+  "business_objectives": [
+    {
+      "objective_id": "BO1",
+      "objective": "Restore total delivery time (placed to delivered) to the 45-minute target and reduce late-delivery complaints.",
+      "priority": "primary",
+      "business_rationale": "This is the client's stated outcome. Complaints are the visible business harm."
+    },
+    {
+      "objective_id": "BO2",
+      "objective": "Give dispatch managers live, in-shift early warnings of orders likely to exceed 45 minutes.",
+      "priority": "primary",
+      "business_rationale": "The client's stated functional requirement. The screener assumes it is the priority. Its value depends on manager actions, which are unknown."
+    },
+    {
+      "objective_id": "BO3",
+      "objective": "Explain the slowdown: establish whether delivery times changed, when, gradually or suddenly, in which segments, at which stage, and alongside which business changes.",
+      "priority": "secondary",
+      "business_rationale": "This is the client's original question. It is sequenced first because it determines whether an operational fix outweighs alerting, and whether historical data represents the present."
+    }
+  ],
+  "business_success_metrics": [
+    {
+      "metric_id": "BM1",
+      "metric_name": "45-minute attainment rate",
+      "metric_type": "primary_outcome",
+      "definition": "Share of delivered orders whose total delivery time (delivered_ts minus placed_ts) is at most 45 minutes. A companion version, BM1b, also counts orders cancelled after 45 minutes had passed without delivery as failures, to avoid survivorship.",
+      "formula": "BM1 = count(delivered orders with delivered_ts - placed_ts <= 45 min) / count(delivered orders); BM1b = count(delivered orders with delivered_ts - placed_ts <= 45 min) / (count(delivered orders) + count(orders cancelled after placed_ts + 45 min without delivery))",
+      "unit": "proportion (0-1)",
+      "measurement_window": "Daily and weekly, compared before and after the slowdown and before and after any rollout",
+      "segmentation": ["zone", "store", "hour of day", "day of week", "order size", "period (before/after slowdown)"],
+      "business_rationale": "Measures the client's 45-minute target directly at order level.",
+      "desired_direction": "increase",
+      "target": null,
+      "target_status": "unknown",
+      "data_requirements": ["order placed timestamp", "order delivered timestamp", "cancellation timestamp and status"],
+      "limitations": [
+        "The 45-minute threshold is client-stated; no target attainment rate was given",
+        "Whether 45 minutes is a customer promise or an internal goal is unknown",
+        "Excluding cancellations biases BM1 upward; report BM1b alongside",
+        "Scheduled (future-slot) orders, if any, need a different reference time"
+      ]
+    },
+    {
+      "metric_id": "BM2",
+      "metric_name": "Late-delivery complaint rate",
+      "metric_type": "primary_outcome",
+      "definition": "Number of customer complaints categorised as late delivery, per 1,000 delivered orders, attributed to the order's delivery date.",
+      "formula": "BM2 = 1000 * count(late-delivery complaints linked to orders delivered in window) / count(orders delivered in window)",
+      "unit": "complaints per 1,000 delivered orders",
+      "measurement_window": "Weekly, attributed by delivery date to handle complaint lag",
+      "segmentation": ["zone", "complaint channel", "total-delivery-time band (<=45, 45-60, >60 min)", "period"],
+      "business_rationale": "The symptom the client actually observes. It can also respond to customer communication without any change in delivery time.",
+      "desired_direction": "decrease",
+      "target": null,
+      "target_status": "unknown",
+      "data_requirements": ["complaints with timestamp, category, channel and order link", "delivered orders"],
+      "limitations": [
+        "Complaint behaviour can change for reasons other than delivery time (channel changes, customer mix)",
+        "Complaints lag delivery, so recent weeks are incomplete",
+        "Complaints cite >60 min while the target is 45 min; the two are not interchangeable"
+      ]
+    },
+    {
+      "metric_id": "BM3",
+      "metric_name": "Total delivery time distribution and severe-lateness share",
+      "metric_type": "diagnostic",
+      "definition": "Median and 90th percentile of total delivery time, and the share of delivered orders with total delivery time over 60 minutes, by period and segment.",
+      "formula": "median(delivered_ts - placed_ts); P90(delivered_ts - placed_ts); share_gt60 = count(delivered_ts - placed_ts > 60 min) / count(delivered orders)",
+      "unit": "minutes; proportion",
+      "measurement_window": "Daily series over the full available history, at least several months before the slowdown",
+      "segmentation": ["zone", "store", "hour of day", "day of week", "period"],
+      "business_rationale": "Establishes whether the slowdown is real and whether it is in the typical order or in the tail. The >60 share links to the complaints.",
+      "desired_direction": "decrease",
+      "target": "Total delivery time under 45 minutes (client-stated; which statistic applies — every order, mean, median or P90 — was not specified)",
+      "target_status": "client_stated",
+      "data_requirements": ["order placed and delivered timestamps"],
+      "limitations": ["Descriptive only; does not identify causes", "Survivorship through cancellations"]
+    },
+    {
+      "metric_id": "BM4",
+      "metric_name": "Alert load per dispatch manager per shift",
+      "metric_type": "operational",
+      "definition": "Number of distinct orders alerted (first alert per order) per dispatch manager per shift.",
+      "formula": "BM4 = count(distinct alerted orders in shift) / count(dispatch managers on shift)",
+      "unit": "alerts per manager per shift",
+      "measurement_window": "Per shift",
+      "segmentation": ["zone", "shift", "day of week"],
+      "business_rationale": "Managers have finite attention. The alert budget sets the operating threshold for any rule or model.",
+      "desired_direction": "within the agreed alert budget",
+      "target": null,
+      "target_status": "unknown",
+      "data_requirements": ["alert log (future)", "manager shift roster"],
+      "limitations": ["The alert budget has not been defined by the client"]
+    },
+    {
+      "metric_id": "BM5",
+      "metric_name": "Late-order warning coverage with lead time",
+      "metric_type": "operational",
+      "definition": "Share of orders that ended up over 45 minutes and received their first alert at least L minutes before the 45-minute mark. L is a business-defined minimum useful lead time.",
+      "formula": "BM5 = count(late orders with first_alert_ts <= placed_ts + 45 min - L) / count(late orders)",
+      "unit": "proportion (0-1)",
+      "measurement_window": "Per shift and weekly",
+      "segmentation": ["zone", "hour of day", "order stage at alert"],
+      "business_rationale": "Whether the warning system actually gives managers a chance to act on the orders that matter.",
+      "desired_direction": "increase",
+      "target": null,
+      "target_status": "unknown",
+      "data_requirements": ["alert log (future)", "order timestamps"],
+      "limitations": ["L is unknown", "High coverage does not imply orders were saved"]
+    },
+    {
+      "metric_id": "BM6",
+      "metric_name": "Cancellation rate",
+      "metric_type": "guardrail",
+      "definition": "Share of placed orders cancelled before delivery, split by who cancelled and the time elapsed.",
+      "formula": "BM6 = count(cancelled orders) / count(placed orders)",
+      "unit": "proportion (0-1)",
+      "measurement_window": "Daily and weekly",
+      "segmentation": ["zone", "cancelling party", "elapsed time at cancellation (<45, >=45 min)"],
+      "business_rationale": "Late orders that are cancelled leave the delivered-order metrics, so attainment can look better while customers are worse off.",
+      "desired_direction": "not increase",
+      "target": null,
+      "target_status": "unknown",
+      "data_requirements": ["cancellations with timestamp and party"],
+      "limitations": ["Cancellation reasons may not be recorded"]
+    },
+    {
+      "metric_id": "BM7",
+      "metric_name": "45-minute attainment among non-alerted orders",
+      "metric_type": "guardrail",
+      "definition": "BM1 computed only over orders that never received an alert.",
+      "formula": "BM7 = count(non-alerted delivered orders with total time <= 45 min) / count(non-alerted delivered orders)",
+      "unit": "proportion (0-1)",
+      "measurement_window": "Per shift and weekly, during rollout",
+      "segmentation": ["zone", "hour of day"],
+      "business_rationale": "Interventions on alerted orders (for example reassigning drivers) can delay other orders. The overall figure can hide this displacement.",
+      "desired_direction": "not decrease",
+      "target": null,
+      "target_status": "unknown",
+      "data_requirements": ["alert log (future)", "order timestamps"],
+      "limitations": ["Only interpretable against a control arm"]
+    },
+    {
+      "metric_id": "BM8",
+      "metric_name": "Alert dismissal-without-action rate",
+      "metric_type": "guardrail",
+      "definition": "Share of alerts that managers dismiss or ignore without recorded action.",
+      "formula": "BM8 = count(alerts with no recorded action) / count(alerts)",
+      "unit": "proportion (0-1)",
+      "measurement_window": "Per shift and weekly",
+      "segmentation": ["manager", "zone", "shift"],
+      "business_rationale": "A proxy for alert fatigue. Too many false or useless alerts erode trust and use.",
+      "desired_direction": "decrease",
+      "target": null,
+      "target_status": "unknown",
+      "data_requirements": ["alert log with action field (future)"],
+      "limitations": ["Depends on workload and on what actions exist, not only on alert quality", "Requires action logging that may not exist"]
+    },
+    {
+      "metric_id": "BM9",
+      "metric_name": "Stage durations",
+      "metric_type": "diagnostic",
+      "definition": "Median and P90 duration of each order stage: placed to picking start, picking, picking end to driver assigned, assigned to picked up, picked up to delivered.",
+      "formula": "For each stage s with start event e1 and end event e2: median(e2_ts - e1_ts), P90(e2_ts - e1_ts)",
+      "unit": "minutes",
+      "measurement_window": "Daily series over full history",
+      "segmentation": ["zone", "store", "hour of day", "period"],
+      "business_rationale": "Locates where in the order's life time was added, which points to a cause and to possible actions.",
+      "desired_direction": "decrease",
+      "target": null,
+      "target_status": "unknown",
+      "data_requirements": ["order event timestamps per stage (capture unconfirmed)"],
+      "limitations": ["Only possible if timestamps capture the stages; unknown"]
+    },
+    {
+      "metric_id": "BM10",
+      "metric_name": "Demand-to-capacity ratio",
+      "metric_type": "diagnostic",
+      "definition": "Orders placed per active driver-hour, by zone and hour.",
+      "formula": "BM10 = count(orders placed in zone-hour) / sum(active driver hours in zone-hour)",
+      "unit": "orders per driver-hour",
+      "measurement_window": "Hourly, aggregated weekly",
+      "segmentation": ["zone", "hour of day", "period"],
+      "business_rationale": "Tests the capacity hypothesis for the slowdown.",
+      "desired_direction": "within capacity (no target defined)",
+      "target": null,
+      "target_status": "unknown",
+      "data_requirements": ["orders", "driver shifts and availability"],
+      "limitations": ["Driver activity data may not exist at this granularity", "Association, not cause"]
+    }
+  ],
+  "ml_problem_formulations": [
+    {
+      "ml_problem_id": "ML1",
+      "problem_type": "binary classification (risk scoring over repeated snapshots of live orders)",
+      "problem_statement": "At scoring time tau during an order's life (at placement, then at each state change or at a fixed interval while less than 45 minutes have elapsed), estimate the probability that the order's total delivery time will exceed 45 minutes. Orders are then ranked for a capped alert list.",
+      "prediction_unit": "order snapshot (order_id, scoring time tau)",
+      "prediction_target": "Indicator that total delivery time exceeds 45 minutes",
+      "prediction_horizon": "From tau to placed_ts + 45 minutes (at most 45 minutes ahead)",
+      "positive_label_definition": "Delivered with delivered_ts - placed_ts > 45 min, or cancelled after placed_ts + 45 min without delivery.",
+      "negative_label_definition": "Delivered with delivered_ts - placed_ts <= 45 min. Excluded from labels and reported separately: orders cancelled before minute 45, and scheduled or future-slot orders until their reference time is defined. Snapshots taken at or after minute 45 are not scored.",
+      "conceptual_label_source": "Order placed, delivered and cancellation timestamps (reported by the client as existing; event coverage unverified).",
+      "label_maturity_requirements": "Labels mature within hours of placement (delivery or cancellation). Allow a short buffer for late-recorded events.",
+      "feature_availability_constraints": [
+        "Only information known at tau may be used: order attributes, events up to tau, zone load and driver availability snapshotted at tau",
+        "Driver assignment, pickup and delivery events after tau must not be used",
+        "Zone and day aggregates must be computed up to tau only",
+        "Driver GPS may be used only if privacy approval is given; the baseline formulation must work without it",
+        "Warnings must reflect conditions within minutes, so inputs must be available live"
+      ],
+      "intended_business_decision": "Which live orders a dispatch manager should look at now, within the alert budget, and (once defined) what action to take.",
+      "why_ml_is_appropriate": "Lateness plausibly depends on several interacting factors (stage progress, zone load, driver availability, store, basket, time). A learned score may rank orders better than a single-factor rule at the same alert budget and lead time. This is unproven. Tuned rule baselines R1 (stage-age), R2 (zone-hour late rate) and R3 (load per available driver) are mandatory comparators, and a model is adopted only if it beats the best rule by a margin agreed in advance (UR1).",
+      "limitations": [
+        "No value unless managers have effective actions",
+        "The base rate shifted with the slowdown; data from before it may misrepresent the present",
+        "Alerts will change future labels (feedback loop)",
+        "Lead time and accuracy trade off; late snapshots are easy but less useful",
+        "Depends on unverified timestamp semantics"
+      ]
+    },
+    {
+      "ml_problem_id": "ML2",
+      "problem_type": "quantile regression (conditional; with right-censoring)",
+      "problem_statement": "At scoring time tau, predict quantiles (for example the median and P90) of the remaining time to delivery. This gives an ETA range and P(total time > T) for any threshold T.",
+      "prediction_unit": "order snapshot (order_id, scoring time tau)",
+      "prediction_target": "delivered_ts - tau, in minutes",
+      "prediction_horizon": "From tau to delivery",
+      "positive_label_definition": "Not applicable (continuous target).",
+      "negative_label_definition": "Not applicable (continuous target). Orders cancelled before delivery are right-censored at the cancellation time.",
+      "conceptual_label_source": "Order placed, delivered and cancellation timestamps (reported, unverified).",
+      "label_maturity_requirements": "Same as ML1: matures within hours.",
+      "feature_availability_constraints": ["Same point-in-time constraints as ML1"],
+      "intended_business_decision": "Alerting against promised windows or a variable threshold, and customer ETA communication. Built only if the 45-minute figure turns out to be one of several thresholds or promised windows.",
+      "why_ml_is_appropriate": "If the threshold is not fixed, a single distributional prediction serves several thresholds without retraining.",
+      "limitations": [
+        "Conditional: not recommended unless the threshold question resolves toward promised windows",
+        "Censoring by cancellation must be handled",
+        "Duplicates ML1 if the threshold stays fixed at 45 minutes"
+      ]
+    },
+    {
+      "ml_problem_id": "ML3",
+      "problem_type": "time-series change-point detection and segment decomposition (diagnostic)",
+      "problem_statement": "Detect whether, when and in which segments the delivery-time distribution (BM3), stage durations (BM9), demand-to-capacity ratio (BM10) and complaint rate (BM2) changed, and whether each change was abrupt or gradual.",
+      "prediction_unit": "daily (or hourly) series per segment: overall, zone, store, stage",
+      "prediction_target": "Change-point locations and magnitudes in each series",
+      "prediction_horizon": "Retrospective (no forecast)",
+      "positive_label_definition": "Not applicable (unsupervised). Dated business changes, if logged, serve as reference events for validation.",
+      "negative_label_definition": "Not applicable (unsupervised).",
+      "conceptual_label_source": "No labels. Validation reference: a dated business change log, if it exists.",
+      "label_maturity_requirements": "Complaint series need a lag buffer, because complaints arrive after delivery.",
+      "feature_availability_constraints": ["Retrospective analysis; no live constraint"],
+      "intended_business_decision": "Whether to pursue an operational fix (staffing, zones, process) and where, and which period of history represents current operations for training ML1.",
+      "why_ml_is_appropriate": "Systematic change-point methods separate real shifts from noise across many segments better than visual inspection. Simple statistical methods may suffice; this is analytical, not a deployed model.",
+      "limitations": [
+        "Finds when and where, not why",
+        "Overlapping changes cannot be separated by this method alone"
+      ]
+    },
+    {
+      "ml_problem_id": "ML4",
+      "problem_type": "causal inference (conditional; quasi-experimental)",
+      "problem_statement": "Estimate the effect of specific dated business changes (for example staffing or zone changes) on total delivery time and lateness, using variation in timing across zones (for example difference-in-differences).",
+      "prediction_unit": "zone x day (or zone x hour)",
+      "prediction_target": "Average change in BM3 and BM1 attributable to each business change",
+      "prediction_horizon": "Retrospective",
+      "positive_label_definition": "Not applicable (effect estimation).",
+      "negative_label_definition": "Not applicable (effect estimation).",
+      "conceptual_label_source": "Delivery outcomes per zone-day, plus a dated business change log (existence unknown).",
+      "label_maturity_requirements": "Enough post-change days per zone to estimate effects.",
+      "feature_availability_constraints": ["Requires a dated record of which change applied to which zone and when"],
+      "intended_business_decision": "Which business change to reverse or mitigate.",
+      "why_ml_is_appropriate": "Correlation in time with a change does not establish cause. A quasi-experimental design is needed to attribute the slowdown.",
+      "limitations": [
+        "Conditional on a change log existing",
+        "Changes that overlap in time and space may not be separable; if so, say so rather than name a cause",
+        "Parallel-trends assumption must be checked"
+      ]
+    }
+  ],
+  "business_to_ml_mapping": [
+    {
+      "mapping_id": "MAP1",
+      "business_metric_id": "BM1",
+      "ml_problem_id": "ML1",
+      "business_decision": "Which live orders managers intervene on during the shift.",
+      "relevant_ml_metrics": [
+        {
+          "metric_name": "Recall at alert budget with minimum lead time L",
+          "formula": "count(late orders whose first alert is at or before placed_ts + 45 - L, with threshold set so alerts per manager per shift = budget) / count(late orders)",
+          "what_it_measures": "Share of late orders flagged early enough to act, at the operating point managers can handle",
+          "why_it_is_relevant": "Only late orders flagged in time can be saved",
+          "limitations": "Threshold-dependent; requires budget and L to be agreed; does not show that intervention works"
+        },
+        {
+          "metric_name": "PR-AUC",
+          "formula": "Area under the precision-recall curve over order-level first-alert scores",
+          "what_it_measures": "Threshold-independent ranking quality for the imbalanced late class",
+          "why_it_is_relevant": "Summarises ranking quality across possible budgets",
+          "limitations": "Ignores lead time and the operating point"
+        }
+      ],
+      "business_connection": "Better ranking leads to more late orders alerted in time, which leads to interventions, which may raise attainment. The final step depends on manager actions, which are unknown.",
+      "validation_method": "Controlled rollout randomised by zone-shift: no alerts vs best rule vs model, compared on BM1 and BM1b.",
+      "relationship_type": "indirect",
+      "causal_relationship_established": false
+    },
+    {
+      "mapping_id": "MAP2",
+      "business_metric_id": "BM2",
+      "ml_problem_id": "ML1",
+      "business_decision": "Intervening on, or proactively informing customers about, at-risk orders.",
+      "relevant_ml_metrics": [
+        {
+          "metric_name": "Recall at alert budget with minimum lead time L, restricted to orders over 60 minutes",
+          "formula": "count(orders over 60 min with first alert at or before placed_ts + 45 - L) / count(orders over 60 min)",
+          "what_it_measures": "Coverage of the severe-lateness tail that drives complaints",
+          "why_it_is_relevant": "Complaints cite deliveries over an hour late",
+          "limitations": "Complaints also depend on factors unrelated to the alert"
+        }
+      ],
+      "business_connection": "Early alerts may allow faster delivery or proactive customer contact, either of which may reduce complaints. Unproven.",
+      "validation_method": "Same controlled rollout; compare BM2 by arm, with a complaint lag buffer.",
+      "relationship_type": "indirect",
+      "causal_relationship_established": false
+    },
+    {
+      "mapping_id": "MAP3",
+      "business_metric_id": "BM2",
+      "ml_problem_id": "ML3",
+      "business_decision": "Whether the complaint rise is explained by a delivery-time change or by something else.",
+      "relevant_ml_metrics": [
+        {
+          "metric_name": "Change-point location agreement between BM2 and BM3 series",
+          "formula": "|t_changepoint(BM2) - t_changepoint(BM3)| in days, per segment",
+          "what_it_measures": "Whether complaints and delivery times changed together",
+          "why_it_is_relevant": "Tests whether the slowdown seen in complaints is real",
+          "limitations": "Coincidence is not cause; complaint lag shifts the dates"
+        }
+      ],
+      "business_connection": "Diagnoses whether the complaint symptom reflects delivery times.",
+      "validation_method": "Compare against dated business changes and complaint-channel changes, if they are logged.",
+      "relationship_type": "indirect",
+      "causal_relationship_established": false
+    },
+    {
+      "mapping_id": "MAP4",
+      "business_metric_id": "BM3",
+      "ml_problem_id": "ML3",
+      "business_decision": "Whether, when and where to target operational fixes.",
+      "relevant_ml_metrics": [
+        {
+          "metric_name": "Detection delay and false-alarm rate",
+          "formula": "Detection delay = t_detected - t_reference_change; false-alarm rate = change points detected in reference-stable periods / length of those periods",
+          "what_it_measures": "Timeliness and reliability of detected shifts",
+          "why_it_is_relevant": "The diagnosis must reflect real shifts, not noise",
+          "limitations": "Needs reference events; without a change log, only plausibility checks are possible"
+        }
+      ],
+      "business_connection": "ML3 directly describes the BM3 series.",
+      "validation_method": "Check against the dated change log, if it exists; review with operations.",
+      "relationship_type": "direct",
+      "causal_relationship_established": false
+    },
+    {
+      "mapping_id": "MAP5",
+      "business_metric_id": "BM3",
+      "ml_problem_id": "ML2",
+      "business_decision": "ETA communication and threshold alerts, if promised windows exist.",
+      "relevant_ml_metrics": [
+        {
+          "metric_name": "Pinball loss",
+          "formula": "mean over snapshots of max(q * (y - yhat_q), (q - 1) * (y - yhat_q)) for each quantile q",
+          "what_it_measures": "Accuracy of each predicted quantile",
+          "why_it_is_relevant": "Quantile accuracy determines the quality of ETA ranges",
+          "limitations": "Not intuitive for the business"
+        },
+        {
+          "metric_name": "P90 coverage",
+          "formula": "share of snapshots with y <= yhat_0.9",
+          "what_it_measures": "Calibration of the upper quantile",
+          "why_it_is_relevant": "Tail estimates drive the risk of lateness",
+          "limitations": "Coverage can be met with very wide intervals"
+        }
+      ],
+      "business_connection": "Conditional formulation. Supports delivery-time expectations.",
+      "validation_method": "Temporal holdout after the slowdown; coverage by segment.",
+      "relationship_type": "indirect",
+      "causal_relationship_established": false
+    },
+    {
+      "mapping_id": "MAP6",
+      "business_metric_id": "BM4",
+      "ml_problem_id": "ML1",
+      "business_decision": "Choosing the alert threshold.",
+      "relevant_ml_metrics": [
+        {
+          "metric_name": "Calibration (Brier score and reliability curve)",
+          "formula": "Brier = mean((p - y)^2); reliability: observed late rate per predicted-probability bin",
+          "what_it_measures": "Whether predicted probabilities match observed rates",
+          "why_it_is_relevant": "Calibrated scores let a threshold translate predictably into alert volume as the base rate moves",
+          "limitations": "Calibration drifts when the base rate shifts"
+        }
+      ],
+      "business_connection": "Alert load is determined directly by the threshold applied to ML1 scores.",
+      "validation_method": "Simulate alert volume per shift on a temporal holdout; monitor live.",
+      "relationship_type": "direct",
+      "causal_relationship_established": false
+    },
+    {
+      "mapping_id": "MAP7",
+      "business_metric_id": "BM5",
+      "ml_problem_id": "ML1",
+      "business_decision": "Whether warnings arrive early enough to act.",
+      "relevant_ml_metrics": [
+        {
+          "metric_name": "Recall as a function of lead time L at the alert budget",
+          "formula": "R(L) = count(late orders with first alert at or before placed_ts + 45 - L) / count(late orders), for a range of L values",
+          "what_it_measures": "The trade-off between lead time and coverage",
+          "why_it_is_relevant": "BM5 is the online counterpart of this offline curve",
+          "limitations": "Offline curves assume managers did not intervene in history"
+        }
+      ],
+      "business_connection": "Direct: BM5 measured live is the deployed version of R(L).",
+      "validation_method": "Compare offline R(L) with live BM5 during rollout.",
+      "relationship_type": "direct",
+      "causal_relationship_established": false
+    },
+    {
+      "mapping_id": "MAP8",
+      "business_metric_id": "BM6",
+      "ml_problem_id": "ML1",
+      "business_decision": "Guarding against harm from interventions or from lateness that leads to cancellation.",
+      "relevant_ml_metrics": [],
+      "business_connection": "Guardrail. No ML metric predicts the effect of the system on cancellations. It is monitored by arm during rollout.",
+      "validation_method": "Compare BM6 by rollout arm.",
+      "relationship_type": "indirect",
+      "causal_relationship_established": false
+    },
+    {
+      "mapping_id": "MAP9",
+      "business_metric_id": "BM7",
+      "ml_problem_id": null,
+      "business_decision": "Whether interventions displace lateness onto other orders.",
+      "relevant_ml_metrics": [],
+      "business_connection": "No direct ML mapping. Displacement is a consequence of manager actions, which offline ML metrics cannot capture.",
+      "validation_method": "Controlled rollout: compare BM7 against the no-alert arm.",
+      "relationship_type": "indirect",
+      "causal_relationship_established": false
+    },
+    {
+      "mapping_id": "MAP10",
+      "business_metric_id": "BM8",
+      "ml_problem_id": "ML1",
+      "business_decision": "Keeping managers' trust in alerts.",
+      "relevant_ml_metrics": [
+        {
+          "metric_name": "Precision at alert budget",
+          "formula": "count(alerted orders that end up late) / count(alerted orders), at the budget threshold",
+          "what_it_measures": "Share of alerts that point to truly late orders",
+          "why_it_is_relevant": "False alerts drive fatigue",
+          "limitations": "Dismissals also depend on workload and on available actions; interventions make true positives look false"
+        }
+      ],
+      "business_connection": "Higher precision should reduce dismissals, other factors equal.",
+      "validation_method": "Track BM8 against precision measured in the no-alert holdout.",
+      "relationship_type": "indirect",
+      "causal_relationship_established": false
+    },
+    {
+      "mapping_id": "MAP11",
+      "business_metric_id": "BM9",
+      "ml_problem_id": "ML3",
+      "business_decision": "Which stage to fix.",
+      "relevant_ml_metrics": [
+        {
+          "metric_name": "Per-stage change-point magnitude",
+          "formula": "median stage duration after change point minus median stage duration before change point",
+          "what_it_measures": "How much each stage contributed to the slowdown",
+          "why_it_is_relevant": "Locates the bottleneck",
+          "limitations": "Requires stage timestamps, whose existence is unknown"
+        }
+      ],
+      "business_connection": "Direct decomposition of where time was added.",
+      "validation_method": "Review with operations; check that stage sums reconcile with BM3.",
+      "relationship_type": "direct",
+      "causal_relationship_established": false
+    },
+    {
+      "mapping_id": "MAP12",
+      "business_metric_id": "BM10",
+      "ml_problem_id": "ML4",
+      "business_decision": "Whether capacity changes caused the slowdown and should be reversed.",
+      "relevant_ml_metrics": [],
+      "business_connection": "Causal estimation has no predictive metric. Validity rests on pre-trend checks, placebo dates and zones, and sensitivity to overlapping changes.",
+      "validation_method": "Difference-in-differences diagnostics, if a change log exists.",
+      "relationship_type": "indirect",
+      "causal_relationship_established": false
+    },
+    {
+      "mapping_id": "MAP13",
+      "business_metric_id": "BM10",
+      "ml_problem_id": "ML3",
+      "business_decision": "Where capacity strain appears.",
+      "relevant_ml_metrics": [
+        {
+          "metric_name": "Change-point co-location of BM10 with BM3",
+          "formula": "|t_changepoint(BM10) - t_changepoint(BM3)| per zone",
+          "what_it_measures": "Whether capacity strain and the slowdown coincide",
+          "why_it_is_relevant": "Tests the capacity hypothesis",
+          "limitations": "Coincidence is not cause"
+        }
+      ],
+      "business_connection": "Diagnostic association only.",
+      "validation_method": "Escalate to ML4 if a change log exists.",
+      "relationship_type": "indirect",
+      "causal_relationship_established": false
+    }
+  ],
+  "guardrail_metrics": [
+    {
+      "metric_name": "Cancellation rate (BM6)",
+      "definition": "Share of placed orders cancelled before delivery.",
+      "formula": "count(cancelled orders) / count(placed orders)",
+      "reason_for_monitoring": "Survivorship: late orders that are cancelled can inflate attainment.",
+      "acceptable_threshold": null,
+      "threshold_status": "unknown"
+    },
+    {
+      "metric_name": "45-minute attainment among non-alerted orders (BM7)",
+      "definition": "BM1 over orders never alerted.",
+      "formula": "count(non-alerted delivered orders with total time <= 45 min) / count(non-alerted delivered orders)",
+      "reason_for_monitoring": "Interventions may displace lateness onto other orders.",
+      "acceptable_threshold": null,
+      "threshold_status": "unknown"
+    },
+    {
+      "metric_name": "Alert dismissal-without-action rate (BM8)",
+      "definition": "Share of alerts dismissed without recorded action.",
+      "formula": "count(alerts with no recorded action) / count(alerts)",
+      "reason_for_monitoring": "Alert fatigue erodes adoption.",
+      "acceptable_threshold": null,
+      "threshold_status": "unknown"
+    }
+  ],
+  "operational_metrics": [
+    {
+      "metric_name": "Alert load per dispatch manager per shift (BM4)",
+      "definition": "Distinct alerted orders per manager per shift.",
+      "business_relevance": "Sets the operating threshold within manager capacity.",
+      "associated_ml_problem_id": "ML1"
+    },
+    {
+      "metric_name": "Late-order warning coverage with lead time (BM5)",
+      "definition": "Share of late orders alerted at least L minutes before the 45-minute mark.",
+      "business_relevance": "Whether warnings arrive in time to act.",
+      "associated_ml_problem_id": "ML1"
+    }
+  ],
+  "conceptual_data_requirements": [
+    {
+      "ml_problem_id": "ML1",
+      "expected_data_sources": [
+        "Order records with placed, delivered and cancelled timestamps (reported by the client as existing; event coverage unverified)",
+        "Order event log: accepted, picking start and end, driver assigned, picked up (proposed; unverified)",
+        "Store and zone reference data (proposed)",
+        "Driver shifts and availability over time (proposed)",
+        "Dispatch assignments (proposed)",
+        "Calendar, holidays and weather (proposed)",
+        "Driver GPS (exists per the client; use unconfirmed and conditional on privacy approval)"
+      ],
+      "required_entities": ["order", "order event", "store", "zone", "driver shift", "dispatch assignment"],
+      "potential_labels": ["Total delivery time > 45 min (including cancelled after 45 min)", "Total delivery time > 60 min (severe tail, for analysis)"],
+      "historical_coverage_requirements": [
+        "Several months before the slowdown and all data since, to cover the shift",
+        "Enough post-shift weeks for a temporal validation and test split",
+        "Full weekday and hour cycles"
+      ],
+      "conceptual_feature_categories": [
+        "Order attributes known at placement (size, store, zone, time)",
+        "Order progress at tau (stage reached, elapsed time in stage)",
+        "Zone load at tau (open orders, queue)",
+        "Driver availability at tau",
+        "Recent zone-hour late rates computed up to tau",
+        "Calendar and weather",
+        "GPS-derived travel progress (conditional)"
+      ],
+      "label_maturity_requirements": "Hours after placement; a buffer for late-recorded events.",
+      "potential_leakage_risks": [
+        "Delivered or cancelled timestamps",
+        "Complaints",
+        "Any event after tau, including driver assignment if not yet made",
+        "Zone or day aggregates computed with post-tau data",
+        "Random (non-temporal) splits across the shift"
+      ],
+      "potential_biases": [
+        "Survivorship through cancellations",
+        "Historical labels already shaped by dispatchers' interventions",
+        "Base-rate shift around the slowdown",
+        "Snapshot over-representation of long-running orders"
+      ],
+      "empirical_validation_required": true
+    },
+    {
+      "ml_problem_id": "ML2",
+      "expected_data_sources": ["Same as ML1", "Promised delivery windows, if they exist (unknown)"],
+      "required_entities": ["order", "order event"],
+      "potential_labels": ["Remaining time to delivery (minutes), right-censored at cancellation"],
+      "historical_coverage_requirements": ["Same as ML1"],
+      "conceptual_feature_categories": ["Same as ML1"],
+      "label_maturity_requirements": "Hours after placement.",
+      "potential_leakage_risks": ["Same as ML1"],
+      "potential_biases": ["Censoring through cancellations", "Same as ML1"],
+      "empirical_validation_required": true
+    },
+    {
+      "ml_problem_id": "ML3",
+      "expected_data_sources": [
+        "Order timestamps (BM3, BM9)",
+        "Complaints with timestamp, category, channel and order link (proposed)",
+        "Driver shifts (BM10)",
+        "Dated business change log (existence unknown)"
+      ],
+      "required_entities": ["order", "complaint", "zone", "store", "driver shift", "business change"],
+      "potential_labels": ["None (unsupervised); dated changes as reference events"],
+      "historical_coverage_requirements": ["At least several months before the slowdown, to establish a stable baseline"],
+      "conceptual_feature_categories": ["Daily and segment-level series of BM2, BM3, BM9 and BM10"],
+      "label_maturity_requirements": "Complaint series need a lag buffer.",
+      "potential_leakage_risks": ["Not applicable in the predictive sense"],
+      "potential_biases": ["Complaint channel or recording changes", "Survivorship through cancellations"],
+      "empirical_validation_required": true
+    },
+    {
+      "ml_problem_id": "ML4",
+      "expected_data_sources": ["Zone-day outcomes from order timestamps", "Dated business change log with the zones affected (existence unknown)"],
+      "required_entities": ["zone", "day", "business change"],
+      "potential_labels": ["Zone-day median and P90 total delivery time; BM1"],
+      "historical_coverage_requirements": ["Pre-change and post-change windows per zone"],
+      "conceptual_feature_categories": ["Treatment timing per zone", "Zone-level controls (volume, weather)"],
+      "label_maturity_requirements": "Sufficient post-change days.",
+      "potential_leakage_risks": ["Not applicable in the predictive sense"],
+      "potential_biases": ["Overlapping changes", "Non-parallel pre-trends", "Changes targeted at zones already deteriorating"],
+      "empirical_validation_required": true
+    }
+  ],
+  "evaluation_strategy": {
+    "offline_evaluation": [
+      "ML1: recall at alert budget with minimum lead time L (primary), precision at budget, recall-versus-L curve, PR-AUC, Brier score and calibration curve, ROC-AUC (secondary); evaluated at order level on first alert",
+      "Mandatory rule baselines for ML1, tuned on the same training window: R1 stage-age rule, R2 zone-hour recent late-rate rule, R3 open orders per available driver rule",
+      "Model versus rule compared at the same alert budget, scoring times and L; a model is adopted only if it exceeds the best rule by a margin agreed in advance (margin not set); ties go to the rule (Ops IT maintainability)",
+      "ML2 (if built): pinball loss, P90 coverage, median MAE, signed bias",
+      "ML3: detection delay and false-alarm rate against dated changes, where available",
+      "ML4 (if built): pre-trend, placebo and sensitivity checks"
+    ],
+    "online_evaluation": [
+      "Live BM4 alert load and BM5 coverage compared with offline expectations",
+      "Live precision and calibration drift monitored against the no-alert holdout"
+    ],
+    "business_impact_evaluation": [
+      "Controlled rollout randomised by zone-shift: no alerts vs best rule vs model, measured on BM1, BM1b, BM2, with BM6, BM7 and BM8 as guardrails",
+      "No business impact is claimed from offline metrics alone"
+    ],
+    "temporal_validation_requirements": [
+      "Strictly time-ordered splits; validation and test periods after the slowdown",
+      "Point-in-time feature reconstruction at each tau",
+      "Report performance before vs after the shift and month by month"
+    ],
+    "segmentation_requirements": ["zone", "store", "hour of day", "day of week", "order stage at tau", "period"],
+    "experimentation_requirements": [
+      "Manager actions must be defined before an impact experiment",
+      "Keep a persistent no-alert holdout to collect unbiased labels and measure impact",
+      "Complaint lag buffer before reading BM2"
+    ]
+  },
+  "scientific_risks": [
+    {"risk": "Base-rate and concept shift around the slowdown", "potential_impact": "Models trained on earlier data underestimate risk and are miscalibrated", "mitigation": "Use ML3 to locate the shift; validate after the shift; monitor calibration"},
+    {"risk": "Feedback loop from interventions", "potential_impact": "Saved orders look like false positives; retraining labels are contaminated", "mitigation": "Persistent no-alert holdout; log interventions"},
+    {"risk": "Label ambiguity (45 min vs promise; scheduled orders; cancellations)", "potential_impact": "Wrong target", "mitigation": "Resolve open questions; explicit inclusion and exclusion rules"},
+    {"risk": "Unknown timestamp semantics", "potential_impact": "Stage features and labels may be wrong", "mitigation": "Verify the event definitions (Data Investigation Agent)"},
+    {"risk": "Leakage of post-tau information", "potential_impact": "Inflated offline metrics", "mitigation": "Point-in-time feature construction and audits"},
+    {"risk": "Survivorship through cancellations", "potential_impact": "Attainment overstated", "mitigation": "BM1b and BM6 guardrail"},
+    {"risk": "Complaint lag and channel changes", "potential_impact": "Misreading BM2 and the diagnosis", "mitigation": "Attribute by delivery date; segment by channel"},
+    {"risk": "Confounding of overlapping business changes", "potential_impact": "False attribution of cause", "mitigation": "ML4 with placebo tests; report as unresolved if changes cannot be separated"},
+    {"risk": "Inappropriate evaluation population (snapshots vs orders)", "potential_impact": "Long orders over-weighted", "mitigation": "Order-level, first-alert evaluation"},
+    {"risk": "Unknown operating point (budget, L)", "potential_impact": "Cannot tune the threshold or compare rule and model fairly", "mitigation": "Obtain from dispatch managers; report curves meanwhile"},
+    {"risk": "GPS privacy", "potential_impact": "Compliance harm; dependency on data that may be withdrawn", "mitigation": "Baseline formulation without GPS; use only after approval"}
+  ],
+  "assumptions": [
+    {"assumption": "The business offers on-demand delivery", "reason": "Screener assumption from the 45-minute target", "validation_required": true},
+    {"assumption": "Total delivery time is measured from order placed to order delivered", "reason": "Client clarified the 45-minute target refers to total delivery time", "validation_required": true},
+    {"assumption": "Orders cancelled after 45 minutes count as late; those cancelled earlier are excluded from ML1 labels", "reason": "Avoids survivorship and unobserved outcomes", "validation_required": true},
+    {"assumption": "Complaints citing 'over an hour' refer to total delivery time", "reason": "Screener assumption, unconfirmed", "validation_required": true},
+    {"assumption": "Warnings are the priority, but diagnosis is sequenced first", "reason": "Screener assumption on priority; scientists' sequencing decision", "validation_required": true},
+    {"assumption": "A simple rule may be sufficient (user's hypothesis, U1)", "reason": "Raised by the user at checkpoint 1; to be tested by the rule-versus-model comparison", "validation_required": true},
+    {"assumption": "Dispatch managers will have at least one effective action (reassign, expedite or notify the customer)", "reason": "Needed for any business impact; actions are unknown", "validation_required": true}
+  ],
+  "open_questions": [
+    "Which order events do the timestamps capture?",
+    "Is 45 minutes a customer-facing promise or an internal goal? Are there scheduled orders or promised windows?",
+    "What actions can dispatch managers take after a warning?",
+    "How many alerts per manager per shift are manageable (alert budget)?",
+    "What is the minimum useful lead time L before the 45-minute mark?",
+    "By what margin must a model beat the best rule to justify adopting it?",
+    "Should orders cancelled after 45 minutes count as late?",
+    "Did anything change in the business around two months ago, and is there a dated change log?",
+    "Did complaint channels or recording change?",
+    "Can driver GPS data be used, and under what conditions?",
+    "Where should managers see warnings?",
+    "Do security, fairness, scale, reliability or cost carry constraints?",
+    "Should the best tuned rule ship first, or should rule and model be compared offline before any rollout?"
+  ],
+  "scientist_agreement": {
+    "business_problem": "Late-delivery complaints have risen over about two months. The business wants total delivery time under 45 minutes, fewer late complaints, a measured diagnosis of the slowdown, and live early warnings for dispatch managers. Warnings help only if managers have effective actions.",
+    "primary_business_success_metrics": ["BM1 45-minute attainment rate (with BM1b counting late cancellations)", "BM2 late-delivery complaint rate"],
+    "identified_ml_problems": ["ML1 late-order risk classification on live snapshots (recommended)", "ML2 remaining-time quantile regression (conditional)", "ML3 change-point diagnosis (first in sequence)", "ML4 causal attribution (conditional on a change log)"],
+    "recommended_problem_formulation": "First run ML3 to measure and locate the slowdown. Then evaluate ML1 against tuned rule baselines R1 to R3 at the same alert budget and minimum lead time. Adopt a model only if it beats the best rule by a margin agreed in advance; otherwise the rule wins. Claim business impact only through a controlled rollout with a no-alert holdout.",
+    "unresolved_disagreements": ["DS-A would ship the best tuned rule first while the model is built; DS-B wants rule and model compared offline first so the first rollout has a clean control arm. The client decides."],
+    "unresolved_decisions": ["Alert budget", "Minimum lead time L", "Margin a model must exceed the rule by", "Manager actions", "45 minutes: promise or goal", "Treatment of scheduled and cancelled orders", "GPS use", "Whether ML2 and ML4 are built"]
+  },
+  "downstream_handoff": {
+    "next_agent": "Data Investigation Agent",
+    "required_next_steps": [
+      "Discover and verify actual data sources",
+      "Investigate data quality and historical coverage",
+      "Validate target labels and label maturity",
+      "Perform exploratory data analysis",
+      "Assess selection bias and data leakage",
+      "Validate conceptual ML feasibility"
+    ],
+    "items_requiring_empirical_validation": [
+      "Which order events are timestamped, and their semantics",
+      "Whether delivery times actually changed, when, where, gradually or suddenly (BM3, ML3)",
+      "Stage-level durations, if available (BM9)",
+      "Whether a dated business change log exists, and whether its changes overlap",
+      "Complaint data: linkage to orders, category, channel, lag, and channel changes",
+      "Cancellation patterns and timing relative to 45 minutes",
+      "Late-order base rate before and after the shift",
+      "Availability of point-in-time driver availability and zone load",
+      "Whether scheduled orders exist",
+      "Feasibility of tuning rule baselines R1 to R3"
+    ]
+  },
+  "human_feedback": {
+    "checkpoint_1": {
+      "status": "completed",
+      "question": "Before we start the business-to-ML discussion, do you have any additional domain knowledge, business assumptions, metric preferences or specific aspects you want the two scientists to challenge?",
+      "user_input": [
+        {
+          "id": "U1",
+          "verbatim": "Please have the scientists challenge whether a model is needed at all, or whether a simple rule would do.",
+          "kind": "hypothesis",
+          "affects": "Debate topic 5; ML1 justification; offline evaluation strategy; scientist agreement",
+          "handling": "Debated as topic 5. Rules R1 (stage-age), R2 (zone-hour late rate) and R3 (load per available driver) are mandatory tuned baselines, compared with any model at the same alert budget, scoring times and lead time. A model is adopted only if it beats the best rule by a margin agreed in advance, and ties go to the rule. 'Neither rule nor model' is kept as a possible outcome. The hypothesis is recorded in assumptions for empirical testing."
+        }
+      ],
+      "incorporated_requirements": ["U1: rule baselines mandatory; model must beat the best tuned rule by an agreed margin (UR1)"],
+      "pending_items": ["U1: the margin a model must exceed the rule by is not set; listed as an open question"]
+    },
+    "checkpoint_2": {
+      "status": "completed",
+      "question": "Before I finalize this stage and pass the results to the next agent, is there anything you would like me to add, modify or investigate further?",
+      "summary_presented": "Summarised the investigation, findings (slowdown unmeasured, actions unknown, causes hypothetical), decisions (ML1 core, ML3 first, ML2 and ML4 conditional, BM1 and BM2 primary), the rule-versus-model recommendation, and the unresolved items.",
+      "user_input": [
+        {
+          "id": "U2",
+          "verbatim": "No changes, please finalize.",
+          "kind": "no_additional_input",
+          "affects": "Finalization",
+          "handling": "Finalized without changes."
+        }
+      ],
+      "modifications_requested": [],
+      "incorporated_changes": [],
+      "pending_items": []
+    },
+    "user_requirements": [
+      {
+        "id": "UR1",
+        "from": "U1",
+        "requirement": "Test whether a model is needed at all: tuned simple rules are mandatory baselines, and a model is adopted only if it beats the best rule at the same operating point by a margin agreed in advance.",
+        "status": "incorporated",
+        "where": "Debate topic 5; ml_problem_formulations ML1.why_ml_is_appropriate; evaluation_strategy.offline_evaluation; scientist_agreement.recommended_problem_formulation; assumptions"
+      }
+    ],
+    "inherited_from_upstream": [],
+    "priority_decisions": ["U1 made the rule-versus-model comparison a gate before any model adoption, ahead of model development choices."],
+    "unresolved_conflicts": []
+  }
+}

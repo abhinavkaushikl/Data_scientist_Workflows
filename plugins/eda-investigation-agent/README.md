@@ -149,7 +149,7 @@ With uv, `uv run --no-project --with numpy --with scipy --with statsmodels pytho
 runs the full reference comparison.
 
 `agent-test.sh` builds the grocery database in `test/runs/<id>/data/` with
-`scripts/build_grocery_db.py`, copies in the newest formulation, and writes a connection map for it
+`test/fixtures/grocery/scripts/build_grocery_db.py`, copies in the newest formulation, and writes a connection map for it
 the way the Data Connector would ([test/fixtures/make_connection_map.py](test/fixtures/make_connection_map.py)).
 In that map the GPS pings are not approved and the personal columns are flagged. It then runs the agent
 headless with `--strict-mcp-config`, through its two checkpoints: `test/hitl_lib.sh` resumes the session with a fixed reply at each. At checkpoint 1 the test's user asks whether late deliveries differ between weekdays and weekends, a question the answer key doesn't depend on.

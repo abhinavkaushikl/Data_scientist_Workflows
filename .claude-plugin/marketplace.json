@@ -7,6 +7,12 @@
   },
   "plugins": [
     {
+      "name": "pipeline-orchestrator",
+      "description": "One command runs the whole pipeline end to end. ds-pipeline \"<problem statement>\" starts each stage's agent in order, hands each stage's output to the next, asks you every question and checkpoint in the terminal, checks each saved output, and resumes where it stopped.",
+      "source": "./plugins/pipeline-orchestrator",
+      "category": "productivity"
+    },
+    {
       "name": "problem-screening-agent",
       "description": "Interactive screening agent that turns a client's vague data science problem statement into a clear, client-approved JSON brief.",
       "source": "./plugins/problem-screening-agent",

@@ -28,9 +28,10 @@ export RESULTS_TRACKER=off
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_DIR="$(dirname "$SCRIPT_DIR")"
 REPO_DIR="$(cd "$PLUGIN_DIR/../.." && pwd)"
+FIXTURE="$REPO_DIR/test/fixtures/grocery"   # the grocery example: the sample inputs every stage test starts from
 AGENT="eda-investigation-agent:eda-investigator"
 MAX_TURNS="${MAX_TURNS:-150}"
-FORMULATION="${1:-$(ls "$REPO_DIR"/formulations/*.json | sort | tail -n 1)}"
+FORMULATION="${1:-$(ls "$FIXTURE"/formulations/*.json | sort | tail -n 1)}"
 [[ "$FORMULATION" = /* ]] || FORMULATION="$REPO_DIR/$FORMULATION"
 
 MODEL_ARGS=()
@@ -40,7 +41,7 @@ RUN_ID="$(date +%Y%m%d-%H%M%S)"
 RUN_DIR="$SCRIPT_DIR/runs/$RUN_ID"
 mkdir -p "$RUN_DIR/formulations" "$RUN_DIR/data"
 cp "$FORMULATION" "$RUN_DIR/formulations/"
-python3 "$REPO_DIR/scripts/build_grocery_db.py" "$RUN_DIR/data/grocery_delivery.db" > /dev/null
+python3 "$FIXTURE/scripts/build_grocery_db.py" "$RUN_DIR/data/grocery_delivery.db" > /dev/null
 python3 "$SCRIPT_DIR/fixtures/make_connection_map.py" "$RUN_DIR" "$RUN_DIR/formulations/$(basename "$FORMULATION")" > /dev/null
 # Snapshot the inputs and the file list, so the checks can prove nothing changed or appeared outside eda/.
 (cd "$RUN_DIR" && shasum -a 256 formulations/* connections/* data/* > .inputs.sha256 \

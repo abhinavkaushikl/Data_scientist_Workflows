@@ -1,3 +1,6 @@
 data/*.db
+test/fixtures/grocery/data/*.db
+test/fixtures/grocery/results/.lock
+test/fixtures/grocery/results/.tracker.log
 results/.lock
 results/.tracker.log

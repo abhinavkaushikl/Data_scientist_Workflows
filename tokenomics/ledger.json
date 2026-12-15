@@ -427,18 +427,18 @@
    "completed": true,
    "where": "repo root",
    "start": "2026-12-10T19:40:12.776Z",
-   "end": "2026-12-14T07:38:07.476Z",
+   "end": "2026-12-15T07:50:00.044Z",
    "models": {
     "claude-opus-5-5": {
-     "input": 1314,
-     "output": 981525,
-     "cache_read": 133715977,
+     "input": 1602,
+     "output": 1126788,
+     "cache_read": 155115439,
      "cache_write_5m": 0,
-     "cache_write_1h": 2544208,
-     "api_calls": 634
+     "cache_write_1h": 3420494,
+     "api_calls": 767
     }
    },
-   "cost_usd": 66.732615
+   "cost_usd": 80.929208
   },
   "5fde3914-5b48-4a52-af45-34da298959e2": {
    "key": "5fde3914-5b48-4a52-af45-34da298959e2",
@@ -1187,6 +1187,358 @@
     }
    },
    "cost_usd": 0.229098
+  },
+  "9af4bce6-28c4-41a9-97b9-938f34d6691c": {
+   "key": "9af4bce6-28c4-41a9-97b9-938f34d6691c",
+   "session": "9af4bce6",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "problem-formulation-agent:formulation-debate",
+   "completed": true,
+   "where": "problem-formulation-agent test run 20261214-170613",
+   "start": "2026-12-14T11:36:14.547Z",
+   "end": "2026-12-14T11:51:09.453Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 18,
+     "output": 106933,
+     "cache_read": 366162,
+     "cache_write_5m": 0,
+     "cache_write_1h": 135150,
+     "api_calls": 7
+    }
+   },
+   "cost_usd": 3.293164
+  },
+  "4ec5c5a8-fdc9-486c-911a-8171986e072f": {
+   "key": "4ec5c5a8-fdc9-486c-911a-8171986e072f",
+   "session": "4ec5c5a8",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "decisive-agent:decisive",
+   "completed": true,
+   "where": "decisive-agent test run 20261214-170613",
+   "start": "2026-12-14T11:36:14.547Z",
+   "end": "2026-12-14T11:47:31.201Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 54,
+     "output": 41345,
+     "cache_read": 2009373,
+     "cache_write_5m": 0,
+     "cache_write_1h": 157241,
+     "api_calls": 21
+    }
+   },
+   "cost_usd": 2.486919
+  },
+  "4ec5c5a8-fdc9-486c-911a-8171986e072f/agent-a8879d5c5860bb8a4": {
+   "key": "4ec5c5a8-fdc9-486c-911a-8171986e072f/agent-a8879d5c5860bb8a4",
+   "session": "4ec5c5a8",
+   "subagent": "decisive-agent:criteria-analyst",
+   "kind": "agent",
+   "agent": "decisive-agent:criteria-analyst",
+   "completed": true,
+   "where": "decisive-agent test run 20261214-170613",
+   "start": "2026-12-14T11:36:57.258Z",
+   "end": "2026-12-14T11:40:00.740Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 16,
+     "output": 23126,
+     "cache_read": 417903,
+     "cache_write_5m": 88151,
+     "cache_write_1h": 0,
+     "api_calls": 8
+    }
+   },
+   "cost_usd": 0.98692
+  },
+  "4ec5c5a8-fdc9-486c-911a-8171986e072f/agent-a26b1ba8d4acd2503": {
+   "key": "4ec5c5a8-fdc9-486c-911a-8171986e072f/agent-a26b1ba8d4acd2503",
+   "session": "4ec5c5a8",
+   "subagent": "decisive-agent:performance-analyst",
+   "kind": "agent",
+   "agent": "decisive-agent:performance-analyst",
+   "completed": true,
+   "where": "decisive-agent test run 20261214-170613",
+   "start": "2026-12-14T11:40:27.730Z",
+   "end": "2026-12-14T11:43:13.033Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 12,
+     "output": 21816,
+     "cache_read": 249396,
+     "cache_write_5m": 66091,
+     "cache_write_1h": 0,
+     "api_calls": 6
+    }
+   },
+   "cost_usd": 0.816702
+  },
+  "4ec5c5a8-fdc9-486c-911a-8171986e072f/agent-a0220b23da5d350a1": {
+   "key": "4ec5c5a8-fdc9-486c-911a-8171986e072f/agent-a0220b23da5d350a1",
+   "session": "4ec5c5a8",
+   "subagent": "decisive-agent:robustness-analyst",
+   "kind": "agent",
+   "agent": "decisive-agent:robustness-analyst",
+   "completed": true,
+   "where": "decisive-agent test run 20261214-170613",
+   "start": "2026-12-14T11:40:32.561Z",
+   "end": "2026-12-14T11:43:02.023Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 14,
+     "output": 17708,
+     "cache_read": 271635,
+     "cache_write_5m": 61200,
+     "cache_write_1h": 0,
+     "api_calls": 7
+    }
+   },
+   "cost_usd": 0.714543
+  },
+  "4ec5c5a8-fdc9-486c-911a-8171986e072f/agent-aa9bf72b486edfd9a": {
+   "key": "4ec5c5a8-fdc9-486c-911a-8171986e072f/agent-aa9bf72b486edfd9a",
+   "session": "4ec5c5a8",
+   "subagent": "decisive-agent:operations-analyst",
+   "kind": "agent",
+   "agent": "decisive-agent:operations-analyst",
+   "completed": true,
+   "where": "decisive-agent test run 20261214-170613",
+   "start": "2026-12-14T11:40:37.424Z",
+   "end": "2026-12-14T11:43:12.562Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 20,
+     "output": 17527,
+     "cache_read": 546051,
+     "cache_write_5m": 82719,
+     "cache_write_1h": 0,
+     "api_calls": 10
+    }
+   },
+   "cost_usd": 0.873425
+  },
+  "00f2c665-a265-4b73-afd9-158eb35441ff": {
+   "key": "00f2c665-a265-4b73-afd9-158eb35441ff",
+   "session": "00f2c665",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "formulation-explainer-agent:formulation-explainer",
+   "completed": false,
+   "where": "formulation-explainer-agent test run 20261214-171758",
+   "start": "2026-12-14T11:47:58.734Z",
+   "end": "2026-12-14T11:55:59.271Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 14,
+     "output": 56446,
+     "cache_read": 290920,
+     "cache_write_5m": 0,
+     "cache_write_1h": 109196,
+     "api_calls": 5
+    }
+   },
+   "cost_usd": 2.060728
+  },
+  "f78f6440-2826-4763-b096-2b2d8fe86353": {
+   "key": "f78f6440-2826-4763-b096-2b2d8fe86353",
+   "session": "f78f6440",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "data-connector-agent:data-connector",
+   "completed": false,
+   "where": "data-connector-agent test run 20261214-172120",
+   "start": "2026-12-14T11:51:20.726Z",
+   "end": "2026-12-14T11:51:24.147Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 2,
+     "output": 225,
+     "cache_read": 0,
+     "cache_write_5m": 0,
+     "cache_write_1h": 59918,
+     "api_calls": 1
+    }
+   },
+   "cost_usd": 0.483852
+  },
+  "df9cc0b6-319c-460c-bd1e-c79f9f8f82d4": {
+   "key": "df9cc0b6-319c-460c-bd1e-c79f9f8f82d4",
+   "session": "df9cc0b6",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "problem-screening-agent:problem-screener",
+   "completed": false,
+   "where": "problem-screening-agent test run 20261214-172120",
+   "start": "2026-12-14T11:51:20.726Z",
+   "end": "2026-12-14T11:51:40.550Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 2,
+     "output": 1830,
+     "cache_read": 0,
+     "cache_write_5m": 0,
+     "cache_write_1h": 22561,
+     "api_calls": 1
+    }
+   },
+   "cost_usd": 0.217096
+  },
+  "9731c5b1-1ae8-4d75-82e8-4499ece2f740": {
+   "key": "9731c5b1-1ae8-4d75-82e8-4499ece2f740",
+   "session": "9731c5b1",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "problem-screening-agent:problem-screener",
+   "completed": true,
+   "where": "problem-screening-agent test run 20261215-122508",
+   "start": "2026-12-15T06:55:09.583Z",
+   "end": "2026-12-15T07:00:23.495Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 84,
+     "output": 26717,
+     "cache_read": 914024,
+     "cache_write_5m": 0,
+     "cache_write_1h": 62287,
+     "api_calls": 22
+    }
+   },
+   "cost_usd": 1.215777
+  },
+  "d7d2b6de-4206-4578-aa81-5d42c7b30d34": {
+   "key": "d7d2b6de-4206-4578-aa81-5d42c7b30d34",
+   "session": "d7d2b6de",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "data-connector-agent:data-connector",
+   "completed": false,
+   "where": "data-connector-agent test run 20261215-122508",
+   "start": "2026-12-15T06:55:09.586Z",
+   "end": "2026-12-15T07:03:36.950Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 80,
+     "output": 52826,
+     "cache_read": 3051467,
+     "cache_write_5m": 0,
+     "cache_write_1h": 171506,
+     "api_calls": 26
+    }
+   },
+   "cost_usd": 3.039181
+  },
+  "b3cc723f-75dc-428d-9122-da49f9e4eb53": {
+   "key": "b3cc723f-75dc-428d-9122-da49f9e4eb53",
+   "session": "b3cc723f",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "formulation-explainer-agent:formulation-explainer",
+   "completed": false,
+   "where": "formulation-explainer-agent test run 20261215-122508",
+   "start": "2026-12-15T06:55:09.674Z",
+   "end": "2026-12-15T07:02:05.624Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 14,
+     "output": 48648,
+     "cache_read": 289649,
+     "cache_write_5m": 0,
+     "cache_write_1h": 123209,
+     "api_calls": 5
+    }
+   },
+   "cost_usd": 2.016618
+  },
+  "aad123a3-69e1-4631-97ea-71e946008a54": {
+   "key": "aad123a3-69e1-4631-97ea-71e946008a54",
+   "session": "aad123a3",
+   "subagent": null,
+   "kind": "development",
+   "agent": null,
+   "completed": false,
+   "where": "repo root",
+   "start": "2026-12-15T06:55:31.660Z",
+   "end": "2026-12-15T06:59:32.743Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 78,
+     "output": 1372,
+     "cache_read": 638916,
+     "cache_write_5m": 0,
+     "cache_write_1h": 41153,
+     "api_calls": 20
+    }
+   },
+   "cost_usd": 0.484759
+  },
+  "b3883340-4b1e-498b-ae7f-f06c9b9532d8": {
+   "key": "b3883340-4b1e-498b-ae7f-f06c9b9532d8",
+   "session": "b3883340",
+   "subagent": null,
+   "kind": "development",
+   "agent": null,
+   "completed": false,
+   "where": "repo root",
+   "start": "2026-12-15T06:56:05.635Z",
+   "end": "2026-12-15T07:03:33.430Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 54,
+     "output": 1827,
+     "cache_read": 282383,
+     "cache_write_5m": 0,
+     "cache_write_1h": 43553,
+     "api_calls": 14
+    }
+   },
+   "cost_usd": 0.441657
+  },
+  "4dee3cba-a2fb-440e-ba78-5796ac72be3d": {
+   "key": "4dee3cba-a2fb-440e-ba78-5796ac72be3d",
+   "session": "4dee3cba",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "problem-formulation-agent:formulation-debate",
+   "completed": true,
+   "where": "pipeline-orchestrator test run 20261215-130353",
+   "start": "2026-12-15T07:33:53.841Z",
+   "end": "2026-12-15T07:39:35.939Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 18,
+     "output": 41171,
+     "cache_read": 251319,
+     "cache_write_5m": 0,
+     "cache_write_1h": 70664,
+     "api_calls": 7
+    }
+   },
+   "cost_usd": 1.439068
+  },
+  "8177b81e-11e4-4b71-b579-f486e9108153": {
+   "key": "8177b81e-11e4-4b71-b579-f486e9108153",
+   "session": "8177b81e",
+   "subagent": null,
+   "kind": "agent",
+   "agent": "formulation-explainer-agent:formulation-explainer",
+   "completed": true,
+   "where": "pipeline-orchestrator test run 20261215-130353",
+   "start": "2026-12-15T07:39:36.801Z",
+   "end": "2026-12-15T07:48:55.357Z",
+   "models": {
+    "claude-opus-5-5": {
+     "input": 18,
+     "output": 77422,
+     "cache_read": 452631,
+     "cache_write_5m": 0,
+     "cache_write_1h": 160427,
+     "api_calls": 7
+    }
+   },
+   "cost_usd": 2.922454
   }
  }
 }

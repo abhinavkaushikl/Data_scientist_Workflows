@@ -103,7 +103,9 @@ while (( turn < MAX_TURNS )); do
 
   turn=$((turn + 1))
   if (( turn == 1 )); then answer="$(client "$reply" first)"; else answer="$(client "$reply")"; fi
-  answer="$(printf '%s' "$answer" | tr '\n' ' ' | sed 's/^ *//; s/ *$//')"
+  # The simulated client's model sometimes echoes control tags such as <thinking_mode>…</thinking_mode>; they
+  # aren't part of its reply, so drop them before the agent sees it.
+  answer="$(printf '%s' "$answer" | tr '\n' ' ' | perl -pe 's#<([a-z_]+)>[^<]*</\1>##g; s/^ +//; s/ +$//')"
   printf '%s' "$answer" > "$RUN_DIR/client-$(printf %02d $turn).txt"
   log "**Client:** $answer"
   echo "CLIENT  > $answer"
