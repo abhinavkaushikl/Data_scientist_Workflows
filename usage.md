@@ -4,7 +4,7 @@
 
 How many tokens each agent in this marketplace uses per run, and what that costs at API list prices. It is built from Claude Code's own session transcripts, so every number was measured, not estimated.
 
-Data as of 2026-12-15 13:20 (IST, UTC+0530). See [How it's measured](#how-its-measured).
+Data as of 2026-12-15 13:25 (IST, UTC+0530). See [How it's measured](#how-its-measured).
 
 ## Cost per agent run
 
@@ -50,7 +50,7 @@ Share of each agent's cost, summed over its runs.
 |---|--:|--:|--:|--:|
 | Agent runs | 53 | 39.66M | 1.50M | $66.78 |
 | Test harness (simulated client) | 6 | 25.22M | 4.5k | $15.40 |
-| Development (building and editing the plugins) | 11 | 252.96M | 2.02M | $139.51 |
+| Development (building and editing the plugins) | 11 | 255.48M | 2.02M | $140.37 |
 
 ## Session ledger
 
@@ -108,7 +108,7 @@ Newest first. Times are local.
 | 2026-12-11 01:30 | `6ef17dba` | simulated client | data-connector-agent test (no run folder) | opus-5-5 | 14 | 54 | 24.3k | 94.8k | 1.1k | $0.23 |
 | 2026-12-11 01:29 | `925ad704` | data-connector | data-connector-agent test run 20261211-012916 | opus-5-5 | 24 | 76 | 150.6k | 2.36M | 55.8k | $2.79 |
 | 2026-12-11 01:27 | `5fde3914` | data-connector (incomplete) | outside this repo | haiku-5-5 | 2 | 4 | 52.6k | 52.4k | 230 | $0.01 |
-| 2026-12-11 01:10 | `b7ebec9c` | development | repo root | opus-5-5 | 767 | 1.6k | 3.42M | 155.12M | 1.13M | $80.93 |
+| 2026-12-11 01:10 | `b7ebec9c` | development | repo root | opus-5-5 | 782 | 1.6k | 3.45M | 157.60M | 1.13M | $81.79 |
 | 2026-12-09 02:47 | `04804ba7` | formulation-explainer | formulation-explainer-agent test run 20261209-024723 | opus-5-5 | 5 | 10 | 153.0k | 234.0k | 85.6k | $2.98 |
 | 2026-12-09 02:26 | `af339721` | formulation-explainer (incomplete) | formulation-explainer-agent test run 20261209-022656 | opus-5-5 | 2 | 4 | 41.7k | 11.7k | 414 | $0.34 |
 | 2026-12-09 02:14 | `4cde0982` | development | repo root | opus-5-5 | 320 | 688 | 1.93M | 71.86M | 662.6k | $43.04 |

@@ -37,6 +37,7 @@ Every agent stops at two human feedback checkpoints: one tailored question befor
   - It checks the output, then names it in the next stage's first message.
   - `test/fake_claude.py` plays every agent for the unit tests.
   - `skills/solve/` is `/pipeline-orchestrator:solve <problem>`: Claude runs the script with `--chat` in the background, shows each question word for word, and sends the user's reply back verbatim with `--answer-file`.
+- `start.md`: the user's getting-started page, five short steps: install, open Claude Code, `/pipeline-orchestrator:solve <problem>`, answer, open the reports. Keep it short, and in step with the README's quick start.
 - `install.sh`: installs the marketplace and every plugin it lists in one command, and writes the `ds-pipeline` launcher to `~/.local/bin`, which finds the installed orchestrator at run time (`curl -fsSL .../main/install.sh | bash`, or `./install.sh` from a clone, which installs the checkout in place). It reads the plugin list from `claude plugin list --available --json`, so a new plugin needs only its marketplace entry. Every `claude` call reads `/dev/null` and the body is one function, because under `curl | bash` the script itself is on stdin.
 - `plugins/<plugin>/`
   - `.claude-plugin/plugin.json`: name and version.
@@ -100,6 +101,8 @@ Before you finish any change to this repo, and before every commit:
 ## Development log
 
 Newest first: the date, what changed and why.
+
+- **2026-12-15**: Added `start.md`, a short getting-started page, because the user asked for one file with the commands to make the agents run. At the user's request it is five plain steps, nothing more. The README links to it at the top.
 
 - **2026-12-15**: Moved the grocery use case out of the repo root into `test/fixtures/grocery/`, because the user asked to clean the repo of the old use case. `briefs/`, `formulations/`, `explanations/`, `eda/`, `results/`, `modelling & experimentation/`, `data/` and the two grocery scripts moved together, with the same layout, so the scripts' paths (relative to their own folder) still work. Every harness and Python test now reads its inputs from the fixture (`FIXTURE` in each). Old test runs in `plugins/*/test/runs/` (gitignored, about 70 MB) are left for the user to delete. All offline tests pass after the move: orchestrator 70/70, tracker 82/82, probe-sql 25/25, evidence 51/51, DAG builder 68/68, the four guards 102/102, 63/63, 57/57 and 81/81, hitl-lint 115/115. The orchestrator's real e2e (formulation and explainer, through all four checkpoints) passed 22/22 for $6.63; its checker first crashed because the script was edited mid-run, and passed when re-run on the same run folder.
 

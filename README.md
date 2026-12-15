@@ -1,5 +1,7 @@
 # DataScientist_Agents
 
+**New here? Read [start.md](start.md): install with one command, then run every agent with one more.**
+
 A Claude Code plugin marketplace (`datascientist-agents`) for data science engagement work. Each plugin is one stage of a pipeline that takes a client's vague problem statement and turns it into a client-approved brief, then a business-to-ML problem formulation, then a report people can read, then a read-only map of where the data lives, then an evidence-based investigation of the data itself, then a model chosen against the success metrics agreed at the start, and finally an interactive history of every modelling experiment, from the plan to the saved model.
 
 | Stage | Plugin | What it does | Output |

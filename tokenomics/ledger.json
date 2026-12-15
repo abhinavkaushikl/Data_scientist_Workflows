@@ -427,18 +427,18 @@
    "completed": true,
    "where": "repo root",
    "start": "2026-12-10T19:40:12.776Z",
-   "end": "2026-12-15T07:50:00.044Z",
+   "end": "2026-12-15T07:55:45.566Z",
    "models": {
     "claude-opus-5-5": {
-     "input": 1602,
-     "output": 1126788,
-     "cache_read": 155115439,
+     "input": 1640,
+     "output": 1133943,
+     "cache_read": 157603191,
      "cache_write_5m": 0,
-     "cache_write_1h": 3420494,
-     "api_calls": 767
+     "cache_write_1h": 3447532,
+     "api_calls": 782
     }
    },
-   "cost_usd": 80.929208
+   "cost_usd": 81.786314
   },
   "5fde3914-5b48-4a52-af45-34da298959e2": {
    "key": "5fde3914-5b48-4a52-af45-34da298959e2",
