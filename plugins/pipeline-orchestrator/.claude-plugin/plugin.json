@@ -1,0 +1,8 @@
+{
+  "name": "pipeline-orchestrator",
+  "version": "0.2.0",
+  "description": "One command runs the whole data science pipeline end to end: ds-pipeline \"<problem statement>\" starts each stage's agent in order, passes each stage's output to the next, shows you every question and checkpoint in the terminal, and resumes where it stopped.",
+  "author": {
+    "name": "Abhinav Kaushik"
+  }
+}

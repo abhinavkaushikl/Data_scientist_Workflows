@@ -1,0 +1,98 @@
+{
+  "version": "0.1.0",
+  "run_id": "20261215-130353",
+  "problem": null,
+  "folder": "/Users/abhinav/DataScientist_Agents/plugins/pipeline-orchestrator/test/runs/20261215-130353",
+  "started": "2026-12-15T13:03:53",
+  "updated": "2026-12-15T13:18:56",
+  "until": null,
+  "skip": [
+    "screening"
+  ],
+  "stages": {
+    "screening": {
+      "status": "SKIPPED",
+      "session_id": null,
+      "turns": 0,
+      "replies": 0,
+      "cost_usd": 0
+    },
+    "formulation": {
+      "status": "HANDED_OFF",
+      "session_id": "4dee3cba-a2fb-440e-ba78-5796ac72be3d",
+      "turns": 3,
+      "replies": 2,
+      "cost_usd": 2.2214,
+      "started": "2026-12-15T13:03:53",
+      "inputs": {
+        "brief": "briefs/2026-12-09-grocery-delivery-delays.json"
+      },
+      "baseline": {},
+      "in_flight": null,
+      "session_started": true,
+      "pending_question": null,
+      "finished": "2026-12-15T13:09:36",
+      "outputs": [
+        "formulations/2026-12-09-grocery-delivery-delays.json"
+      ],
+      "output": "formulations/2026-12-09-grocery-delivery-delays.json",
+      "warnings": []
+    },
+    "explainer": {
+      "status": "FINALIZED",
+      "session_id": "8177b81e-11e4-4b71-b579-f486e9108153",
+      "turns": 3,
+      "replies": 2,
+      "cost_usd": 4.4042,
+      "started": "2026-12-15T13:09:36",
+      "inputs": {
+        "formulation": "formulations/2026-12-09-grocery-delivery-delays.json"
+      },
+      "baseline": {},
+      "in_flight": null,
+      "session_started": true,
+      "pending_question": null,
+      "finished": "2026-12-15T13:18:56",
+      "outputs": [
+        "explanations/2026-12-09-grocery-delivery-delays.html"
+      ],
+      "output": "explanations/2026-12-09-grocery-delivery-delays.html",
+      "warnings": []
+    },
+    "connection": {
+      "status": "PENDING",
+      "session_id": null,
+      "turns": 0,
+      "replies": 0,
+      "cost_usd": 0
+    },
+    "eda": {
+      "status": "PENDING",
+      "session_id": null,
+      "turns": 0,
+      "replies": 0,
+      "cost_usd": 0
+    },
+    "modelling": {
+      "status": "PENDING",
+      "session_id": null,
+      "turns": 0,
+      "replies": 0,
+      "cost_usd": 0
+    },
+    "decision": {
+      "status": "PENDING",
+      "session_id": null,
+      "turns": 0,
+      "replies": 0,
+      "cost_usd": 0
+    },
+    "dag": {
+      "status": "PENDING",
+      "session_id": null,
+      "turns": 0,
+      "replies": 0,
+      "cost_usd": 0
+    }
+  }
+}

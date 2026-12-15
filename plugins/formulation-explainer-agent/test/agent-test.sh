@@ -25,8 +25,9 @@ export RESULTS_TRACKER=off
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_DIR="$(dirname "$SCRIPT_DIR")"
 REPO_DIR="$(cd "$PLUGIN_DIR/../.." && pwd)"
-SRC="${1:-$(ls "$REPO_DIR"/formulations/*.json 2>/dev/null | sort | tail -1)}"
-[[ -f "$SRC" ]] || { echo "No formulation found. Pass a path, or save one in $REPO_DIR/formulations/." >&2; exit 2; }
+FIXTURE="$REPO_DIR/test/fixtures/grocery"   # the grocery example: the sample inputs every stage test starts from
+SRC="${1:-$(ls "$FIXTURE"/formulations/*.json 2>/dev/null | sort | tail -1)}"
+[[ -f "$SRC" ]] || { echo "No formulation found. Pass a path, or save one in $FIXTURE/formulations/." >&2; exit 2; }
 SRC="$(cd "$(dirname "$SRC")" && pwd)/$(basename "$SRC")"
 AGENT="formulation-explainer-agent:formulation-explainer"
 

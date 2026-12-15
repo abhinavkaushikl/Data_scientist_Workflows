@@ -26,6 +26,8 @@ It does **screening only**. It does not research external sources, analyze data,
 
 Requires Claude Code with plugin support (tested on Claude Code 2.1.333).
 
+To install every pipeline plugin at once, use the one command in the [root README](../../README.md#quick-start). To install only this one, follow the steps below.
+
 ### From a local clone
 
 ```bash

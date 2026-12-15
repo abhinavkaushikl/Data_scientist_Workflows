@@ -23,8 +23,9 @@ export RESULTS_TRACKER=off
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_DIR="$(dirname "$SCRIPT_DIR")"
 REPO_DIR="$(cd "$PLUGIN_DIR/../.." && pwd)"
-BRIEF="${1:-$(ls "$REPO_DIR"/briefs/*.json 2>/dev/null | sort | tail -1)}"
-[[ -f "$BRIEF" ]] || { echo "No brief found. Pass a path, or save one in $REPO_DIR/briefs/." >&2; exit 2; }
+FIXTURE="$REPO_DIR/test/fixtures/grocery"   # the grocery example: the sample inputs every stage test starts from
+BRIEF="${1:-$(ls "$FIXTURE"/briefs/*.json 2>/dev/null | sort | tail -1)}"
+[[ -f "$BRIEF" ]] || { echo "No brief found. Pass a path, or save one in $FIXTURE/briefs/." >&2; exit 2; }
 BRIEF="$(cd "$(dirname "$BRIEF")" && pwd)/$(basename "$BRIEF")"
 AGENT="problem-formulation-agent:formulation-debate"
 

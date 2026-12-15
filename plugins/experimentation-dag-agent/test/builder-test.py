@@ -23,6 +23,7 @@ import tempfile
 HERE = os.path.dirname(os.path.realpath(__file__))
 PLUGIN = os.path.dirname(HERE)
 REPO = os.path.dirname(os.path.dirname(PLUGIN))
+FIXTURE = os.path.join(REPO, "test", "fixtures", "grocery")  # the grocery example
 BUILD = os.path.join(PLUGIN, "scripts", "build_dag.py")
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 passed = failed = 0
@@ -81,10 +82,10 @@ def nothing_written(root):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--root", default=os.path.join(REPO, "modelling & experimentation"))
+    ap.add_argument("--root", default=os.path.join(FIXTURE, "modelling & experimentation"))
     src = ap.parse_args().root
     if not os.path.exists(os.path.join(src, "03_experiments", "registry.jsonl")):
-        sys.exit(f"No sample registry at {src}. Run: python3 scripts/run_grocery_experiments.py")
+        sys.exit(f"No sample registry at {src}. Run: python3 test/fixtures/grocery/scripts/run_grocery_experiments.py")
     tmp = tempfile.mkdtemp(prefix="dag-test-")
     try:
         print("Sample registry")

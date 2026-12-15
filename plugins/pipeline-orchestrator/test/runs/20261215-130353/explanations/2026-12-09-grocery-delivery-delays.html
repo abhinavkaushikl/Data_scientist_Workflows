@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grocery Delivery Delays</title>
+<style>
+/* VOICE   a guided explainer for a data scientist: calm, exact, human
+   IDEA    two scientists walk the reader from a business problem to its ML formulation, chapter by chapter
+   PICTURE the two illustrated scientists talking in each conversation scene; the traceability grid and its chain
+   SYSTEM  Apple-style: system type (SF Pro where available), white and #f5f5f7 bands, borderless 20px cards,
+           segmented controls, pill buttons, translucent sidebar material, quiet motion that respects reduced motion
+   COLOUR  near-black ink on white, Scientist A blue (#0071e3), Scientist B orange (#bf4800), status colours only on chips
+   LAYOUT  sticky chapter sidebar beside a 940px reading column; the sidebar becomes a chip bar under 1000px */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#000000);
+--band:light-dark(#f5f5f7,#0d0d0f);
+--card:light-dark(#f5f5f7,#1c1c1e);
+--inset:light-dark(#ffffff,#2c2c2e);
+--fill:light-dark(#e8e8ed,#2c2c2e);
+--fill2:light-dark(#dcdce1,#3a3a3c);
+--ink:light-dark(#1d1d1f,#f5f5f7);
+--ink2:light-dark(#6e6e73,#a1a1a6);
+--line:light-dark(#d2d2d7,#38383a);
+--a:light-dark(#0071e3,#2997ff);
+--a-soft:light-dark(#e8f1fc,#0d2238);
+--b:light-dark(#bf4800,#ff9f5a);
+--b-soft:light-dark(#fdf0e7,#2e1a0c);
+--ok:light-dark(#007a3d,#30d158);
+--ok-soft:light-dark(#e6f4ec,#0f2a19);
+--warn:light-dark(#9a5b00,#ffd60a);
+--warn-soft:light-dark(#fdf4e3,#2b2408);
+--bad:light-dark(#d70015,#ff6961);
+--bad-soft:light-dark(#fde9eb,#33110f);
+--lift:0 2px 6px rgba(0,0,0,.06),0 12px 32px rgba(0,0,0,.08);
+--ease:cubic-bezier(.25,.1,.25,1);
+--spring:cubic-bezier(.2,.8,.2,1);
+--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",Helvetica,Arial,sans-serif;
+--mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:24px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.47 var(--sans);letter-spacing:-.022em;overflow-x:clip;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+a{color:var(--a);text-decoration:none}
+a:hover{text-decoration:underline}
+h1,h2,h3,h4{margin:0;text-wrap:balance;font-weight:700}
+h1{font-size:clamp(40px,5.4vw,64px);line-height:1.05;letter-spacing:-.035em}
+h2{font-size:clamp(32px,4vw,48px);line-height:1.08;letter-spacing:-.03em}
+h3{font-size:clamp(22px,2.2vw,28px);line-height:1.14;letter-spacing:-.022em;font-weight:650}
+h4{font-size:19px;line-height:1.26;letter-spacing:-.02em;font-weight:650}
+p{margin:0 0 10px}
+p:last-child{margin-bottom:0}
+ul,ol{margin:0;padding-left:20px}
+li{margin:5px 0}
+b,strong{font-weight:650}
+code{font-family:var(--mono);font-size:.86em;background:var(--fill);border-radius:6px;padding:1px 5px;overflow-wrap:anywhere;letter-spacing:0}
+button{font:inherit;font-size:15px;font-weight:500;letter-spacing:-.01em;cursor:pointer;border:0;background:var(--fill);color:var(--ink);border-radius:980px;padding:8px 16px;min-height:36px;transition:background .2s var(--ease),color .2s var(--ease),transform .2s var(--ease)}
+button:hover{background:var(--fill2)}
+button:active{transform:scale(.97)}
+button:focus-visible,a:focus-visible,summary:focus-visible,.term:focus-visible,input:focus-visible,.scene:focus-visible{outline:3px solid color-mix(in srgb,var(--a) 55%,transparent);outline-offset:2px}
+.muted{color:var(--ink2)}
+.small{font-size:14px}
+.lab{display:block;font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--ink2);margin-bottom:5px}
+
+/* reading progress and frame */
+.bar{position:fixed;top:0;left:0;right:0;height:2px;z-index:40;pointer-events:none}
+.bar i{display:block;height:100%;width:0;background:var(--a)}
+.app{display:grid;grid-template-columns:272px minmax(0,1fr)}
+.side{position:sticky;top:0;height:100vh;overflow:auto;border-right:1px solid color-mix(in srgb,var(--line) 60%,transparent);background:color-mix(in srgb,var(--band) 82%,transparent);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);padding:30px 14px 22px;display:flex;flex-direction:column;gap:22px}
+.brand{font-weight:650;font-size:17px;line-height:1.25;padding:0 12px;letter-spacing:-.02em}
+.brand span{display:block;font-weight:400;font-size:12px;letter-spacing:0;color:var(--ink2);margin-top:6px;overflow-wrap:anywhere}
+.toc{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.toc li{margin:0}
+.toc a{display:grid;grid-template-columns:24px minmax(0,1fr);gap:11px;align-items:center;padding:8px 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-size:15px;line-height:1.3;transition:background .2s var(--ease),color .2s var(--ease)}
+.toc a:hover{background:color-mix(in srgb,var(--fill) 70%,transparent);text-decoration:none}
+.toc .n{width:24px;height:24px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font-size:12px;font-weight:650;color:var(--ink2);transition:all .3s var(--ease)}
+.toc a.on{background:var(--inset);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.toc a.on .n{background:var(--a);color:#fff}
+.toc a.seen .n{background:color-mix(in srgb,var(--a) 16%,var(--fill));color:var(--a)}
+.toc a.seen.on .n{background:var(--a);color:#fff}
+.tools{margin-top:auto;display:grid;gap:8px;padding:0 8px}
+.tools .hint{font-size:12px;color:var(--ink2);padding:0 4px;margin:4px 0 0}
+main{min-width:0}
+.inner{max-width:940px;margin:0 auto;padding:0 clamp(18px,4vw,52px)}
+@media(max-width:1000px){
+.app{grid-template-columns:minmax(0,1fr)}
+.side{position:sticky;top:0;z-index:30;height:auto;flex-direction:row;padding:8px 10px;border-right:0;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent);background:color-mix(in srgb,var(--bg) 78%,transparent)}
+.brand,.tools{display:none}
+.toc{display:flex;overflow-x:auto;gap:4px;scrollbar-width:none}
+.toc li{flex:none}
+.toc a{flex:none;grid-template-columns:20px auto;gap:8px;padding:6px 12px 6px 7px;white-space:nowrap;font-size:14px;border-radius:980px}
+.toc .n{width:20px;height:20px;font-size:11px}
+html{scroll-padding-top:60px}}
+
+/* quiet entrance motion, driven by scroll position rather than a timer: content is never left hidden,
+   and browsers without scroll-driven animations simply show it */
+@supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){
+.rv{animation:rise-in linear both;animation-timeline:view();animation-range:entry 0% entry 220px}}}
+@keyframes rise-in{from{opacity:0;transform:translateY(36px)}to{opacity:1;transform:none}}
+
+/* hero */
+.hero{padding:clamp(48px,7vw,96px) 0 clamp(40px,5vw,64px)}
+.hero .src{font-size:15px;font-weight:600;color:var(--b);margin-bottom:14px;letter-spacing:-.01em}
+.lede{font-size:clamp(19px,1.9vw,24px);line-height:1.38;letter-spacing:-.022em;color:var(--ink2);margin:20px 0 0;max-width:34em;font-weight:450}
+.legend{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:26px;font-size:13px;color:var(--ink2)}
+.legend .sep{width:1px;height:16px;background:var(--line);margin:0 6px}
+.guides{margin-top:40px}
+.guides>.lab{margin-bottom:10px}
+.tk{margin-top:40px;background:var(--card);border-radius:24px;padding:clamp(22px,3vw,34px)}
+.tk h3{font-size:21px;margin-bottom:16px}
+.tk ol{list-style:none;padding:0;counter-reset:tk;display:grid;gap:14px}
+.tk li{margin:0;display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;counter-increment:tk;font-size:17px}
+.tk li::before{content:counter(tk);width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px;font-weight:650;display:grid;place-items:center;margin-top:1px}
+.route{margin-top:48px}
+.route>h3{font-size:21px;margin-bottom:14px}
+.tally{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:12px;margin-top:40px}
+.tally div{background:var(--card);border-radius:20px;padding:18px 20px}
+.tally b{display:block;font-size:44px;line-height:1;letter-spacing:-.04em;font-weight:700;background:linear-gradient(120deg,var(--a),color-mix(in srgb,var(--a) 40%,var(--b)));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tally span{font-size:14px;color:var(--ink2);line-height:1.35;display:block;margin-top:8px;letter-spacing:-.01em}
+
+/* chapters, alternating Apple bands */
+.ch{padding:clamp(64px,8vw,112px) 0}
+main>section.ch:nth-of-type(odd){background:var(--band);--card:light-dark(#ffffff,#1c1c1e);--inset:light-dark(#f5f5f7,#2c2c2e)}
+.chn{display:block;font-size:17px;font-weight:600;color:var(--b);margin-bottom:10px;letter-spacing:-.02em}
+.short{margin:22px 0 0;font-size:clamp(19px,1.9vw,23px);line-height:1.4;letter-spacing:-.022em;color:var(--ink2);max-width:36em}
+.short span{color:var(--ink);font-weight:650}
+.short span::after{content:". "}
+.blk{margin-top:clamp(40px,5vw,60px)}
+.blk>h3{margin-bottom:8px}
+.intro{color:var(--ink2);margin:0 0 20px;max-width:40em}
+.nextc{margin-top:56px;display:flex;justify-content:flex-end}
+.btn-p{background:var(--a);color:#fff;padding:12px 24px;min-height:46px;font-size:17px;font-weight:500}
+.btn-p:hover{background:color-mix(in srgb,var(--a) 86%,#000)}
+.foot{padding:44px 0 72px;font-size:12px;line-height:1.5;color:var(--ink2);border-top:1px solid var(--line)}
+
+/* chips */
+.tag{display:inline-block;font-size:12px;line-height:1.4;font-weight:600;letter-spacing:0;padding:3px 10px;border-radius:980px;border:1px solid transparent;vertical-align:1px;margin:0 2px;white-space:nowrap}
+.tag.cs{background:var(--ok-soft);color:var(--ok)}
+.tag.rv{border-color:color-mix(in srgb,var(--ok) 50%,transparent);color:var(--ok)}
+.tag.pr{background:var(--a-soft);color:var(--a)}
+.tag.as{background:var(--warn-soft);color:var(--warn)}
+.tag.hy{border-color:color-mix(in srgb,var(--warn) 55%,transparent);color:var(--warn)}
+.tag.un{border:1px dashed var(--ink2);color:var(--ink2)}
+.tag.rk{background:var(--bad-soft);color:var(--bad)}
+.id{font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:0;color:var(--ink2);background:var(--fill);border-radius:6px;padding:2px 7px;white-space:nowrap}
+.top{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+
+/* cards and grids */
+.card{background:var(--card);border-radius:22px;padding:24px 26px;transition:transform .4s var(--spring),box-shadow .4s var(--ease)}
+.g1{display:grid;gap:16px}
+.g2{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.g3{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.g2>.card:hover,.g3>.card:hover{transform:translateY(-3px);box-shadow:var(--lift)}
+.card h4{margin-bottom:8px}
+.mt{font-size:21px;margin:2px 0 12px}
+
+/* conversation scenes: two illustrated scientists */
+.scene{background:var(--card);border-radius:28px;padding:clamp(18px,3vw,30px) clamp(16px,3vw,30px) 18px;margin:4px 0;position:relative}
+.scene .cap{font-size:15px;color:var(--ink2);margin:0 0 6px}
+.stage{display:grid;grid-template-columns:clamp(104px,15vw,150px) minmax(0,1fr) clamp(104px,15vw,150px);grid-template-areas:"a l b";gap:clamp(10px,2vw,22px);align-items:center}
+.actor{margin:0;text-align:center;transition:opacity .5s var(--ease),transform .6s var(--spring);opacity:.78;transform:scale(.94);transform-origin:50% 100%}
+.actor.a{grid-area:a}
+.actor.b{grid-area:b}
+.actor.on{opacity:1;transform:none}
+.actor svg{display:block;width:100%;height:auto;overflow:visible}
+.actor figcaption{margin-top:4px;line-height:1.2}
+.actor figcaption b{display:block;font-size:14px;font-weight:650;transition:color .3s}
+.actor figcaption span{display:block;font-size:12px;color:var(--ink2);letter-spacing:0}
+.actor.a.on figcaption b{color:var(--a)}
+.actor.b.on figcaption b{color:var(--b)}
+.lines{grid-area:l;display:grid;align-items:center;align-self:center;min-height:120px;cursor:pointer;-webkit-user-select:text;user-select:text}
+.bubble{grid-area:1/1;position:relative;background:var(--inset);border-radius:22px;padding:16px 20px 18px;visibility:hidden;opacity:0;box-shadow:0 1px 2px rgba(0,0,0,.05),0 6px 20px rgba(0,0,0,.06)}
+.bubble.on{visibility:visible;opacity:1;animation:pop .45s var(--spring) both}
+.bubble::before{content:"";position:absolute;top:50%;width:16px;height:16px;background:inherit;border-radius:3px;transform:translateY(-50%) rotate(45deg)}
+.bubble.from-a::before{left:-6px}
+.bubble.from-b::before{right:-6px}
+.bubble .nm{display:block;font-size:12px;font-weight:650;letter-spacing:.02em;text-transform:uppercase;color:var(--a);margin-bottom:4px}
+.bubble.from-b .nm{color:var(--b)}
+.bubble p{font-size:clamp(16px,1.6vw,19px);line-height:1.42;letter-spacing:-.018em;margin:0}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+.ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+.rb{width:36px;height:36px;min-height:36px;padding:0;display:grid;place-items:center;background:var(--inset);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.rb:disabled{opacity:.35;cursor:default;transform:none}
+.rb svg,.pl svg,.nav2 svg{width:14px;height:14px;fill:currentColor}
+.dots{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 4px}
+.dot{width:8px;height:8px;min-height:8px;padding:0;border-radius:50%;background:var(--fill2);transition:all .35s var(--spring)}
+.dot.done{background:color-mix(in srgb,var(--ink2) 55%,transparent)}
+.dot[aria-current=step]{width:22px;border-radius:980px;background:var(--a)}
+.dot.b[aria-current=step]{background:var(--b)}
+.dot:hover{background:var(--ink2)}
+.scene .cnt{font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums;letter-spacing:0}
+.ctrl .sp{flex:1}
+.pl{display:inline-flex;align-items:center;gap:7px;background:var(--a);color:#fff;font-size:14px;min-height:34px;padding:6px 16px 6px 13px}
+.pl:hover{background:color-mix(in srgb,var(--a) 86%,#000)}
+.txb{font-size:14px;min-height:34px;padding:6px 14px;background:transparent;color:var(--a)}
+.txb:hover{background:var(--a-soft)}
+.tx{list-style:none;padding:0;margin:16px 0 4px;display:grid;gap:10px}
+.tx li{margin:0;padding:12px 16px;border-radius:16px;background:var(--inset);font-size:15px;border-left:3px solid var(--a)}
+.tx li.b{border-left-color:var(--b)}
+.tx li b{display:block;font-size:12px;font-weight:650;letter-spacing:.02em;text-transform:uppercase;color:var(--a);margin-bottom:2px}
+.tx li.b b{color:var(--b)}
+@media(max-width:640px){
+.stage{grid-template-columns:1fr 1fr;grid-template-areas:"a b" "l l";row-gap:16px;align-items:end}
+.actor{width:min(112px,100%);justify-self:center}
+.bubble::before{top:-6px;transform:rotate(45deg)}
+.bubble.from-a::before{left:22%}
+.bubble.from-b::before{right:22%;left:auto}
+.ctrl .sp{display:none}}
+
+/* character animation */
+.actor .torso{transform-box:view-box;transform-origin:70px 170px;animation:breathe 4.6s ease-in-out infinite}
+.actor .head{transform-box:view-box;transform-origin:70px 114px;animation:sway 7s ease-in-out infinite}
+.actor.b .head{animation-delay:-2.3s}
+.actor .eye{transform-box:fill-box;transform-origin:50% 50%;animation:blink 5.2s infinite}
+.actor.b .eye{animation-delay:2.1s;animation-duration:6.1s}
+.actor .mouth{transform-box:view-box;transform-origin:70px 90px;transform:scaleY(0)}
+.actor .brows{transform-box:view-box;transform-origin:70px 62px}
+.actor.talking .head{animation:speak 1.9s ease-in-out infinite}
+.actor.talking .mouth{animation:talk .52s linear infinite}
+.actor.talking .brows{animation:brow 1.9s ease-in-out infinite}
+.actor.talking .torso{animation:breathe 1.9s ease-in-out infinite}
+.actor.listening .head{animation:nod 2.6s ease-in-out infinite}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+@keyframes breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.014)}}
+@keyframes sway{0%,100%{transform:rotate(0)}30%{transform:rotate(1.4deg)}70%{transform:rotate(-1deg)}}
+@keyframes speak{0%,100%{transform:rotate(-1.6deg) translateY(0)}25%{transform:rotate(1.2deg) translateY(-1.2px)}50%{transform:rotate(2.2deg)}75%{transform:rotate(-.6deg) translateY(-1px)}}
+@keyframes nod{0%,55%,100%{transform:rotate(0) translateY(0)}64%{transform:rotate(2.6deg) translateY(1.8px)}72%{transform:rotate(0)}80%{transform:rotate(2deg) translateY(1.2px)}88%{transform:rotate(0)}}
+@keyframes talk{0%{transform:scaleY(.2)}18%{transform:scaleY(.85)}34%{transform:scaleY(.35)}52%{transform:scaleY(1)}70%{transform:scaleY(.25)}86%{transform:scaleY(.7)}100%{transform:scaleY(.2)}}
+@keyframes brow{0%,100%{transform:translateY(0)}20%{transform:translateY(-2.2px)}45%{transform:translateY(0)}}
+
+/* segmented control tabs */
+.tabs{display:flex;gap:2px;padding:3px;background:var(--fill);border-radius:12px;overflow-x:auto;width:fit-content;max-width:100%;scrollbar-width:none}
+.tabs button{border-radius:9px;background:transparent;padding:7px 16px;font-size:14px;font-weight:500;color:var(--ink);white-space:nowrap;min-height:34px;flex:none}
+.tabs button:hover{background:color-mix(in srgb,var(--inset) 45%,transparent)}
+.tabs button:active{transform:none}
+.tabs button[aria-selected=true]{background:var(--inset);font-weight:600;box-shadow:0 1px 1px rgba(0,0,0,.04),0 3px 8px rgba(0,0,0,.12)}
+.tabs .c{display:inline-block;margin-left:7px;font-size:12px;min-width:20px;padding:0 6px;border-radius:980px;background:color-mix(in srgb,var(--ink2) 18%,transparent);color:var(--ink2)}
+.panel{margin-top:22px}
+.panel:not([hidden]){animation:fade .35s var(--ease) both}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+/* master-detail variant */
+.md{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr);gap:22px;align-items:start;margin-top:4px}
+.md>.tabs{flex-direction:column;width:auto;background:none;padding:0;gap:2px}
+.md>.tabs button{white-space:normal;text-align:left;font-size:15px;line-height:1.35;padding:10px 14px;border-radius:12px}
+.md>.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);box-shadow:none}
+.md>.panel{margin-top:0;grid-column:2;grid-row:1 / span 99}
+.det{background:var(--card);border-radius:22px;padding:24px 26px}
+.four{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.four>div{background:var(--inset);border-radius:16px;padding:14px 16px;font-size:15px}
+.four>div.cant{background:var(--warn-soft)}
+@media(max-width:760px){.md{grid-template-columns:minmax(0,1fr)}.md>.tabs{flex-direction:row;overflow-x:auto;background:var(--fill);padding:3px}.md>.tabs button{flex:none;white-space:nowrap;padding:7px 14px;font-size:14px}.md>.panel{grid-column:1;grid-row:auto}.four{grid-template-columns:minmax(0,1fr)}}
+/* stepper variant (hero route) */
+.stepper>.tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));width:100%;background:none;padding:0;gap:0 12px;counter-reset:st;overflow:visible}
+.stepper>.tabs button{display:grid;justify-items:start;align-content:start;gap:10px;padding:14px 4px 10px 0;border-radius:0;background:none;box-shadow:none;white-space:normal;text-align:left;border-top:2px solid var(--line);color:var(--ink2);font-size:15px;font-weight:500;line-height:1.3}
+.stepper>.tabs button[aria-selected=true]{background:none;box-shadow:none;border-top-color:var(--a);color:var(--ink);font-weight:600}
+.stepper>.tabs button::before{counter-increment:st;content:counter(st);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--fill);font-size:14px;font-weight:650;color:var(--ink2);transition:all .3s var(--spring)}
+.stepper>.tabs button[aria-selected=true]::before{background:var(--a);color:#fff;transform:scale(1.08)}
+.stepper>.tabs button.gate::before{content:"!";background:var(--warn-soft);color:var(--warn)}
+.stepper>.tabs button.gate[aria-selected=true]{border-top-color:var(--warn)}
+.stepper>.tabs button.gate[aria-selected=true]::before{background:var(--warn);color:#fff}
+.stepper>.panel{background:var(--card);border-radius:20px;padding:18px 22px;margin-top:12px}
+.stepper>.panel .tag{margin-top:10px}
+
+/* metric cards */
+.q{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 26px;margin-top:6px}
+.why{color:var(--ink2);font-size:15px}
+.tg{margin-top:16px;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);font-size:15px}
+.tg .lab{display:inline;margin-right:8px}
+@media(max-width:620px){.q{grid-template-columns:minmax(0,1fr)}}
+
+/* ML problems */
+.mlh{font-size:clamp(22px,2.6vw,28px);margin:4px 0 16px}
+.qa6{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.qa6>div{border-radius:18px;padding:16px 18px;background:var(--card);font-size:15px}
+.qa6 .lab{color:var(--b)}
+@media(max-width:620px){.qa6{grid-template-columns:minmax(0,1fr)}}
+.example{margin:16px 0;border-radius:18px;padding:16px 20px;background:transparent;border:1.5px dashed var(--line);font-size:15px}
+.mlp .scene{margin-top:18px}
+
+/* flow, compare */
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.flow span{background:var(--card);border-radius:980px;padding:8px 16px;font-size:15px;font-weight:600}
+.flow span.inf{background:transparent;border:1.5px dashed var(--line);color:var(--ink2);font-weight:500}
+.flow i{font-style:normal;color:var(--ink2)}
+.flow+p{margin-top:14px;font-size:15px;color:var(--ink2)}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.cmp .want{background:var(--a-soft)}
+.cmp .want h4{color:var(--a)}
+ul.nice{list-style:none;padding:0;display:grid;gap:8px}
+ul.nice li{margin:0;padding:12px 18px;border-radius:16px;background:var(--card);font-size:15px}
+
+/* details */
+details{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);margin-top:16px;padding-top:6px}
+summary{cursor:pointer;font-size:15px;font-weight:500;color:var(--a);list-style:none;display:flex;gap:8px;align-items:center;min-height:38px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";flex:none;width:7px;height:7px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .3s var(--spring)}
+details[open]>summary::after{transform:rotate(-135deg) translate(-2px,0)}
+details[open]>.inner{animation:fade .3s var(--ease) both}
+details .inner{padding:6px 0 4px;font-size:15px}
+details .inner h4{margin:16px 0 4px;font-size:15px}
+details .inner h4:first-child{margin-top:4px}
+.formula{font-family:var(--mono);font-size:13px;line-height:1.6;letter-spacing:0;background:var(--inset);border-radius:12px;padding:12px 14px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.accs{display:grid;gap:8px}
+details.acc{border:0;border-radius:18px;padding:4px 22px;margin:0;background:var(--card)}
+details.acc>summary{color:var(--ink);font-size:17px;font-weight:600;min-height:54px;justify-content:space-between}
+details.acc>summary::after{color:var(--ink2)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 26px;padding-bottom:16px}
+@media(max-width:620px){.two{grid-template-columns:minmax(0,1fr)}}
+
+/* evaluation ladder */
+.ladder{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px;margin-bottom:6px}
+.rung{font-size:15px}
+
+/* traceability grid and chain */
+.hint{font-size:14px;color:var(--ink2);margin:0 0 12px}
+.scroll{overflow-x:auto;background:var(--card);border-radius:22px;padding:6px 10px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:middle;padding:10px 10px;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+th{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--ink2);white-space:nowrap}
+.trace td:not(:first-child),.trace th:not(:first-child){text-align:center}
+.trace td:first-child{min-width:11em}
+.trace .pill{white-space:normal;line-height:1.25}
+.trace tbody tr:last-child td{border-bottom:0}
+.trace tbody tr[data-row]{cursor:pointer}
+.trace tbody tr[data-row] td{transition:background .2s var(--ease)}
+.trace tbody tr[data-row]:hover td{background:color-mix(in srgb,var(--fill) 55%,transparent)}
+.trace tr.sel td{background:var(--a-soft)!important}
+.trace .grp td{background:none;font-size:12px;font-weight:650;letter-spacing:.02em;text-transform:uppercase;color:var(--b);padding-top:18px;cursor:default}
+.pill{border-radius:980px;font-size:12.5px;font-weight:600;padding:4px 11px;min-height:28px;white-space:nowrap;margin:2px;letter-spacing:0}
+.pill.d{background:var(--a);color:#fff}
+.pill.i{background:var(--a-soft);color:var(--a)}
+.pill.n{background:transparent;border:1px dashed var(--ink2);color:var(--ink2)}
+.pill:hover{filter:brightness(1.06)}
+.pill.d:hover{background:var(--a)}
+.pill.i:hover{background:var(--a-soft)}
+.pill.n:hover{background:transparent}
+.pill[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.pill.static{cursor:default;display:inline-block}
+.pill .pm{display:none}
+@media(max-width:700px){.trace thead{display:none}.trace,.trace tbody{display:block}.trace tr[data-row]{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;padding:10px 6px;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent)}.trace tr[data-row] td{border:0;padding:0;background:none!important}.trace tr.sel{background:var(--a-soft);border-radius:12px}.trace td:first-child{flex-basis:100%;min-width:0;margin-bottom:4px}.trace td:empty{display:none}.trace .grp{display:block}.trace .grp td{display:block;border:0;padding:16px 6px 4px}.pill .pm{display:inline}}
+.chainbox{margin-top:20px;background:var(--card);border-radius:24px;padding:22px clamp(16px,3vw,28px)}
+.chhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center}
+.nav2{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.nav2 button{width:36px;height:36px;min-height:36px;padding:0;background:var(--inset);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.chain{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px;margin:16px 0 10px}
+.chain>div{position:relative;background:var(--inset);border-radius:16px;padding:14px 16px;font-size:14.5px;animation:pop .5s var(--spring) both}
+.chain>div:nth-child(2){animation-delay:.06s}
+.chain>div:nth-child(3){animation-delay:.12s}
+.chain>div:nth-child(4){animation-delay:.18s}
+.chain>div:nth-child(5){animation-delay:.24s}
+.chain>div:not(:last-child)::after{content:"";position:absolute;right:-17px;top:50%;width:9px;height:9px;border-top:2px solid var(--ink2);border-right:2px solid var(--ink2);transform:translateY(-50%) rotate(45deg)}
+.chain .k{display:block;font-size:11.5px;font-weight:650;letter-spacing:.02em;text-transform:uppercase;color:var(--ink2);margin-bottom:6px}
+.chain .bz{box-shadow:inset 0 3px 0 var(--a)}
+.chain .ml{box-shadow:inset 0 3px 0 var(--b)}
+.chain .none{background:transparent;box-shadow:none;border:1.5px dashed var(--line)}
+.chain .out{background:var(--ink);color:var(--bg)}
+.chain .out .k{color:color-mix(in srgb,var(--bg) 70%,transparent)}
+.chain ul{padding-left:16px}
+.chain li{margin:2px 0}
+@media(max-width:820px){.chain{grid-template-columns:minmax(0,1fr);gap:22px}.chain>div:not(:last-child)::after{right:auto;left:24px;top:auto;bottom:-16px;transform:rotate(135deg)}}
+.catch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px;font-size:15px}
+.catch>div{border-radius:16px;padding:14px 16px;background:var(--warn-soft)}
+.catch>div+div{background:var(--ok-soft)}
+@media(max-width:620px){.catch{grid-template-columns:minmax(0,1fr)}}
+
+/* callouts */
+.note{border-radius:20px;padding:18px 22px;background:var(--a-soft);font-size:15px}
+.note.warn{background:var(--warn-soft)}
+.note.bad{background:var(--bad-soft)}
+.note b{display:block;margin-bottom:4px;font-size:17px}
+.mlp .note{margin-bottom:16px}
+
+/* risks, assumptions, positions */
+.risk-f{box-shadow:inset 0 4px 0 var(--bad)}
+.risk-f .mit{margin-top:12px;font-size:15px;color:var(--ink2)}
+.accs-h{margin:32px 0 12px;font-size:19px}
+.rows{display:grid;gap:8px}
+.arow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start;padding:16px 20px;border-radius:18px;background:var(--card);font-size:15px}
+.arow p{margin:4px 0 0;font-size:14.5px}
+@media(max-width:620px){.arow{grid-template-columns:minmax(0,1fr)}}
+.pos+.pos{margin-top:16px}
+.vs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px}
+.vs>div{border-radius:16px;padding:16px 18px;font-size:15px}
+.vs .pa{background:var(--a-soft)}
+.vs .pb{background:var(--b-soft)}
+.vs .pa .lab{color:var(--a)}
+.vs .pb .lab{color:var(--b)}
+.res{margin-top:14px;font-size:15px;color:var(--ink2)}
+@media(max-width:620px){.vs{grid-template-columns:minmax(0,1fr)}}
+
+/* open-question checklist */
+.chk-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px}
+.meter{flex:1 1 160px;height:6px;border-radius:980px;background:var(--fill);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--ok);border-radius:980px;transition:width .5s var(--spring)}
+.cnt{font-size:14px;color:var(--ink2);white-space:nowrap}
+.chk ol{list-style:none;padding:0;display:grid;gap:8px;counter-reset:q}
+.chk li{margin:0;counter-increment:q}
+.chk label{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:14px;align-items:start;padding:14px 18px;border-radius:18px;background:var(--card);cursor:pointer;font-size:15px;transition:background .3s var(--ease)}
+.chk label::after{content:"Q" counter(q);font-size:12px;font-weight:600;color:var(--ink2);font-family:var(--mono)}
+.chk input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--ok)}
+.chk input:checked+span{color:var(--ink2);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--ink2) 50%,transparent)}
+.chk label:has(input:checked){background:var(--ok-soft)}
+
+/* glossary */
+.term{border-bottom:1.5px dotted color-mix(in srgb,var(--a) 70%,transparent);cursor:help}
+#tip{position:fixed;z-index:50;max-width:min(320px,calc(100vw - 16px));background:color-mix(in srgb,#1d1d1f 88%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:#f5f5f7;font-size:14px;line-height:1.45;letter-spacing:-.01em;padding:10px 14px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.2);pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .18s var(--ease),transform .18s var(--ease)}
+#tip.on{opacity:1;transform:none}
+.gl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px;margin:0}
+.gl div{border-radius:18px;padding:14px 18px;background:var(--card)}
+.gl dt{font-weight:650}
+.gl dd{margin:4px 0 0;font-size:15px;color:var(--ink2)}
+.err{margin:40px 0;padding:16px;border-radius:14px;background:var(--bad-soft);color:var(--bad)}
+@media print{.side,.bar,.nextc,.nav2,.hint,.stage,.ctrl{display:none!important}.app{display:block}.panel[hidden],.tx[hidden]{display:block!important}.rv{animation:none!important}details>*{display:block}.ch{break-before:page;background:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="bar" aria-hidden="true"><i id="bar"></i></div>
+<div class="app">
+  <aside class="side" aria-label="Chapters"></aside>
+  <main id="main"><noscript><div class="inner"><p class="err">This report needs JavaScript to display. The content is in the report-data block of this file.</p></div></noscript></main>
+</div>
+<div id="tip" role="tooltip"></div>
+<!-- REPORT-DATA:START -->
+<script type="application/json" id="report-data">
+{
+"meta": {
+  "title": "Grocery delivery delays",
+  "source": "formulations/2026-12-09-grocery-delivery-delays.json",
+  "kicker": "Business-to-ML formulation · built from `briefs/2026-12-09-grocery-delivery-delays.json`",
+  "status": "Conceptual formulation · no data examined",
+  "footer": [
+    "Source: formulations/2026-12-09-grocery-delivery-delays.json, produced by the Principal Data Scientist Debate Agent from briefs/2026-12-09-grocery-delivery-delays.json.",
+    "That JSON file is unchanged and remains the authoritative, machine-readable formulation for downstream agents. This page only explains it, written for dispatch managers at the reader's request; where the two differ, the JSON wins.",
+    "Written by the Business-to-ML Explainer Agent on 2026-12-15. No dataset was opened, profiled or queried to produce this report."
+  ]
+},
+"glossary": [
+  {"term": "alert budget", "definition": "How many at-risk orders a dispatch manager can realistically handle in one shift. It caps the length of the warning list. Not yet agreed."},
+  {"term": "lead time", "definition": "How many minutes before the 45-minute mark a warning arrives. A warning is only counted as useful if it comes at least L minutes early; L is not yet agreed."},
+  {"term": "attainment rate", "definition": "The share of delivered orders that reached the customer within 45 minutes of being placed."},
+  {"term": "survivorship", "definition": "When the worst cases drop out of the numbers. Here, very late orders that get cancelled disappear from delivered orders, so delivery figures look better than reality."},
+  {"term": "risk score", "definition": "A number for each live order saying how likely it is to go past 45 minutes. It is used to rank the warning list."},
+  {"term": "snapshot", "definition": "One check of one live order at one moment. Each order is checked several times during its life, until 45 minutes have passed."},
+  {"term": "rule baseline", "definition": "A simple, hand-set rule, such as flagging orders that have sat too long in one step. Any model must beat the best one to be worth using."},
+  {"term": "recall", "definition": "Of all the orders that really ended up late, the share the warning list caught."},
+  {"term": "precision", "definition": "Of all the orders on the warning list, the share that really ended up late."},
+  {"term": "calibration", "definition": "Whether predicted chances match what actually happens: orders given a high chance of being late really should be late about that often."},
+  {"term": "PR-AUC", "definition": "A single summary of how well a score ranks late orders above on-time ones, across every possible length of warning list."},
+  {"term": "change point", "definition": "A date where a series, such as daily delivery times, shifts to a new level or a new trend."},
+  {"term": "no-alert holdout", "definition": "A part of the operation that deliberately gets no warnings, kept running so we can compare against it and see whether warnings really help."},
+  {"term": "feedback loop", "definition": "When the system's own effect changes the data it later learns from: an order saved because of a warning looks like a false alarm."},
+  {"term": "leakage", "definition": "Accidentally using information that wouldn't be known at the moment of the check, such as the actual delivery time. It makes a system look better on paper than it will be live."},
+  {"term": "P90", "definition": "The 90th percentile: the time that 9 in 10 orders beat. It describes the slow end of deliveries rather than the typical order."},
+  {"term": "right-censored", "definition": "An order whose full delivery time we never see because it was cancelled first. We only know it took at least that long."},
+  {"term": "difference-in-differences", "definition": "Comparing how zones that got a business change moved, before and after, against zones that hadn't got it yet, to estimate what the change itself did."},
+  {"term": "pinball loss", "definition": "A score for how accurate a predicted time range is. Lower is better. Used only for ML2."}
+],
+"hero": {
+  "headline": "Measure the slowdown first, then test whether a model beats simple rules",
+  "lede": "Customers are complaining that grocery orders arrive late, but nobody has measured delivery times yet. The two scientists agreed to measure when and where things got slower, then test live warnings for dispatch managers against simple rules, and to claim success only from a fair trial on real shifts.",
+  "intro": [
+    {"who": "A", "text": "I'm Scientist A. I'll keep asking one thing: does this get more orders to customers within 45 minutes, with fewer late complaints?"},
+    {"who": "B", "text": "I'm Scientist B. I'll keep asking which ML problem supports that, and how we'd check that a warning really helps on your shift rather than just looking good on paper."},
+    {"who": "A", "text": "We'll keep it plain. The technical detail is still here, folded away under each card, if you want it."}
+  ],
+  "takeaways": [
+    "The slowdown is known only from complaints, so the **first job is to measure when and where deliveries got slower** (ML3).",
+    "Success is judged on **two numbers**: the share of orders delivered within 45 minutes (BM1, with the stricter BM1b) and late complaints per 1,000 delivered orders (BM2).",
+    "Live warnings (ML1) must **beat the best simple rule by a margin agreed in advance**, or the rule wins.",
+    "Warnings only help if **managers have effective actions to take**, and those haven't been defined yet.",
+    "**No link from a better score to fewer late orders is proven yet.** Only a controlled rollout with a no-alert holdout can show it."
+  ],
+  "route": [
+    {"title": "Measure the slowdown", "text": "Run ML3 first: find whether, when, where and at which step delivery times changed. This also tells us which part of history still looks like today's operation.", "gate": false},
+    {"title": "Agree the operating point", "text": "Before any fair test, agree with dispatch managers what they can do about an at-risk order, how many alerts per shift they can handle (alert budget), how early a warning must come (L), and the margin a model must beat the rules by.", "gate": true, "note": "Not yet agreed", "note_tag": "un"},
+    {"title": "Tune the simple rules", "text": "Tune three rules on the same history: R1 (how long the order has sat in its current step), R2 (the zone's recent late rate for that hour), R3 (open orders per available driver).", "gate": false},
+    {"title": "Model versus best rule", "text": "Compare ML1 with the best rule offline at the same alert budget, scoring times and L. Adopt a model only if it beats the best rule by the agreed margin; a tie goes to the rule, because Ops IT maintains it.", "gate": false, "note": "Open: ship the best rule first (A) or compare offline first (B)? The client decides.", "note_tag": "un"},
+    {"title": "Controlled rollout", "text": "Randomise by zone-shift: no alerts versus best rule versus model. Measure BM1, BM1b and BM2, with BM6, BM7 and BM8 as guardrails, and keep a persistent no-alert holdout.", "gate": false}
+  ],
+  "tally": [
+    {"n": "2", "label": "primary business outcomes (BM1, BM2)"},
+    {"n": "10", "label": "business metrics in total"},
+    {"n": "4", "label": "ML problems, two of them conditional"},
+    {"n": "13", "label": "business-to-ML links"},
+    {"n": "0", "label": "causal links established"},
+    {"n": "13", "label": "open questions"}
+  ]
+},
+"chapters": [
+{
+  "id": "problem", "nav": "Business problem", "title": "Understanding the business problem",
+  "takeaway": "Complaints about late orders have risen for about two months, but delivery times have never been measured, and nobody yet knows what managers can do when an order is at risk",
+  "blocks": [
+    {"type": "facts", "items": [
+      {"title": "What business are we in?", "text": "A regional grocery delivery business [[cs]] that brings grocery orders to customers' doors. It is assumed to offer on-demand delivery [[as]]; that hasn't been confirmed."},
+      {"title": "What is happening?", "text": "For about two months, more customers have complained that orders arrive late, by over an hour [[cs]]. We know this only from complaints. Nobody has measured delivery times yet [[un]]."},
+      {"title": "Why does the business care?", "text": "Complaints are the visible harm. Leadership wants total delivery time, from order placed to order delivered, under 45 minutes [[cs]]. Whether 45 minutes is a promise to customers or an internal goal is unknown [[un]]."},
+      {"title": "What are we trying to improve?", "text": "Three objectives: get orders back under 45 minutes with fewer late complaints (BO1, primary); give dispatch managers live warnings during the shift (BO2, primary); and explain when, where and at which step the slowdown happened (BO3, secondary, but done first)."}
+    ]},
+    {"type": "dialogue", "caption": "Where the scientists start", "turns": [
+      {"who": "A", "text": "Customers say orders are arriving more than an hour late, and it's been building for about two months. Leadership wants orders back under 45 minutes."},
+      {"who": "B", "text": "Before anything else: has anyone actually measured delivery times getting slower? Or do we only know from complaints?"},
+      {"who": "A", "text": "Only complaints so far. That's why the first job is to measure whether, when and where delivery times really changed."},
+      {"who": "B", "text": "Then the live warnings for dispatch. But a warning only helps if you can do something about it, and we don't yet know what managers can do when an order is at risk."},
+      {"who": "A", "text": "Right. Warnings are what the client asked for, but their value depends on actions we still have to define with the managers themselves."}
+    ]},
+    {"type": "list", "title": "What we can see", "intro": "The symptoms, as reported.", "items": [
+      "Rising customer complaints about late deliveries [[cs]]",
+      "The complaints are about orders arriving late by over an hour [[cs]]",
+      "The rise began about two months before the brief; whether it was gradual or sudden is unknown [[un]]",
+      "Deliveries feel slower, but no measured change has been reported [[un]]"
+    ]},
+    {"type": "list", "title": "Possible causes, none of them checked yet", "intro": "There is no evidence for any of these in the brief. They are ideas to test, not explanations.", "items": [
+      "Orders grew faster than driver or picker capacity [[hy]]",
+      "Staffing, driver or delivery-partner changes [[hy]]",
+      "Service-area or zone changes that made trips longer [[hy]]",
+      "A systems or dispatch-logic change [[hy]]",
+      "Seasonal or weather effects in the period [[hy]]",
+      "A change in how complaints are made or recorded, rather than in delivery times [[hy]]"
+    ]},
+    {"type": "flow", "title": "How an order moves", "steps": [
+      {"label": "Customer places order", "inferred": true},
+      {"label": "Store picks it", "inferred": true},
+      {"label": "Dispatch assigns a driver", "inferred": true},
+      {"label": "Driver collects", "inferred": true},
+      {"label": "Driver delivers", "inferred": true}
+    ], "note": "A proposed understanding, not confirmed [[pr]]. Dispatch managers oversee live orders during each shift. We don't yet know which of these steps get a timestamp, or what managers can do when an order is at risk [[un]]. Parts of the operation affected: order placement and acceptance, store picking, driver assignment and dispatch, last-mile travel and handover, complaint handling, and, indirectly, shift staffing."},
+    {"type": "cards", "title": "Who is involved", "columns": 3, "items": [
+      {"title": "Dispatch managers", "text": "The primary users. They act during each shift.", "tag": "cs"},
+      {"title": "Customers", "text": "They experience the lateness and file the complaints.", "tag": "cs"},
+      {"title": "Ops IT", "text": "Would maintain whatever is built, per the client.", "tag": "cs"},
+      {"title": "Drivers", "text": "Their GPS data is sensitive. Whether it can be used at all is unconfirmed.", "tag": "un", "tag_label": "Use unconfirmed"},
+      {"title": "Business leadership", "text": "The client sponsor. Owns the 45-minute target.", "tag": "cs"}
+    ]},
+    {"type": "compare", "title": "Today versus where we want to be", "items": [
+      {"title": "Today", "text": "Reactive [[as:Inferred]]. Managers notice a problem when an order is visibly overdue or a customer complains. There is no systematic early warning."},
+      {"title": "Where we want to be", "text": "During each shift, managers see a short, prioritised list of live orders at risk of going past 45 minutes, capped at a manageable alert budget and early enough to act [[pr]]. The actions are still to be defined with the managers [[un]]. Separately, leadership gets a measured diagnosis of when, where and at which step delivery times got worse."}
+    ]}
+  ]
+},
+{
+  "id": "success", "nav": "Business success", "title": "What does business success look like?",
+  "takeaway": "Two numbers decide success: the share of orders delivered within 45 minutes (BM1, with BM1b) and late complaints per 1,000 orders (BM2). Everything else supports or guards them",
+  "blocks": [
+    {"type": "dialogue", "caption": "Why these numbers, and not others", "turns": [
+      {"who": "A", "text": "If we could only watch two numbers, I'd pick the share of orders delivered within 45 minutes and late complaints per thousand orders. That's BM1 and BM2."},
+      {"who": "B", "text": "BM1 has a trap. If a very late order gets cancelled, it vanishes from the delivered orders, and the share looks better than it really is."},
+      {"who": "A", "text": "So we report BM1b next to it, which counts orders cancelled after 45 minutes as failures. And we watch the cancellation rate as a guardrail."},
+      {"who": "B", "text": "Complaints have their own trap. They arrive after the delivery, and they can change for reasons that have nothing to do with speed, like a new complaint channel. So we count them by delivery date and split them by channel."},
+      {"who": "A", "text": "The rest are support: how many alerts each manager gets, whether they arrive in time, and whether helping one order quietly delays the others."}
+    ]},
+    {"type": "metrics", "title": "The business metrics", "intro": "Ten metrics in four groups. Open any card's folded section for its exact formula, time window, breakdowns and limitations.", "groups": [
+      {"label": "Primary outcomes", "tag": "cs", "tag_label": "Primary outcome", "full": true,
+       "intro": "Both serve BO1: get total delivery time back under 45 minutes and reduce late-delivery complaints.",
+       "metrics": [
+        {"id": "BM1", "objective": "BO1", "name": "45-minute attainment rate (with BM1b)",
+         "what": "Out of every delivered order, how many reached the customer within 45 minutes of being placed. BM1b is the stricter twin: it also counts orders cancelled after 45 minutes, without delivery, as failures.",
+         "why": "It measures the client's 45-minute goal directly, one order at a time.",
+         "how": "Delivered time minus placed time for each delivered order, tracked daily and weekly, and compared before and after the slowdown and before and after any rollout.",
+         "improvement": "More of your orders reaching customers within 45 minutes. BM1 rising on its own could hide late orders that got cancelled, so BM1b has to rise too.",
+         "target": "Not set [[un]] · the 45-minute line is client-stated [[cs]], but no target share of orders was given",
+         "formula": "BM1 = count(delivered orders with delivered_ts - placed_ts <= 45 min) / count(delivered orders); BM1b = count(delivered orders with delivered_ts - placed_ts <= 45 min) / (count(delivered orders) + count(orders cancelled after placed_ts + 45 min without delivery))",
+         "window": "Daily and weekly, compared before and after the slowdown and before and after any rollout",
+         "segments": "zone, store, hour of day, day of week, order size, period (before/after slowdown)",
+         "direction": "Increase",
+         "limitations": [
+           "The 45-minute threshold is client-stated; no target attainment rate was given",
+           "Whether 45 minutes is a customer promise or an internal goal is unknown",
+           "Excluding cancellations biases BM1 upward; report BM1b alongside",
+           "Scheduled (future-slot) orders, if any, need a different reference time"
+         ]},
+        {"id": "BM2", "objective": "BO1", "name": "Late-delivery complaint rate",
+         "what": "For every 1,000 delivered orders, how many customers complained that their order was late. Each complaint is counted against the day the order was delivered, not the day the complaint came in.",
+         "why": "This is the symptom the client actually sees. Note that it can also move because of how customers are kept informed, without any change in delivery time.",
+         "how": "Weekly: late-delivery complaints linked to orders delivered that week, divided by orders delivered that week, times 1,000.",
+         "improvement": "Fewer customers complaining about lateness per 1,000 orders. The most recent weeks always look too good at first, because complaints are still coming in.",
+         "target": "Not set [[un]]",
+         "formula": "BM2 = 1000 * count(late-delivery complaints linked to orders delivered in window) / count(orders delivered in window)",
+         "window": "Weekly, attributed by delivery date to handle complaint lag",
+         "segments": "zone, complaint channel, total-delivery-time band (<=45, 45-60, >60 min), period",
+         "direction": "Decrease",
+         "limitations": [
+           "Complaint behaviour can change for reasons other than delivery time (channel changes, customer mix)",
+           "Complaints lag delivery, so recent weeks are incomplete",
+           "Complaints cite >60 min while the target is 45 min; the two are not interchangeable"
+         ]}
+       ]},
+      {"label": "Operational", "tag": "pr", "tag_label": "Operational", "full": false,
+       "intro": "Both serve BO2, live warnings: they check the list is manageable and arrives in time.",
+       "metrics": [
+        {"id": "BM4", "objective": "BO2", "name": "Alert load per dispatch manager per shift",
+         "what": "How many different orders each manager gets warned about in a shift (each order counted once, on its first alert).",
+         "why": "Your attention is finite. The agreed {{alert budget}} sets how sensitive any rule or model is allowed to be.",
+         "target": "Not set [[un]] · the alert budget hasn't been defined",
+         "formula": "BM4 = count(distinct alerted orders in shift) / count(dispatch managers on shift)",
+         "window": "Per shift", "segments": "zone, shift, day of week", "direction": "Within the agreed alert budget",
+         "limitations": ["The alert budget has not been defined by the client"]},
+        {"id": "BM5", "objective": "BO2", "name": "Late-order warning coverage with lead time",
+         "what": "Of the orders that ended up over 45 minutes, the share you were warned about at least L minutes before the 45-minute mark. L is the minimum {{lead time}} that's useful to you.",
+         "why": "It shows whether the warnings actually give you a chance to act on the orders that matter.",
+         "target": "Not set [[un]] · L itself is unknown",
+         "formula": "BM5 = count(late orders with first_alert_ts <= placed_ts + 45 min - L) / count(late orders)",
+         "window": "Per shift and weekly", "segments": "zone, hour of day, order stage at alert", "direction": "Increase",
+         "limitations": ["L is unknown", "High coverage does not imply orders were saved"]}
+       ]},
+      {"label": "Guardrails", "tag": "rk", "tag_label": "Guardrail", "full": false,
+       "intro": "If a guardrail moves the wrong way, something is going wrong even when the headline numbers look fine. BM6 protects BO1; BM7 and BM8 protect BO1 and BO2 during a rollout. No acceptable threshold has been set for any of them [[un]].",
+       "metrics": [
+        {"id": "BM6", "objective": "BO1", "name": "Cancellation rate",
+         "what": "The share of placed orders cancelled before delivery, split by who cancelled and how long the order had been waiting.",
+         "why": "Late orders that get cancelled drop out of the delivered-order numbers, so attainment can look better while customers are worse off.",
+         "target": "Not set [[un]]",
+         "formula": "BM6 = count(cancelled orders) / count(placed orders)",
+         "window": "Daily and weekly", "segments": "zone, cancelling party, elapsed time at cancellation (<45, >=45 min)", "direction": "Not increase",
+         "limitations": ["Cancellation reasons may not be recorded"]},
+        {"id": "BM7", "objective": "BO1", "name": "45-minute attainment among non-alerted orders",
+         "what": "The same 45-minute share as BM1, but only for orders that never got an alert.",
+         "why": "Acting on an alerted order, for example by reassigning a driver, can delay other orders. The overall figure can hide that.",
+         "target": "Not set [[un]]",
+         "formula": "BM7 = count(non-alerted delivered orders with total time <= 45 min) / count(non-alerted delivered orders)",
+         "window": "Per shift and weekly, during rollout", "segments": "zone, hour of day", "direction": "Not decrease",
+         "limitations": ["Only interpretable against a control arm"]},
+        {"id": "BM8", "objective": "BO2", "name": "Alert dismissal-without-action rate",
+         "what": "The share of alerts that managers dismiss or ignore without recording an action.",
+         "why": "A sign of alert fatigue. Too many false or useless alerts wear down trust, and people stop using them.",
+         "target": "Not set [[un]]",
+         "formula": "BM8 = count(alerts with no recorded action) / count(alerts)",
+         "window": "Per shift and weekly", "segments": "manager, zone, shift", "direction": "Decrease",
+         "limitations": ["Depends on workload and on what actions exist, not only on alert quality", "Requires action logging that may not exist"]}
+       ]},
+      {"label": "Diagnostic", "tag": "pr", "tag_label": "Diagnostic", "full": false,
+       "intro": "These serve BO3, explaining the slowdown. BM3 also carries the client's 45-minute goal.",
+       "metrics": [
+        {"id": "BM3", "objective": "BO3", "name": "Total delivery time distribution and severe-lateness share",
+         "what": "The typical delivery time (median), the slow end ({{P90}}: the time 9 in 10 orders beat), and the share of orders taking over 60 minutes, by period and area.",
+         "why": "It shows whether the slowdown is real, and whether it hit the typical order or just the slow end. The over-60 share links to the complaints.",
+         "target": "Total delivery time under 45 minutes [[cs]] · which statistic it applies to (every order, mean, median or P90) wasn't specified [[un]]",
+         "formula": "median(delivered_ts - placed_ts); P90(delivered_ts - placed_ts); share_gt60 = count(delivered_ts - placed_ts > 60 min) / count(delivered orders)",
+         "window": "Daily series over the full available history, at least several months before the slowdown", "segments": "zone, store, hour of day, day of week, period", "direction": "Decrease",
+         "limitations": ["Descriptive only; does not identify causes", "Survivorship through cancellations"]},
+        {"id": "BM9", "objective": "BO3", "name": "Stage durations",
+         "what": "How long each step of an order takes: placed to picking start, picking, picking end to driver assigned, assigned to picked up, picked up to delivered.",
+         "why": "It shows at which step the time was added, which points to a cause and to what you could do about it.",
+         "target": "Not set [[un]]",
+         "formula": "For each stage s with start event e1 and end event e2: median(e2_ts - e1_ts), P90(e2_ts - e1_ts)",
+         "window": "Daily series over full history", "segments": "zone, store, hour of day, period", "direction": "Decrease",
+         "limitations": ["Only possible if timestamps capture the stages; unknown"]},
+        {"id": "BM10", "objective": "BO3", "name": "Demand-to-capacity ratio",
+         "what": "Orders placed per active driver-hour, by zone and hour.",
+         "why": "It tests one suspected cause: that orders outgrew the drivers available.",
+         "target": "Not set [[un]]",
+         "formula": "BM10 = count(orders placed in zone-hour) / sum(active driver hours in zone-hour)",
+         "window": "Hourly, aggregated weekly", "segments": "zone, hour of day, period", "direction": "Within capacity (no target defined)",
+         "limitations": ["Driver activity data may not exist at this granularity", "Association, not cause"]}
+       ]}
+    ]}
+  ]
+},
+{
+  "id": "ml", "nav": "ML problems", "title": "How do we convert this into an ML problem?",
+  "takeaway": "There are two jobs: ML3 looks back to find when and where things slowed, and ML1 ranks live orders by risk. ML2 and ML4 are built only if needed",
+  "blocks": [
+    {"type": "dialogue", "caption": "Why more than one ML problem?", "turns": [
+      {"who": "A", "text": "Why four ML problems? The client asked for one thing: warnings."},
+      {"who": "B", "text": "Because there are two different questions. ML1 answers “which live order needs attention right now?” ML3 answers “when and where did things get slower?” They need different methods."},
+      {"who": "A", "text": "And ML3 goes first. If history from before the slowdown doesn't look like today, a warning system trained on it will mislead you."},
+      {"who": "B", "text": "ML2 and ML4 are only built if needed: ML2 if 45 minutes turns out to be one of several promised windows, and ML4 if there's a dated log of business changes to test."}
+    ]},
+    {"type": "ml", "problems": [
+      {"id": "ML1", "short": "Late-order risk", "tag": "pr",
+       "type": "binary classification (risk scoring over repeated snapshots of live orders)",
+       "name": "Which live orders are likely to go past 45 minutes?",
+       "qa": [
+         {"q": "What are we predicting?", "a": "At moments during a live order's life (when it's placed, then at each change of step or at a fixed interval, until 45 minutes have passed), the chance that it ends up taking more than 45 minutes in total. Orders are then ranked into a short list capped at the {{alert budget}}."},
+         {"q": "Why do we need it?", "a": "So you can see the orders most at risk while there's still time to act (BO2), and so fewer orders run late (BO1)."},
+         {"q": "What exactly is the target?", "a": "Yes or no: does the total delivery time, from placed to delivered, go over 45 minutes? An order cancelled after 45 minutes without delivery counts as yes."},
+         {"q": "What is the prediction unit?", "a": "One check of one order at one moment: the order plus the time of the check (a {{snapshot}})."},
+         {"q": "What is the prediction horizon?", "a": "From the moment of the check up to 45 minutes after the order was placed: never more than 45 minutes ahead."},
+         {"q": "How would the business use it?", "a": "To decide which live orders a manager should look at now, within the alert budget, and, once defined, what to do about them. Those actions aren't defined yet [[un]]."}
+       ],
+       "example": "Picture an order placed at 6:00 pm. At 6:15 it's been picked but no driver is assigned, and the zone has many open orders for few available drivers. Its score would push it up the list, so a manager sees it while there's still time. An order already collected and on its way would usually sit lower.",
+       "dialogue": [
+         {"who": "A", "text": "Couldn't a simple rule do this? Something like “flag any order stuck too long in one step”?"},
+         {"who": "B", "text": "Maybe. That's exactly the challenge raised at the start, so simple rules are mandatory competitors. R1 flags orders by how long they've sat in their current step, R2 by the zone's recent late rate for that hour, R3 by open orders per available driver."},
+         {"who": "A", "text": "And the model only wins if it beats the best tuned rule at the same alert budget, the same check times and the same warning time, by a margin agreed in advance."},
+         {"who": "B", "text": "That margin hasn't been agreed yet. A tie goes to the rule, because Ops IT will maintain it. And “neither rule nor model” is still a possible answer."}
+       ],
+       "details_label": "Labels, constraints and limitations",
+       "details": [
+         {"h": "Positive label (late)", "text": "Delivered with delivered_ts - placed_ts > 45 min, or cancelled after placed_ts + 45 min without delivery."},
+         {"h": "Negative label and exclusions", "text": "Delivered with delivered_ts - placed_ts <= 45 min. Excluded from labels and reported separately: orders cancelled before minute 45, and scheduled or future-slot orders until their reference time is defined. Snapshots taken at or after minute 45 are not scored."},
+         {"h": "Where the labels come from", "text": "Order placed, delivered and cancellation timestamps. The client reports these exist; which events are covered is unverified [[rv]]."},
+         {"h": "How quickly labels are known", "text": "Within hours of placement (delivery or cancellation), with a short buffer for events recorded late."},
+         {"h": "What information it may use", "items": [
+           "Only information known at the moment of the check: order details, events so far, zone load and driver availability as they were at that moment",
+           "Driver assignment, pickup and delivery events after that moment must not be used",
+           "Zone and day totals must be computed only up to that moment",
+           "Driver GPS may be used only if privacy approval is given; the basic version must work without it",
+           "Warnings must reflect conditions within minutes, so inputs must be available live"
+         ]},
+         {"h": "Why ML might help (unproven)", "text": "Lateness plausibly depends on several interacting factors (step progress, zone load, driver availability, store, basket, time). A learned score may rank orders better than a single-factor rule at the same alert budget and lead time. This is unproven. Tuned rule baselines R1 (stage-age), R2 (zone-hour late rate) and R3 (load per available driver) are mandatory comparators, and a model is adopted only if it beats the best rule by a margin agreed in advance (UR1)."},
+         {"h": "Limitations", "items": [
+           "No value unless managers have effective actions",
+           "The base rate shifted with the slowdown; data from before it may misrepresent the present",
+           "Alerts will change future labels (feedback loop)",
+           "Lead time and accuracy trade off; late snapshots are easy but less useful",
+           "Depends on unverified timestamp semantics"
+         ]}
+       ]},
+      {"id": "ML2", "short": "Remaining time (conditional)", "tag": "pr",
+       "type": "quantile regression (conditional; with right-censoring)",
+       "name": "How much longer will this order take?",
+       "note": {"heading": "Conditional: built only if 45 minutes isn't the only line", "text": "Built only if the 45-minute figure turns out to be one of several thresholds or promised windows. If the line stays fixed at 45 minutes, ML2 duplicates ML1 and isn't recommended."},
+       "qa": [
+         {"q": "What are we predicting?", "a": "At a moment during a live order, a range for how many more minutes until delivery: for example the typical case (median) and a near-worst case (P90)."},
+         {"q": "Why do we need it?", "a": "One range can answer “will this be late?” for any time line without rebuilding anything, and could feed customer delivery estimates."},
+         {"q": "What exactly is the target?", "a": "Minutes from the moment of the check until delivery. Orders cancelled before delivery are {{right-censored}} at the cancellation time."},
+         {"q": "What is the prediction unit?", "a": "One check of one order at one moment (the order plus the time of the check)."},
+         {"q": "What is the prediction horizon?", "a": "From the check until delivery."},
+         {"q": "How would the business use it?", "a": "Alerts against promised windows or a variable line, and telling customers when to expect their order."}
+       ],
+       "details_label": "Labels, constraints and limitations",
+       "details": [
+         {"h": "Labels", "text": "Not yes/no: the target is a number of minutes. Orders cancelled before delivery are right-censored at the cancellation time."},
+         {"h": "Where the labels come from", "text": "Order placed, delivered and cancellation timestamps [[rv]]."},
+         {"h": "How quickly labels are known", "text": "Same as ML1: within hours."},
+         {"h": "What information it may use", "text": "The same point-in-time rules as ML1."},
+         {"h": "Why ML might help", "text": "If the threshold is not fixed, a single distributional prediction serves several thresholds without retraining."},
+         {"h": "Limitations", "items": [
+           "Conditional: not recommended unless the threshold question resolves toward promised windows",
+           "Censoring by cancellation must be handled",
+           "Duplicates ML1 if the threshold stays fixed at 45 minutes"
+         ]}
+       ]},
+      {"id": "ML3", "short": "Slowdown diagnosis", "tag": "pr",
+       "type": "time-series change-point detection and segment decomposition (diagnostic)",
+       "name": "When, where and at which step did deliveries get slower?",
+       "note": {"heading": "Not a prediction model", "text": "This is a look back at history, not a deployed model, and it doesn't forecast anything. Simple statistical methods may be enough. It comes first in the sequence."},
+       "qa": [
+         {"q": "What are we predicting?", "a": "Nothing in the future. It finds the dates when delivery times (BM3), step durations (BM9), orders per driver-hour (BM10) and the complaint rate (BM2) shifted, by how much, and whether each shift was sudden or gradual."},
+         {"q": "Why do we need it?", "a": "To check the slowdown is real, find where to fix it, and tell us which period of history reflects today's operation, so ML1 isn't trained on a world that no longer exists."},
+         {"q": "What exactly is the target?", "a": "The locations and sizes of each {{change point}} in each series."},
+         {"q": "What is the prediction unit?", "a": "A daily (or hourly) series for each segment: overall, zone, store, step."},
+         {"q": "What is the prediction horizon?", "a": "Looking back only. No forecast."},
+         {"q": "How would the business use it?", "a": "To decide whether to pursue an operational fix (staffing, zones, process) and where, and which period of history to train ML1 on."}
+       ],
+       "dialogue": [
+         {"who": "A", "text": "Can't we just look at a chart of delivery times?"},
+         {"who": "B", "text": "For one chart, maybe. Across many zones, stores and steps, a systematic method separates real shifts from day-to-day noise better than eyeballing."},
+         {"who": "A", "text": "And it tells us why?"},
+         {"who": "B", "text": "No. It tells you when and where, never why. If shifts overlap, it can't pull them apart on its own either."}
+       ],
+       "details_label": "Validation, constraints and limitations",
+       "details": [
+         {"h": "Labels", "text": "None: this is unsupervised. Dated business changes, if they were logged, serve as reference events to check against."},
+         {"h": "Validation reference", "text": "A dated business change log, if it exists [[un]]."},
+         {"h": "Timing", "text": "Complaint series need a lag buffer, because complaints arrive after delivery."},
+         {"h": "Constraints", "text": "Retrospective analysis; no live constraint."},
+         {"h": "Why ML might help", "text": "Systematic change-point methods separate real shifts from noise across many segments better than visual inspection. Simple statistical methods may suffice; this is analytical, not a deployed model."},
+         {"h": "Limitations", "items": ["Finds when and where, not why", "Overlapping changes cannot be separated by this method alone"]}
+       ]},
+      {"id": "ML4", "short": "Cause of the slowdown (conditional)", "tag": "pr",
+       "type": "causal inference (conditional; quasi-experimental)",
+       "name": "Did a specific business change cause the slowdown?",
+       "note": {"heading": "Not a prediction model, and conditional", "text": "This estimates the effect of dated business changes. It needs a dated record of which change hit which zone and when, and nobody knows yet whether one exists [[un]]."},
+       "qa": [
+         {"q": "What are we predicting?", "a": "Nothing in the future. It estimates the average change in delivery times (BM3) and 45-minute attainment (BM1) caused by each specific business change, such as a staffing or zone change."},
+         {"q": "Why do we need it?", "a": "A slowdown that lines up in time with a change doesn't prove the change caused it. Comparing zones that got the change at different times, using {{difference-in-differences}}, can get closer to cause."},
+         {"q": "What exactly is the target?", "a": "The average change in BM3 and BM1 attributable to each business change."},
+         {"q": "What is the prediction unit?", "a": "zone × day (or zone × hour)."},
+         {"q": "What is the prediction horizon?", "a": "Looking back only."},
+         {"q": "How would the business use it?", "a": "To decide which business change to reverse or soften."}
+       ],
+       "details_label": "Data needs and limitations",
+       "details": [
+         {"h": "Labels", "text": "Not applicable: this is effect estimation."},
+         {"h": "Where the data comes from", "text": "Delivery outcomes per zone-day, plus a dated business change log (existence unknown) [[un]]."},
+         {"h": "Timing", "text": "Enough post-change days per zone to estimate effects."},
+         {"h": "Constraint", "text": "Requires a dated record of which change applied to which zone and when."},
+         {"h": "Limitations", "items": [
+           "Conditional on a change log existing",
+           "Changes that overlap in time and space may not be separable; if so, say so rather than name a cause",
+           "Parallel-trends assumption must be checked"
+         ]}
+       ]}
+    ]}
+  ]
+},
+{
+  "id": "metrics", "nav": "ML metrics", "title": "Which ML metrics should we use?",
+  "takeaway": "The main test for ML1 is: of the orders that ended up late, how many were on your capped list early enough to act? No offline score proves an order was saved",
+  "blocks": [
+    {"type": "dialogue", "caption": "The two ideas most easily got wrong", "turns": [
+      {"who": "B", "text": "First trap: we check each order many times during its life. If every check counted equally, slow orders that get checked over and over would count more than the rest."},
+      {"who": "A", "text": "So we grade per order, on its first alert: did the order get flagged, and how early?"},
+      {"who": "B", "text": "Second trap: a late warning is easy to get right and useless. An order close to the 45-minute mark is obviously late. So {{recall}} only counts alerts that came at least L minutes before the mark."},
+      {"who": "A", "text": "And none of these scores proves you saved an order. Only a fair trial on real shifts can show that."}
+    ]},
+    {"type": "mlmetrics", "title": "The ML metrics, per problem", "sets": [
+      {"label": "ML1 · Late-order risk",
+       "intro": "Primary: recall at the alert budget with minimum lead time L. Every rule-versus-model comparison uses the same alert budget, check times and L (UR1). Each order is graded on its first alert.",
+       "metrics": [
+        {"name": "Recall at alert budget with minimum lead time L",
+         "formula": "count(late orders whose first alert is at or before placed_ts + 45 - L, with threshold set so alerts per manager per shift = budget) / count(late orders)",
+         "tells": "Of all the orders that ended up late, the share you were warned about early enough to act, with the list capped at what a manager can handle.",
+         "why": "Only late orders flagged in time can be saved.",
+         "decision": "BM1: which live orders managers act on during the shift. It is the primary measure for comparing model and rules.",
+         "cannot": "It depends on the alert budget and L, which aren't agreed yet [[un]], and it doesn't show that acting on the alert works."},
+        {"name": "Recall at alert budget with minimum lead time L, restricted to orders over 60 minutes",
+         "formula": "count(orders over 60 min with first alert at or before placed_ts + 45 - L) / count(orders over 60 min)",
+         "tells": "The same idea, but only for the very late orders, over an hour, that drive complaints.",
+         "why": "Complaints cite deliveries over an hour late.",
+         "decision": "BM2: intervening on, or proactively informing customers about, at-risk orders.",
+         "cannot": "Complaints also depend on factors unrelated to the alert."},
+        {"name": "Recall as a function of lead time L at the alert budget",
+         "formula": "R(L) = count(late orders with first alert at or before placed_ts + 45 - L) / count(late orders), for a range of L values",
+         "tells": "The trade-off between how early warnings come and how many late orders they catch.",
+         "why": "BM5, measured live, is the real-world version of this curve. While L isn't agreed, the whole curve is reported.",
+         "decision": "BM5: whether warnings arrive early enough to act.",
+         "cannot": "Offline curves assume managers did not intervene in history."},
+        {"name": "Precision at alert budget",
+         "formula": "count(alerted orders that end up late) / count(alerted orders), at the budget threshold",
+         "tells": "Of the orders on your list, the share that really ended up late (its {{precision}}).",
+         "why": "False alerts drive fatigue.",
+         "decision": "BM8: keeping managers' trust in alerts.",
+         "cannot": "Dismissals also depend on workload and available actions; and an order you saved will look like a false alert."},
+        {"name": "Calibration (Brier score and reliability curve)",
+         "formula": "Brier = mean((p - y)^2); reliability: observed late rate per predicted-probability bin",
+         "tells": "Whether the predicted chances of lateness match what actually happens ({{calibration}}).",
+         "why": "Well-calibrated scores let a threshold translate predictably into alert volume as the base rate moves.",
+         "decision": "BM4: choosing the alert threshold so the list stays within budget.",
+         "cannot": "Calibration drifts when the base rate shifts."},
+        {"name": "PR-AUC",
+         "formula": "Area under the precision-recall curve over order-level first-alert scores",
+         "tells": "One summary of how well the score ranks late orders above on-time ones, across every possible list length ({{PR-AUC}}).",
+         "why": "Summarises ranking quality across possible budgets, useful while the budget isn't agreed.",
+         "decision": "BM1: supporting evidence for which orders managers intervene on.",
+         "cannot": "Ignores lead time and the operating point."},
+        {"name": "ROC-AUC (secondary)",
+         "tells": "Another single summary of how well the score separates late from on-time orders. The evaluation strategy lists it as secondary.",
+         "why": "A secondary check alongside the main measures.",
+         "decision": "Supporting evidence only for BM1; the primary measure is recall at the alert budget with lead time L.",
+         "cannot": "Like PR-AUC, it summarises across all thresholds, so it says nothing about your alert budget or warning time."}
+       ]},
+      {"label": "ML2 · Remaining time",
+       "intro": "Only if ML2 is built.",
+       "metrics": [
+        {"name": "Pinball loss",
+         "formula": "mean over snapshots of max(q * (y - yhat_q), (q - 1) * (y - yhat_q)) for each quantile q",
+         "tells": "How accurate each predicted point of the time range is ({{pinball loss}}).",
+         "why": "Accuracy of the range decides the quality of delivery estimates.",
+         "decision": "BM3: ETA communication and threshold alerts, if promised windows exist.",
+         "cannot": "Not intuitive for the business."},
+        {"name": "P90 coverage",
+         "formula": "share of snapshots with y <= yhat_0.9",
+         "tells": "Whether the near-worst-case estimate really covers about 9 in 10 orders.",
+         "why": "Slow-end estimates drive the risk of lateness.",
+         "decision": "BM3: ETA communication and threshold alerts.",
+         "cannot": "Coverage can be met with very wide intervals."},
+        {"name": "Median MAE",
+         "tells": "The typical size of the error, in minutes, ignoring direction. Listed in the evaluation strategy.",
+         "why": "A plain-minutes check on the middle of the range.",
+         "decision": "BM3: delivery-time expectations.",
+         "cannot": "Says nothing about whether the range is right, only the middle."},
+        {"name": "Signed bias",
+         "tells": "Whether the predictions run too early or too late on average. Listed in the evaluation strategy.",
+         "why": "A consistent lean in one direction misleads customers and alerts.",
+         "decision": "BM3: delivery-time expectations.",
+         "cannot": "Errors in both directions can cancel out."}
+       ]},
+      {"label": "ML3 · Slowdown diagnosis",
+       "intro": "Checks that the shifts found are real, and how they line up across series.",
+       "metrics": [
+        {"name": "Detection delay and false-alarm rate",
+         "formula": "Detection delay = t_detected - t_reference_change; false-alarm rate = change points detected in reference-stable periods / length of those periods",
+         "tells": "How quickly real shifts are found, and how often the method finds shifts that aren't there.",
+         "why": "The diagnosis must reflect real shifts, not noise.",
+         "decision": "BM3: whether, when and where to target operational fixes.",
+         "cannot": "Needs reference events; without a change log, only plausibility checks are possible."},
+        {"name": "Change-point location agreement between BM2 and BM3 series",
+         "formula": "|t_changepoint(BM2) - t_changepoint(BM3)| in days, per segment",
+         "tells": "Whether complaints and delivery times changed at about the same time.",
+         "why": "Tests whether the slowdown seen in complaints is real.",
+         "decision": "BM2: whether the complaint rise is explained by a delivery-time change or by something else.",
+         "cannot": "Coincidence is not cause; complaint lag shifts the dates."},
+        {"name": "Per-stage change-point magnitude",
+         "formula": "median stage duration after change point minus median stage duration before change point",
+         "tells": "How much each step contributed to the slowdown.",
+         "why": "Locates the bottleneck.",
+         "decision": "BM9: which step to fix.",
+         "cannot": "Requires stage timestamps, whose existence is unknown."},
+        {"name": "Change-point co-location of BM10 with BM3",
+         "formula": "|t_changepoint(BM10) - t_changepoint(BM3)| per zone",
+         "tells": "Whether capacity strain and the slowdown happened together, zone by zone.",
+         "why": "Tests the capacity hypothesis.",
+         "decision": "BM10: where capacity strain appears.",
+         "cannot": "Coincidence is not cause."}
+       ]},
+      {"label": "ML4 · Cause of the slowdown",
+       "intro": "Only if ML4 is built. Causal estimation has no prediction score; its trustworthiness rests on checks.",
+       "metrics": [
+        {"name": "Pre-trend, placebo and sensitivity checks",
+         "tells": "Whether zones moved in parallel before the change (pre-trend), whether fake dates or zones show an “effect” that shouldn't exist (placebo), and whether the answer survives overlapping changes (sensitivity).",
+         "why": "Without them, an apparent effect could be coincidence.",
+         "decision": "BM10 (MAP12): whether capacity changes caused the slowdown and should be reversed.",
+         "cannot": "If changes overlap in time and place they may not be separable; then the honest answer is “unresolved”."}
+       ]}
+    ]},
+    {"type": "ladder", "title": "Three levels of proof", "intro": "Each level answers a different question. Passing one doesn't mean passing the next.", "rungs": [
+      {"label": "Offline", "question": "Does it pick out late orders on past data?", "items": [
+        "ML1: recall at alert budget with minimum lead time L (primary), precision at budget, recall-versus-L curve, PR-AUC, Brier score and calibration curve, ROC-AUC (secondary); graded per order on its first alert",
+        "Mandatory rule baselines for ML1, tuned on the same training window: R1 stage-age rule, R2 zone-hour recent late-rate rule, R3 open orders per available driver rule",
+        "Model versus rule at the same alert budget, check times and L; a model is adopted only if it beats the best rule by a margin agreed in advance (margin not set [[un]]); ties go to the rule (Ops IT maintainability)",
+        "ML2 (if built): pinball loss, P90 coverage, median MAE, signed bias",
+        "ML3: detection delay and false-alarm rate against dated changes, where available",
+        "ML4 (if built): pre-trend, placebo and sensitivity checks"
+      ]},
+      {"label": "Online", "question": "Does it behave live as it did on history?", "items": [
+        "Live BM4 alert load and BM5 coverage compared with what was expected offline",
+        "Live precision and calibration drift watched against the no-alert holdout"
+      ]},
+      {"label": "Business impact", "question": "Does it actually get more orders in on time?", "items": [
+        "Controlled rollout randomised by zone-shift: no alerts vs best rule vs model, measured on BM1, BM1b, BM2, with BM6, BM7 and BM8 as guardrails",
+        "No business impact is claimed from offline metrics alone"
+      ]}
+    ], "details": [
+      {"h": "Testing on time order", "items": [
+        "Strictly time-ordered splits; validation and test periods after the slowdown",
+        "Point-in-time reconstruction of everything known at each check",
+        "Report performance before vs after the shift and month by month"
+      ]},
+      {"h": "Breakdowns to report", "text": "zone, store, hour of day, day of week, order stage at the check, period."},
+      {"h": "Experiment requirements", "items": [
+        "Manager actions must be defined before an impact experiment",
+        "Keep a persistent no-alert holdout to collect unbiased labels and measure impact",
+        "Complaint lag buffer before reading BM2"
+      ]}
+    ]}
+  ]
+},
+{
+  "id": "mapping", "nav": "Business ↔ ML links", "title": "Connecting business metrics to ML metrics",
+  "takeaway": "Every business metric is traced to the ML problem and measure that support it. None of the 13 links is proven to cause a business improvement",
+  "blocks": [
+    {"type": "callout", "tone": "bad", "heading": "A better score doesn't guarantee fewer late orders", "text": "Of the 13 links, 4 are direct and 9 are indirect, and one indirect link (MAP9) has no ML problem at all. **None** has an established causal link. Even the direct links connect a score to a measurement, not to a saved order. Whether alerts help depends on what managers can do, and that isn't defined yet [[un]]."},
+    {"type": "trace", "title": "The traceability grid",
+     "columns": [
+       {"id": "ML1", "label": "ML1 · Late-order risk"},
+       {"id": "ML2", "label": "ML2 · Remaining time"},
+       {"id": "ML3", "label": "ML3 · Slowdown diagnosis"},
+       {"id": "ML4", "label": "ML4 · Causal attribution"}
+     ],
+     "rows": [
+       {"id": "BM1", "name": "45-minute attainment rate", "group": "Primary outcomes"},
+       {"id": "BM2", "name": "Late-delivery complaint rate", "group": "Primary outcomes"},
+       {"id": "BM3", "name": "Delivery time distribution", "group": "Diagnostic"},
+       {"id": "BM9", "name": "Stage durations", "group": "Diagnostic"},
+       {"id": "BM10", "name": "Demand-to-capacity ratio", "group": "Diagnostic"},
+       {"id": "BM4", "name": "Alert load per manager per shift", "group": "Operational"},
+       {"id": "BM5", "name": "Warning coverage with lead time", "group": "Operational"},
+       {"id": "BM6", "name": "Cancellation rate", "group": "Guardrails"},
+       {"id": "BM7", "name": "Attainment among non-alerted orders", "group": "Guardrails"},
+       {"id": "BM8", "name": "Alert dismissal-without-action rate", "group": "Guardrails"}
+     ],
+     "mappings": [
+       {"id": "MAP1", "metric_id": "BM1", "ml_id": "ML1", "rel": "indirect", "causal": false,
+        "title": "Ranking live orders to lift 45-minute attainment",
+        "objective": "BO1 · Back under 45 minutes, fewer complaints", "metric": "BM1 · 45-minute attainment rate", "ml": "ML1 · Late-order risk",
+        "ml_metrics": ["Recall at alert budget with minimum lead time L", "PR-AUC"],
+        "impact": "Decides which live orders managers intervene on during the shift; may raise attainment.",
+        "not_guaranteed": "Better ranking leads to more late orders alerted in time, which leads to interventions, which may raise attainment. The final step depends on manager actions, which are unknown.",
+        "prove": "Controlled rollout randomised by zone-shift: no alerts vs best rule vs model, compared on BM1 and BM1b."},
+       {"id": "MAP2", "metric_id": "BM2", "ml_id": "ML1", "rel": "indirect", "causal": false,
+        "title": "Catching the over-an-hour orders that drive complaints",
+        "objective": "BO1 · Back under 45 minutes, fewer complaints", "metric": "BM2 · Late-delivery complaint rate", "ml": "ML1 · Late-order risk",
+        "ml_metrics": ["Recall at alert budget with minimum lead time L, restricted to orders over 60 minutes"],
+        "impact": "Intervening on, or proactively informing customers about, at-risk orders; may reduce complaints.",
+        "not_guaranteed": "Early alerts may allow faster delivery or proactive customer contact, either of which may reduce complaints. Unproven.",
+        "prove": "Same controlled rollout; compare BM2 by arm, with a complaint lag buffer."},
+       {"id": "MAP3", "metric_id": "BM2", "ml_id": "ML3", "rel": "indirect", "causal": false,
+        "title": "Checking whether complaints track delivery times",
+        "objective": "BO3 · Explain the slowdown", "metric": "BM2 · Late-delivery complaint rate", "ml": "ML3 · Slowdown diagnosis",
+        "ml_metrics": ["Change-point location agreement between BM2 and BM3 series"],
+        "impact": "Tells whether the complaint rise is explained by a delivery-time change or by something else.",
+        "not_guaranteed": "Diagnoses whether the complaint symptom reflects delivery times.",
+        "prove": "Compare against dated business changes and complaint-channel changes, if they are logged."},
+       {"id": "MAP4", "metric_id": "BM3", "ml_id": "ML3", "rel": "direct", "causal": false,
+        "title": "Finding when and where delivery times shifted",
+        "objective": "BO3 · Explain the slowdown", "metric": "BM3 · Total delivery time distribution", "ml": "ML3 · Slowdown diagnosis",
+        "ml_metrics": ["Detection delay and false-alarm rate"],
+        "impact": "Whether, when and where to target operational fixes.",
+        "not_guaranteed": "ML3 directly describes the BM3 series.",
+        "prove": "Check against the dated change log, if it exists; review with operations."},
+       {"id": "MAP5", "metric_id": "BM3", "ml_id": "ML2", "rel": "indirect", "causal": false,
+        "title": "Delivery-time ranges, if promised windows exist",
+        "objective": "BO1 · Back under 45 minutes, fewer complaints", "metric": "BM3 · Total delivery time distribution", "ml": "ML2 · Remaining time (conditional)",
+        "ml_metrics": ["Pinball loss", "P90 coverage"],
+        "impact": "ETA communication and threshold alerts, if promised windows exist.",
+        "not_guaranteed": "Conditional formulation. Supports delivery-time expectations.",
+        "prove": "Temporal holdout after the slowdown; coverage by segment."},
+       {"id": "MAP6", "metric_id": "BM4", "ml_id": "ML1", "rel": "direct", "causal": false,
+        "title": "Setting the alert threshold to fit your budget",
+        "objective": "BO2 · Live warnings for dispatch", "metric": "BM4 · Alert load per manager per shift", "ml": "ML1 · Late-order risk",
+        "ml_metrics": ["Calibration (Brier score and reliability curve)"],
+        "impact": "Choosing the alert threshold so the list stays manageable.",
+        "not_guaranteed": "Alert load is determined directly by the threshold applied to ML1 scores.",
+        "prove": "Simulate alert volume per shift on a temporal holdout; monitor live."},
+       {"id": "MAP7", "metric_id": "BM5", "ml_id": "ML1", "rel": "direct", "causal": false,
+        "title": "Warnings that come early enough",
+        "objective": "BO2 · Live warnings for dispatch", "metric": "BM5 · Warning coverage with lead time", "ml": "ML1 · Late-order risk",
+        "ml_metrics": ["Recall as a function of lead time L at the alert budget"],
+        "impact": "Whether warnings arrive early enough to act.",
+        "not_guaranteed": "Direct: BM5 measured live is the deployed version of R(L).",
+        "prove": "Compare offline R(L) with live BM5 during rollout."},
+       {"id": "MAP8", "metric_id": "BM6", "ml_id": "ML1", "rel": "indirect", "causal": false,
+        "title": "Guarding against more cancellations",
+        "objective": "BO1 · Back under 45 minutes, fewer complaints", "metric": "BM6 · Cancellation rate", "ml": "ML1 · Late-order risk",
+        "ml_metrics": [],
+        "impact": "Guarding against harm from interventions or from lateness that leads to cancellation.",
+        "not_guaranteed": "Guardrail. No ML metric predicts the effect of the system on cancellations. It is monitored by arm during rollout.",
+        "prove": "Compare BM6 by rollout arm."},
+       {"id": "MAP9", "metric_id": "BM7", "ml_id": null, "rel": "indirect", "causal": false,
+        "title": "Checking that helping one order doesn't delay others",
+        "objective": "BO1 · Back under 45 minutes, fewer complaints", "metric": "BM7 · Attainment among non-alerted orders", "ml": null,
+        "ml_metrics": [],
+        "impact": "Whether interventions displace lateness onto other orders.",
+        "not_guaranteed": "No direct ML mapping. Displacement is a consequence of manager actions, which offline ML metrics cannot capture.",
+        "prove": "Controlled rollout: compare BM7 against the no-alert arm."},
+       {"id": "MAP10", "metric_id": "BM8", "ml_id": "ML1", "rel": "indirect", "causal": false,
+        "title": "Keeping managers' trust in alerts",
+        "objective": "BO2 · Live warnings for dispatch", "metric": "BM8 · Alert dismissal-without-action rate", "ml": "ML1 · Late-order risk",
+        "ml_metrics": ["Precision at alert budget"],
+        "impact": "Fewer dismissed alerts, if fewer of them are false.",
+        "not_guaranteed": "Higher precision should reduce dismissals, other factors equal.",
+        "prove": "Track BM8 against precision measured in the no-alert holdout."},
+       {"id": "MAP11", "metric_id": "BM9", "ml_id": "ML3", "rel": "direct", "causal": false,
+        "title": "Locating the step that slowed down",
+        "objective": "BO3 · Explain the slowdown", "metric": "BM9 · Stage durations", "ml": "ML3 · Slowdown diagnosis",
+        "ml_metrics": ["Per-stage change-point magnitude"],
+        "impact": "Which step to fix.",
+        "not_guaranteed": "Direct decomposition of where time was added.",
+        "prove": "Review with operations; check that stage sums reconcile with BM3."},
+       {"id": "MAP12", "metric_id": "BM10", "ml_id": "ML4", "rel": "indirect", "causal": false,
+        "title": "Testing whether capacity changes caused the slowdown",
+        "objective": "BO3 · Explain the slowdown", "metric": "BM10 · Demand-to-capacity ratio", "ml": "ML4 · Causal attribution (conditional)",
+        "ml_metrics": [],
+        "impact": "Whether capacity changes caused the slowdown and should be reversed.",
+        "not_guaranteed": "Causal estimation has no predictive metric. Validity rests on pre-trend checks, placebo dates and zones, and sensitivity to overlapping changes.",
+        "prove": "Difference-in-differences diagnostics, if a change log exists."},
+       {"id": "MAP13", "metric_id": "BM10", "ml_id": "ML3", "rel": "indirect", "causal": false,
+        "title": "Where capacity strain appears",
+        "objective": "BO3 · Explain the slowdown", "metric": "BM10 · Demand-to-capacity ratio", "ml": "ML3 · Slowdown diagnosis",
+        "ml_metrics": ["Change-point co-location of BM10 with BM3"],
+        "impact": "Where capacity strain appears.",
+        "not_guaranteed": "Diagnostic association only.",
+        "prove": "Escalate to ML4 if a change log exists."}
+     ]}
+  ]
+},
+{
+  "id": "risks", "nav": "Risks", "title": "What could go wrong?",
+  "takeaway": "The biggest dangers are history that no longer matches today, warnings that spoil their own data, an operating point nobody has agreed, and cancellations that hide lateness",
+  "blocks": [
+    {"type": "risks", "title": "The risks that matter most",
+     "featured": [
+       {"label": "Key risk · history", "risk": "Base-rate and concept shift around the slowdown", "impact": "Models trained on earlier data underestimate risk and are miscalibrated. Put simply: if the operation changed about two months ago, a system that learned from older history will think orders are safer than they are.", "mitigation": "Use ML3 to locate the shift; validate after the shift; monitor calibration."},
+       {"label": "Key risk · learning", "risk": "Feedback loop from interventions", "impact": "Saved orders look like false positives, and the labels used for retraining are contaminated.", "mitigation": "Keep a persistent no-alert holdout; log interventions."},
+       {"label": "Key risk · operating point", "risk": "Unknown operating point (alert budget, L)", "impact": "We can't tune the threshold or compare rule and model fairly until we know how many alerts you can handle and how early they must come.", "mitigation": "Obtain both from dispatch managers; report full curves meanwhile."},
+       {"label": "Key risk · hidden lateness", "risk": "Survivorship through cancellations", "impact": "Attainment is overstated, because very late orders that get cancelled drop out of the delivered numbers.", "mitigation": "Report BM1b and watch BM6 as a guardrail."}
+     ],
+     "others_title": "Other scientific risks",
+     "others": [
+       {"risk": "Label ambiguity (45 min vs promise; scheduled orders; cancellations)", "impact": "Wrong target.", "mitigation": "Resolve the open questions; write explicit inclusion and exclusion rules."},
+       {"risk": "Unknown timestamp semantics", "impact": "Step features and labels may be wrong.", "mitigation": "Verify the event definitions (Data Investigation Agent)."},
+       {"risk": "Leakage of information from after the check", "impact": "Inflated offline metrics: it looks better on paper than it will live.", "mitigation": "Point-in-time feature construction and audits."},
+       {"risk": "Complaint lag and channel changes", "impact": "Misreading BM2 and the diagnosis.", "mitigation": "Attribute by delivery date; segment by channel."},
+       {"risk": "Confounding of overlapping business changes", "impact": "False attribution of cause.", "mitigation": "ML4 with placebo tests; report as unresolved if changes cannot be separated."},
+       {"risk": "Inappropriate evaluation population (snapshots vs orders)", "impact": "Long orders over-weighted.", "mitigation": "Order-level, first-alert evaluation."},
+       {"risk": "GPS privacy", "impact": "Compliance harm; dependency on data that may be withdrawn.", "mitigation": "Basic formulation without GPS; use it only after approval."}
+     ]},
+    {"type": "dialogue", "caption": "The risk nobody sees coming", "turns": [
+      {"who": "B", "text": "Here's the one people don't expect. Say the alert works: a manager sees an at-risk order, acts, and it arrives on time."},
+      {"who": "A", "text": "That's the whole point."},
+      {"who": "B", "text": "Yes, but in the data it now looks like a false alarm: flagged as late, arrived on time. Retrain on that, and the system learns to stop flagging the very orders you saved. That's the {{feedback loop}}."},
+      {"who": "A", "text": "So we keep a {{no-alert holdout}}, a part of the operation that never gets warnings, and we log every intervention."},
+      {"who": "B", "text": "That holdout is also the only clean way to measure whether alerts help at all."}
+    ]},
+    {"type": "assumptions", "title": "What we are assuming", "intro": "Every one of these needs checking.", "items": [
+      {"text": "The business offers on-demand delivery", "reason": "Screener assumption from the 45-minute target.", "needs_validation": true},
+      {"text": "Total delivery time is measured from order placed to order delivered", "reason": "The client clarified that the 45-minute target refers to total delivery time.", "needs_validation": true},
+      {"text": "Orders cancelled after 45 minutes count as late; those cancelled earlier are left out of ML1's labels", "reason": "Avoids survivorship and outcomes we can't observe.", "needs_validation": true},
+      {"text": "Complaints citing “over an hour” refer to total delivery time", "reason": "Screener assumption, unconfirmed.", "needs_validation": true},
+      {"text": "Warnings are the priority, but diagnosis is sequenced first", "reason": "Screener assumption on priority; the scientists' sequencing decision.", "needs_validation": true},
+      {"text": "A simple rule may be sufficient [[hy]]", "reason": "The user's hypothesis (U1 at the formulation stage), to be tested by the rule-versus-model comparison.", "needs_validation": true},
+      {"text": "Dispatch managers will have at least one effective action (reassign, expedite or notify the customer)", "reason": "Needed for any business impact; the actions are unknown.", "needs_validation": true}
+    ]}
+  ]
+},
+{
+  "id": "agreement", "nav": "Agreement", "title": "What have the scientists agreed on?",
+  "takeaway": "Measure first with ML3, then test ML1 against tuned rules, and claim impact only from a controlled rollout. Eight decisions, one disagreement and 13 questions remain open",
+  "blocks": [
+    {"type": "dialogue", "caption": "Where they landed", "turns": [
+      {"who": "A", "text": "The actual problem: late-delivery complaints have risen over about two months. The business wants orders under 45 minutes, fewer late complaints, a measured diagnosis and live warnings for dispatch."},
+      {"who": "B", "text": "The numbers that count most are BM1, with BM1b counting late cancellations, and BM2, the late-complaint rate."},
+      {"who": "A", "text": "ML3 goes first to measure the slowdown. ML1 is the core: live risk ranking, tested against three tuned rules. ML2 and ML4 only if needed."},
+      {"who": "B", "text": "We judge ML1 by how many late orders it catches early enough, within the alert budget, per order on its first alert. A model is adopted only if it beats the best rule by the agreed margin."},
+      {"who": "A", "text": "And it helps the business only through managers' actions. So business impact is claimed only from a controlled rollout with a no-alert holdout."},
+      {"who": "B", "text": "Still open: the alert budget, the warning time, the margin, the managers' actions, whether 45 minutes is a promise. And one thing we disagree on."}
+    ]},
+    {"type": "positions", "title": "Where they still disagree", "items": [
+      {"question": "Should the best tuned rule ship first, while the model is built?",
+       "a_label": "Scientist A (DS-A)", "a": "Ship the best tuned rule first, while the model is built.",
+       "b_label": "Scientist B (DS-B)", "b": "Compare rule and model offline first, so the first rollout has a clean control arm.",
+       "resolution": "The client decides [[un]]."}
+    ]},
+    {"type": "list", "title": "Decisions still to make", "items": [
+      "Alert budget [[un]]",
+      "Minimum lead time L [[un]]",
+      "Margin a model must exceed the rule by [[un]]",
+      "Manager actions [[un]]",
+      "45 minutes: promise or goal [[un]]",
+      "Treatment of scheduled and cancelled orders [[un]]",
+      "GPS use [[un]]",
+      "Whether ML2 and ML4 are built [[un]]"
+    ]},
+    {"type": "checklist", "title": "Open questions", "intro": "Several of these are for dispatch managers to answer: actions, alert budget, lead time and where warnings should appear. Tick them off as they're answered.", "key": "open-questions", "items": [
+      "Which order events do the timestamps capture?",
+      "Is 45 minutes a customer-facing promise or an internal goal? Are there scheduled orders or promised windows?",
+      "What actions can dispatch managers take after a warning?",
+      "How many alerts per manager per shift are manageable (alert budget)?",
+      "What is the minimum useful lead time L before the 45-minute mark?",
+      "By what margin must a model beat the best rule to justify adopting it?",
+      "Should orders cancelled after 45 minutes count as late?",
+      "Did anything change in the business around two months ago, and is there a dated change log?",
+      "Did complaint channels or recording change?",
+      "Can driver GPS data be used, and under what conditions?",
+      "Where should managers see warnings?",
+      "Do security, fairness, scale, reliability or cost carry constraints?",
+      "Should the best tuned rule ship first, or should rule and model be compared offline before any rollout?"
+    ]}
+  ]
+},
+{
+  "id": "next", "nav": "What happens next", "title": "What happens next?",
+  "takeaway": "Everything so far is on paper. The Data Investigation Agent now has to check it against real data",
+  "blocks": [
+    {"type": "callout", "tone": "bad", "heading": "No data has been examined yet", "text": "No empirical data validation has happened. No dataset has been opened, profiled or queried. Every data source below is proposed or reported but unverified."},
+    {"type": "cards", "title": "The next stage", "columns": 2, "items": [
+      {"title": "Next: Data Investigation Agent", "tag": "pr", "tag_label": "Next steps", "text": "What it must do:", "items": [
+        "Discover and verify actual data sources",
+        "Investigate data quality and historical coverage",
+        "Validate target labels and label maturity",
+        "Perform exploratory data analysis",
+        "Assess selection bias and data leakage",
+        "Validate conceptual ML feasibility"
+      ]},
+      {"title": "What must be checked against real data", "tag": "un", "tag_label": "Needs empirical validation", "items": [
+        "Which order events are timestamped, and their semantics",
+        "Whether delivery times actually changed, when, where, gradually or suddenly (BM3, ML3)",
+        "Stage-level durations, if available (BM9)",
+        "Whether a dated business change log exists, and whether its changes overlap",
+        "Complaint data: linkage to orders, category, channel, lag, and channel changes",
+        "Cancellation patterns and timing relative to 45 minutes",
+        "Late-order base rate before and after the shift",
+        "Availability of point-in-time driver availability and zone load",
+        "Whether scheduled orders exist",
+        "Feasibility of tuning rule baselines R1 to R3"
+      ]}
+    ]},
+    {"type": "cards", "title": "The data each ML problem would need", "intro": "Conceptual only: proposed or reported, none of it verified.", "columns": 2, "items": [
+      {"title": "Late-order risk", "ids": ["ML1"], "tag": "pr", "tag_label": "Proposed · unverified", "text": "Order records with step timestamps, store and zone data, driver shifts and assignments, calendar and weather. GPS only with privacy approval.", "details_label": "Full data requirements", "details": [
+        {"h": "Expected data sources", "items": [
+          "Order records with placed, delivered and cancelled timestamps (reported by the client as existing; event coverage unverified)",
+          "Order event log: accepted, picking start and end, driver assigned, picked up (proposed; unverified)",
+          "Store and zone reference data (proposed)",
+          "Driver shifts and availability over time (proposed)",
+          "Dispatch assignments (proposed)",
+          "Calendar, holidays and weather (proposed)",
+          "Driver GPS (exists per the client; use unconfirmed and conditional on privacy approval)"
+        ]},
+        {"h": "Required entities", "text": "order, order event, store, zone, driver shift, dispatch assignment"},
+        {"h": "Potential labels", "items": ["Total delivery time > 45 min (including cancelled after 45 min)", "Total delivery time > 60 min (severe tail, for analysis)"]},
+        {"h": "Historical coverage", "items": ["Several months before the slowdown and all data since, to cover the shift", "Enough post-shift weeks for a temporal validation and test split", "Full weekday and hour cycles"]},
+        {"h": "Conceptual feature categories", "items": ["Order attributes known at placement (size, store, zone, time)", "Order progress at tau (stage reached, elapsed time in stage)", "Zone load at tau (open orders, queue)", "Driver availability at tau", "Recent zone-hour late rates computed up to tau", "Calendar and weather", "GPS-derived travel progress (conditional)"]},
+        {"h": "Label maturity", "text": "Hours after placement; a buffer for late-recorded events."},
+        {"h": "Potential leakage risks", "items": ["Delivered or cancelled timestamps", "Complaints", "Any event after tau, including driver assignment if not yet made", "Zone or day aggregates computed with post-tau data", "Random (non-temporal) splits across the shift"]},
+        {"h": "Potential biases", "items": ["Survivorship through cancellations", "Historical labels already shaped by dispatchers' interventions", "Base-rate shift around the slowdown", "Snapshot over-representation of long-running orders"]},
+        {"h": "Empirical validation required", "text": "Yes."}
+      ]},
+      {"title": "Remaining time (conditional)", "ids": ["ML2"], "tag": "pr", "tag_label": "Proposed · unverified", "text": "Same data as ML1, plus promised delivery windows if they exist.", "details_label": "Full data requirements", "details": [
+        {"h": "Expected data sources", "items": ["Same as ML1", "Promised delivery windows, if they exist (unknown)"]},
+        {"h": "Required entities", "text": "order, order event"},
+        {"h": "Potential labels", "items": ["Remaining time to delivery (minutes), right-censored at cancellation"]},
+        {"h": "Historical coverage", "text": "Same as ML1."},
+        {"h": "Conceptual feature categories", "text": "Same as ML1."},
+        {"h": "Label maturity", "text": "Hours after placement."},
+        {"h": "Potential leakage risks", "text": "Same as ML1."},
+        {"h": "Potential biases", "items": ["Censoring through cancellations", "Same as ML1"]},
+        {"h": "Empirical validation required", "text": "Yes."}
+      ]},
+      {"title": "Slowdown diagnosis", "ids": ["ML3"], "tag": "pr", "tag_label": "Proposed · unverified", "text": "Order timestamps, complaints linked to orders, driver shifts, and a dated change log if one exists.", "details_label": "Full data requirements", "details": [
+        {"h": "Expected data sources", "items": ["Order timestamps (BM3, BM9)", "Complaints with timestamp, category, channel and order link (proposed)", "Driver shifts (BM10)", "Dated business change log (existence unknown)"]},
+        {"h": "Required entities", "text": "order, complaint, zone, store, driver shift, business change"},
+        {"h": "Potential labels", "items": ["None (unsupervised); dated changes as reference events"]},
+        {"h": "Historical coverage", "items": ["At least several months before the slowdown, to establish a stable baseline"]},
+        {"h": "Conceptual feature categories", "items": ["Daily and segment-level series of BM2, BM3, BM9 and BM10"]},
+        {"h": "Label maturity", "text": "Complaint series need a lag buffer."},
+        {"h": "Potential leakage risks", "text": "Not applicable in the predictive sense."},
+        {"h": "Potential biases", "items": ["Complaint channel or recording changes", "Survivorship through cancellations"]},
+        {"h": "Empirical validation required", "text": "Yes."}
+      ]},
+      {"title": "Causal attribution (conditional)", "ids": ["ML4"], "tag": "pr", "tag_label": "Proposed · unverified", "text": "Zone-day delivery outcomes and a dated record of which business change hit which zone.", "details_label": "Full data requirements", "details": [
+        {"h": "Expected data sources", "items": ["Zone-day outcomes from order timestamps", "Dated business change log with the zones affected (existence unknown)"]},
+        {"h": "Required entities", "text": "zone, day, business change"},
+        {"h": "Potential labels", "items": ["Zone-day median and P90 total delivery time; BM1"]},
+        {"h": "Historical coverage", "items": ["Pre-change and post-change windows per zone"]},
+        {"h": "Conceptual feature categories", "items": ["Treatment timing per zone", "Zone-level controls (volume, weather)"]},
+        {"h": "Label maturity", "text": "Sufficient post-change days."},
+        {"h": "Potential leakage risks", "text": "Not applicable in the predictive sense."},
+        {"h": "Potential biases", "items": ["Overlapping changes", "Non-parallel pre-trends", "Changes targeted at zones already deteriorating"]},
+        {"h": "Empirical validation required", "text": "Yes."}
+      ]}
+    ]},
+    {"type": "glossary", "title": "Glossary", "intro": "Plain-language meanings of the terms used in this report."}
+  ]
+}
+],
+"human_feedback": {
+  "checkpoint_1": {
+    "status": "completed",
+    "question": "Before I write the explanation, is there anything about who will read it, or what it should emphasise, simplify or leave out, that I should know?",
+    "user_input": [
+      {"id": "U1", "verbatim": "The readers are dispatch managers, so keep it non-technical and explain every metric in plain words.", "kind": "requirement", "affects": "Audience and wording of every chapter, especially business metrics (chapter 2), ML problems (chapter 3) and ML metrics (chapter 4)", "handling": "Every metric, ML problem and risk now opens with a plain-language explanation of what it means on a dispatch shift, and a plain glossary covers the remaining terms. Formulas, label rules and limitations are kept, because the formulation must be preserved in full, but they sit in folded sections. No scientific decision was changed."}
+    ],
+    "incorporated_requirements": ["U1: plain-language lead text for every metric, ML problem and risk; technical detail moved behind expandable sections; glossary in plain words"],
+    "pending_items": []
+  },
+  "checkpoint_2": {
+    "status": "completed",
+    "question": "Before I finalize this stage and pass the results to the next agent, is there anything you would like me to add, modify or investigate further?",
+    "summary_presented": "Presented the headline, each chapter's takeaway written for dispatch managers, how U1 was applied (plain language first, technical detail folded away), conflict C1, and the open items inherited from the formulation.",
+    "user_input": [
+      {"id": "U2", "verbatim": "No further changes. Please finalize.", "kind": "no_additional_input", "affects": "Finalization", "handling": "Finalized as planned, without changes."}
+    ],
+    "modifications_requested": [],
+    "incorporated_changes": [],
+    "pending_items": []
+  },
+  "user_requirements": [
+    {"id": "UR1", "from": "U1", "requirement": "Write for dispatch managers: non-technical, with every metric explained in plain words.", "status": "incorporated", "where": "All chapters; business metric cards (chapter 2), ML problem cards (chapter 3), ML metric cards (chapter 4), risk cards (chapter 6), glossary (chapter 8)"}
+  ],
+  "inherited_from_upstream": [
+    {"stage": "formulation-debate", "id": "UR1", "requirement": "Test whether a model is needed at all: tuned simple rules are mandatory baselines, and a model is adopted only if it beats the best rule at the same operating point by a margin agreed in advance.", "how_honoured": "Shown in the hero route (steps 3 and 4), ML1's dialogue and its 'why ML might help' details, the ML1 metrics intro and the offline evaluation rung, the 'simple rule may be sufficient' assumption, and the unset margin as both an unresolved decision and an open question."}
+  ],
+  "priority_decisions": ["U1 put plain-language explanation ahead of technical detail in every chapter. Each metric and ML problem opens with what it means on a dispatch shift; formulas, label rules and limitations sit in expandable sections."],
+  "unresolved_conflicts": [
+    {"id": "C1", "conflict": "U1 asks for a non-technical report, but the explainer must keep every formula, label definition and limitation from the formulation.", "between": "U1 and the explainer's content preservation rules", "proposed_resolution": "Lead with plain language everywhere and keep the technical detail, unchanged, in folded sections a manager can skip.", "status": "resolved"}
+  ]
+}
+}
+</script>
+<!-- REPORT-DATA:END -->
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const main = $('#main');
+let D;
+try {
+  D = JSON.parse($('#report-data').textContent);
+} catch (e) {
+  main.innerHTML = '<div class="inner"><p class="err">The report data could not be read.</p></div>';
+  throw e;
+}
+const meta = D.meta || {};
+const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ESC[c]);
+const TAGS = { cs: 'Client-stated', rv: 'Reported, unverified', pr: 'Proposed', as: 'Assumption', hy: 'Hypothesis', un: 'Unknown', rk: 'Guardrail' };
+const tag = (k, html) => `<span class="tag ${TAGS[k] ? k : 'un'}">${html ?? esc(TAGS[k] || k)}</span>`;
+const gloss = new Map((D.glossary || []).map(g => [String(g.term).toLowerCase(), g.definition]));
+const md = s => esc(s)
+  .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+  .replace(/`([^`]+)`/g, '<code>$1</code>')
+  .replace(/\[\[(cs|rv|pr|as|hy|un|rk)(?::([^\]]+))?\]\]/g, (m, k, l) => tag(k, l))
+  .replace(/\{\{([^}]+)\}\}/g, (m, t) => {
+    const d = gloss.get(t.toLowerCase().replace(/&amp;/g, '&').replace(/&#39;/g, "'"));
+    return d != null ? `<span class="term" tabindex="0" data-tip="${esc(d)}">${t}</span>` : t;
+  });
+const p = s => (s ? `<p>${md(s)}</p>` : '');
+const ul = a => (a && a.length ? `<ul>${a.map(x => `<li>${md(x)}</li>`).join('')}</ul>` : '');
+const idc = id => (id ? `<span class="id">${esc(id)}</span>` : '');
+const parts = ds => (ds || []).map(d => `${d.h ? `<h4>${esc(d.h)}</h4>` : ''}${d.formula ? `<div class="formula">${esc(d.formula)}</div>` : ''}${p(d.text)}${ul(d.items)}`).join('');
+const acc = (label, body, cls = '') => (body ? `<details${cls ? ` class="${cls}"` : ''}><summary>${esc(label)}</summary><div class="inner">${body}</div></details>` : '');
+let uid = 0;
+const nid = x => x + (++uid);
+const ICON = {
+  prev: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.6 2.4 5 8l5.6 5.6-1.2 1.2L2.6 8l6.8-6.8z"/></svg>',
+  next: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.4 2.4 11 8l-5.6 5.6 1.2 1.2L13.4 8 6.6 1.2z"/></svg>',
+  play: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.2v11.6c0 .5.6.8 1 .5l9-5.8c.4-.3.4-.8 0-1.1L5 1.7c-.4-.3-1 0-1 .5z"/></svg>',
+  pause: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="2" width="3" height="12" rx="1"/><rect x="9.5" y="2" width="3" height="12" rx="1"/></svg>'
+};
+
+const tabs = (items, cls = '') => {
+  const g = nid('t');
+  return `<div class="tabset ${cls}"><div class="tabs" role="tablist"${cls === 'md' ? ' aria-orientation="vertical"' : ''}>${items.map((t, i) =>
+    `<button type="button" role="tab" id="${g}-${i}" class="${t.cls || ''}" aria-controls="${g}-p${i}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${esc(t.label)}${t.count != null ? `<span class="c">${esc(t.count)}</span>` : ''}</button>`).join('')}</div>${items.map((t, i) =>
+    `<div class="panel" role="tabpanel" id="${g}-p${i}" aria-labelledby="${g}-${i}"${i ? ' hidden' : ''}>${t.html}</div>`).join('')}</div>`;
+};
+
+/* the two scientists: original flat illustrations, drawn in SVG */
+const LOOK = {
+  a: { skin: '#9c6644', shade: '#7f5136', hair: '#231915', cheek: '#e07a5f', top: '#2856c8', trim: '#1f46a8', eyes: 1.6 },
+  b: { skin: '#f2c9a8', shade: '#dba886', hair: '#5b3a24', cheek: '#f08a7a', top: '#e8763a', trim: '#c95f27', eyes: -1.6 }
+};
+const circles = (list, fill) => list.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`).join('');
+const person = w => {
+  const L = LOOK[w];
+  const A = w === 'a';
+  const backHair = A ? circles([[44, 64, 13], [47, 47, 14], [58, 36, 15], [70, 32, 15], [82, 36, 15], [93, 47, 14], [96, 64, 13], [41, 80, 9], [99, 80, 9]], L.hair) : '';
+  const frontHair = A
+    ? circles([[50, 52, 9], [60, 45, 10], [70, 43, 10], [80, 45, 10], [90, 52, 9]], L.hair)
+    : `<path d="M42 74 C37 44 56 30 73 31 C93 32 105 47 98 74 C96 62 92 55 86 52 C78 56 64 55 55 50 C49 56 45 64 42 74 Z" fill="${L.hair}"/>`;
+  const clothes = A
+    ? `<path d="M57 121 L70 144 L83 121 Z" fill="#ffffff"/><path d="M55 121 L70 150 L61 157 L45 127 Z" fill="${L.trim}"/><path d="M85 121 L70 150 L79 157 L95 127 Z" fill="${L.trim}"/>`
+    : `<path d="M55 121 Q70 133 85 121" fill="none" stroke="${L.trim}" stroke-width="4" stroke-linecap="round"/><path d="M58 121 L65 131 L70 123 L75 131 L82 121 Q70 127 58 121 Z" fill="#cfe0ff"/>`;
+  const ears = `<ellipse cx="43" cy="77" rx="5.5" ry="7.5" fill="${L.skin}"/><ellipse cx="97" cy="77" rx="5.5" ry="7.5" fill="${L.skin}"/>` +
+    (A ? `<circle cx="42.5" cy="88" r="2.6" fill="#e9b949"/><circle cx="97.5" cy="88" r="2.6" fill="#e9b949"/>` : '');
+  const beard = A ? '' : `<path d="M43 78 C45 101 58 108 70 108 C82 108 95 101 97 78 C93 91 85 97 70 97 C55 97 47 91 43 78 Z" fill="${L.hair}"/>`;
+  const stache = A ? '' : `<path d="M60 88.5 Q65 84.5 70 87 Q75 84.5 80 88.5 Q75 87.6 70 89 Q65 87.6 60 88.5 Z" fill="${L.hair}"/>`;
+  const glasses = A ? '' : `<g fill="none" stroke="#1d1d1f" stroke-width="1.9"><rect x="51" y="65" width="17" height="13" rx="4.5" fill="rgba(255,255,255,.18)"/><rect x="72" y="65" width="17" height="13" rx="4.5" fill="rgba(255,255,255,.18)"/><path d="M68 70.5 Q70 68.6 72 70.5"/><path d="M51 70 L44 69"/><path d="M89 70 L96 69"/></g>`;
+  const browW = A ? 2.6 : 3.2;
+  return `<svg viewBox="0 0 140 170" aria-hidden="true" focusable="false">
+<ellipse cx="70" cy="167" rx="46" ry="3.5" fill="currentColor" opacity=".08"/>
+<g class="torso"><path d="M22 170 C22 136 40 120 70 120 C100 120 118 136 118 170 Z" fill="${L.top}"/>${clothes}<path d="M61 96 h18 v25 q-9 7 -18 0 Z" fill="${L.shade}"/></g>
+<g class="head">${backHair}${ears}<ellipse cx="70" cy="74" rx="27" ry="31" fill="${L.skin}"/>${frontHair}
+<g class="brows" fill="none" stroke="${L.hair}" stroke-width="${browW}" stroke-linecap="round"><path d="M53 62 Q59 57.5 66 60.5"/><path d="M74 60.5 Q81 57.5 87 62"/></g>
+<g transform="translate(${L.eyes} 0)"><g class="eye"><ellipse cx="60" cy="72" rx="3" ry="3.7" fill="#1d1d1f"/><circle cx="61" cy="70.7" r="1" fill="#fff"/></g><g class="eye"><ellipse cx="80" cy="72" rx="3" ry="3.7" fill="#1d1d1f"/><circle cx="81" cy="70.7" r="1" fill="#fff"/></g></g>
+${glasses}<path d="M70 74 Q66.5 81 69.5 83 Q71.5 83.8 73 82.4" fill="none" stroke="${L.shade}" stroke-width="1.8" stroke-linecap="round"/>
+<circle cx="54" cy="84" r="4.5" fill="${L.cheek}" opacity=".22"/><circle cx="86" cy="84" r="4.5" fill="${L.cheek}" opacity=".22"/>${beard}
+<path d="M62 90 Q70 95.5 78 90" fill="none" stroke="#5a2620" stroke-width="2" stroke-linecap="round"/>
+<g class="mouth"><path d="M62 90 Q70 92.5 78 90 Q76.5 101 70 101 Q63.5 101 62 90 Z" fill="#3b1414"/><ellipse cx="70" cy="97.6" rx="4.6" ry="2.3" fill="#d9616a"/></g>${stache}</g>
+</svg>`;
+};
+
+/* conversation scenes */
+const WHO = { a: ['Scientist A', 'Business strategy'], b: ['Scientist B', 'Applied ML'] };
+const whoOf = x => (String(x.who).toLowerCase() === 'b' ? 'b' : 'a');
+const actor = w => `<figure class="actor ${w}" data-who="${w}"><div class="fig">${person(w)}</div><figcaption><b>${WHO[w][0]}</b><span>${WHO[w][1]}</span></figcaption></figure>`;
+const scene = (turns, caption) => {
+  const t = turns || [];
+  if (!t.length) return '';
+  return `<div class="scene" data-scene data-i="0" tabindex="0" role="group" aria-label="Conversation between Scientist A and Scientist B, ${t.length} lines. Use the left and right arrow keys to move through it.">${caption ? `<p class="cap">${md(caption)}</p>` : ''}<div class="stage">${actor('a')}<div class="lines" aria-live="polite" title="Next line">${t.map((x, i) => {
+    const w = whoOf(x);
+    return `<div class="bubble from-${w}${i ? '' : ' on'}" data-who="${w}"><span class="nm">${WHO[w][0]}</span><p>${md(x.text)}</p></div>`;
+  }).join('')}</div>${actor('b')}</div><div class="ctrl"><button type="button" class="rb" data-sc="-1" aria-label="Previous line">${ICON.prev}</button><div class="dots">${t.map((x, i) => `<button type="button" class="dot ${whoOf(x)}" data-to="${i}" aria-label="Line ${i + 1}, ${WHO[whoOf(x)][0]}"></button>`).join('')}</div><button type="button" class="rb" data-sc="1" aria-label="Next line">${ICON.next}</button><span class="cnt">1 / ${t.length}</span><span class="sp"></span><button type="button" class="pl" data-play aria-pressed="false">${ICON.play}<span>Play</span></button><button type="button" class="txb" data-tx aria-expanded="false">Transcript</button></div><ol class="tx" hidden>${t.map(x => {
+    const w = whoOf(x);
+    return `<li class="${w}"><b>${WHO[w][0]} · ${WHO[w][1]}</b>${md(x.text)}</li>`;
+  }).join('')}</ol></div>`;
+};
+const dialogue = b => scene(b.turns, b.caption);
+
+const metricCard = (m, g) => {
+  const body = (m.formula ? `<div class="formula">${esc(m.formula)}</div>` : '') +
+    (m.window ? `<h4>Measurement window</h4>${p(m.window)}` : '') +
+    (m.segments ? `<h4>Segments</h4>${p(m.segments)}` : '') +
+    (m.direction ? `<h4>Desired direction</h4>${p(m.direction)}` : '') +
+    (m.limitations && m.limitations.length ? `<h4>Limitations</h4>${ul(m.limitations)}` : '');
+  const q = g.full
+    ? `<div class="q"><div><span class="lab">What it means</span>${p(m.what)}</div><div><span class="lab">Why the business cares</span>${p(m.why)}</div><div><span class="lab">How it is measured</span>${p(m.how)}</div><div><span class="lab">What improvement would mean</span>${p(m.improvement)}</div></div>`
+    : `${p(m.what)}${m.why ? `<p class="why">${md(m.why)}</p>` : ''}`;
+  return `<article class="card mc" id="${esc(m.id)}"><div class="top">${idc(m.id)}${g.tag ? tag(g.tag, esc(g.tag_label || g.label)) : ''}${idc(m.objective)}</div><h4 class="mt">${esc(m.name)}</h4>${q}${m.target ? `<div class="tg"><span class="lab">Target</span>${md(m.target)}</div>` : ''}${acc('Formula, segments and limitations', body)}</article>`;
+};
+
+const traceSets = {};
+const R = {
+  text: b => p(b.text),
+  facts: b => `<div class="g2">${(b.items || []).map(i => `<div class="card"><h4>${esc(i.title)}</h4>${p(i.text)}</div>`).join('')}</div>`,
+  list: b => `<ul class="nice">${(b.items || []).map(x => `<li>${md(x)}</li>`).join('')}</ul>`,
+  flow: b => `<div class="flow">${(b.steps || []).map(s => `<span class="${s.inferred ? 'inf' : ''}">${esc(s.label)}</span>`).join('<i aria-hidden="true">→</i>')}</div>${p(b.note)}`,
+  compare: b => `<div class="cmp">${(b.items || []).map((x, i) => `<div class="card${i ? ' want' : ''}"><h4>${esc(x.title)}</h4>${p(x.text)}</div>`).join('')}</div>`,
+  callout: b => `<div class="note ${esc(b.tone || '')}">${b.heading ? `<b>${esc(b.heading)}</b>` : ''}${md(b.text)}</div>`,
+  cards: b => `<div class="${b.columns === 2 ? 'g2' : b.columns === 1 ? 'g1' : 'g3'}">${(b.items || []).map(c => {
+    const top = (c.ids || []).map(idc).join('') + (c.tag ? tag(c.tag, c.tag_label ? esc(c.tag_label) : undefined) : '');
+    return `<article class="card">${top ? `<div class="top">${top}</div>` : ''}<h4>${esc(c.title)}</h4>${p(c.text)}${ul(c.items)}${acc(c.details_label || 'Details', parts(c.details))}</article>`;
+  }).join('')}</div>`,
+  dialogue,
+  metrics: b => tabs((b.groups || []).map(g => ({
+    label: g.label, count: (g.metrics || []).length,
+    html: `${g.intro ? `<p class="intro">${md(g.intro)}</p>` : ''}<div class="${g.full ? 'g1' : 'g2'}">${(g.metrics || []).map(m => metricCard(m, g)).join('')}</div>`
+  }))),
+  ml: b => tabs((b.problems || []).map(x => ({
+    label: `${x.id} · ${x.short || x.name}`,
+    html: `<article class="mlp" id="${esc(x.id)}"><div class="top">${idc(x.id)}${x.tag ? tag(x.tag) : ''}<span class="muted small">${esc(x.type)}</span></div><h3 class="mlh">${esc(x.name)}</h3>${x.note ? `<div class="note warn"><b>${esc(x.note.heading)}</b>${md(x.note.text)}</div>` : ''}<div class="qa6">${(x.qa || []).map(q => `<div><span class="lab">${esc(q.q)}</span>${p(q.a)}</div>`).join('')}</div>${x.example ? `<div class="example"><span class="lab">Illustration, not data</span>${p(x.example)}</div>` : ''}${x.dialogue ? scene(x.dialogue) : ''}${acc(x.details_label || 'Labels, constraints and limitations', parts(x.details))}</article>`
+  }))),
+  mlmetrics: b => tabs((b.sets || []).map(s => ({
+    label: s.label, count: (s.metrics || []).length,
+    html: `${s.intro ? `<p class="intro">${md(s.intro)}</p>` : ''}${tabs((s.metrics || []).map(m => ({
+      label: m.name,
+      html: `<div class="det"><h4 class="mt">${esc(m.name)}</h4>${m.formula ? `<div class="formula">${esc(m.formula)}</div>` : ''}<div class="four"><div><span class="lab">What it tells us</span>${p(m.tells)}</div><div><span class="lab">Why we need it</span>${p(m.why)}</div><div><span class="lab">Decision it supports</span>${p(m.decision)}</div><div class="cant"><span class="lab">What it cannot tell us</span>${p(m.cannot)}</div></div></div>`
+    })), 'md')}`
+  }))),
+  ladder: b => `<div class="ladder">${(b.rungs || []).map(r => `<div class="card rung"><div class="top">${tag('pr', esc(r.label))}</div><h4>${esc(r.question)}</h4>${ul(r.items)}</div>`).join('')}</div>${(b.details || []).map(d => acc(d.h, p(d.text) + ul(d.items))).join('')}`,
+  trace: b => {
+    const maps = b.mappings || [];
+    const cols = [...(b.columns || []), { id: null, label: 'No ML link' }];
+    const kind = m => (m.ml_id == null ? 'n' : m.rel === 'direct' ? 'd' : 'i');
+    const word = m => m.strength || (m.ml_id == null ? 'No ML link' : m.rel === 'direct' ? 'Direct' : 'Indirect');
+    let grp = null;
+    const rows = (b.rows || []).map(r => {
+      const head = r.group && r.group !== grp ? (grp = r.group, `<tr class="grp"><td colspan="${cols.length + 1}">${esc(r.group)}</td></tr>`) : '';
+      const cells = cols.map(c => `<td>${maps.filter(m => m.metric_id === r.id && (m.ml_id ?? null) === c.id).map(m =>
+        `<button type="button" class="pill ${kind(m)}" data-map="${esc(m.id)}" aria-pressed="false">${m.ml_id ? `<span class="pm">${esc(m.ml_id)} · </span>` : ''}${esc(word(m))} · ${esc(m.id)}</button>`).join('')}</td>`).join('');
+      return `${head}<tr data-row="${esc(r.id)}"><td>${idc(r.id)} ${esc(r.name)}</td>${cells}</tr>`;
+    }).join('');
+    const g = nid('tr');
+    traceSets[g] = { maps, kind, word };
+    return `<div class="tracebox" data-trace="${g}"><p class="hint">Select a link or a row to see its chain from business objective to expected impact.</p><div class="scroll"><table class="trace"><thead><tr><th>Business metric</th>${cols.map(c => `<th>${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div><div class="chainbox" aria-live="polite"></div></div>`;
+  },
+  risks: b => `<div class="g3">${(b.featured || []).map(r => `<article class="card risk-f"><div class="top">${tag('rk', esc(r.label || 'Key risk'))}</div><h4>${esc(r.risk)}</h4>${p(r.impact)}<p class="mit"><b>What we would do:</b> ${md(r.mitigation)}</p></article>`).join('')}</div>${(b.others || []).length ? `${b.others_title ? `<h4 class="accs-h">${esc(b.others_title)}</h4>` : ''}<div class="accs">${b.others.map(r => `<details class="acc"><summary>${esc(r.risk)}</summary><div class="inner two"><div><span class="lab">Why it matters</span>${p(r.impact)}</div><div><span class="lab">What we would do</span>${p(r.mitigation)}</div></div></details>`).join('')}</div>` : ''}`,
+  assumptions: b => `<div class="rows">${(b.items || []).map(a => `<div class="arow"><div><b>${md(a.text)}</b>${a.reason ? `<p class="muted">${md(a.reason)}</p>` : ''}</div>${a.needs_validation === false ? tag('cs', 'No validation needed') : tag('as', 'Needs validation')}</div>`).join('')}</div>`,
+  positions: b => (b.items || []).map(x => `<article class="card pos"><h4>${esc(x.question)}</h4><div class="vs"><div class="pa"><span class="lab">${esc(x.a_label || 'Scientist A')}</span>${p(x.a)}</div><div class="pb"><span class="lab">${esc(x.b_label || 'Scientist B')}</span>${p(x.b)}</div></div>${x.resolution ? `<p class="res"><b>How it gets settled:</b> ${md(x.resolution)}</p>` : ''}</article>`).join(''),
+  checklist: b => `<div class="chk" data-key="${esc('chk:' + (meta.source || '') + ':' + (b.key || 'q'))}"><div class="chk-top"><div class="meter"><i></i></div><span class="cnt"></span><button type="button" data-copy>Copy questions</button></div><ol>${(b.items || []).map((q, i) => `<li><label><input type="checkbox" data-i="${i}"><span>${md(q)}</span></label></li>`).join('')}</ol></div>`,
+  glossary: () => `<dl class="gl">${(D.glossary || []).map(g => `<div><dt>${esc(g.term)}</dt><dd>${md(g.definition)}</dd></div>`).join('')}</dl>`
+};
+const blk = b => `<div class="blk rv">${b.title ? `<h3>${esc(b.title)}</h3>` : ''}${b.intro ? `<p class="intro">${md(b.intro)}</p>` : ''}${R[b.type] ? R[b.type](b) : ''}</div>`;
+
+/* page */
+const H = D.hero || {};
+const chs = D.chapters || [];
+const intro = (H.intro && H.intro.length) ? H.intro : [
+  { who: 'A', text: "I'm Scientist A. I'll keep asking what the business actually needs to improve, and how we'd know it worked." },
+  { who: 'B', text: "I'm Scientist B. I'll keep asking which ML problem supports that, and how we'd measure whether it really helps." }
+];
+const hero = `<header class="hero" id="top"><div class="inner">${meta.kicker ? `<p class="src rv">${md(meta.kicker)}</p>` : ''}<h1 class="rv">${esc(H.headline || meta.title)}</h1>${H.lede ? `<p class="lede rv">${md(H.lede)}</p>` : ''}<div class="legend rv">${tag('un', esc(meta.status || 'Conceptual formulation · no data examined'))}<span class="sep" aria-hidden="true"></span>Labels: ${['cs', 'rv', 'pr', 'as', 'hy', 'un'].map(k => tag(k)).join('')}</div><div class="guides rv"><span class="lab">${esc(H.intro_title || 'Meet your guides')}</span>${scene(intro)}</div>${(H.takeaways || []).length ? `<div class="tk rv"><h3>${esc(H.takeaways_title || 'In 60 seconds')}</h3><ol>${H.takeaways.map(t => `<li><span>${md(t)}</span></li>`).join('')}</ol></div>` : ''}${(H.route || []).length ? `<div class="route rv"><h3>${esc(H.route_title || 'The recommended route')}</h3>${tabs(H.route.map(s => ({ label: s.title, cls: s.gate ? 'gate' : '', html: `${p(s.text)}${s.note ? tag(s.note_tag || 'as', esc(s.note)) : ''}` })), 'stepper')}</div>` : ''}${(() => { const hf = D.human_feedback || {}; const said = [...((hf.checkpoint_1 || {}).user_input || []), ...((hf.checkpoint_2 || {}).user_input || [])].filter(u => u && u.verbatim && u.kind !== 'no_additional_input'); return said.length ? `<div class="tk rv"><h3>What you asked for</h3><ol>${said.map(u => `<li><span>“${esc(u.verbatim)}”${u.handling ? ` · ${esc(u.handling)}` : ''}</span></li>`).join('')}</ol></div>` : ''; })()}${(H.tally || []).length ? `<div class="tally rv">${H.tally.map(t => `<div><b>${esc(t.n)}</b><span>${esc(t.label)}</span></div>`).join('')}</div>` : ''}</div></header>`;
+const body = chs.map((c, i) => `<section class="ch" id="${esc(c.id)}"><div class="inner"><header class="rv"><span class="chn">Chapter ${i + 1} of ${chs.length}</span><h2>${esc(c.title)}</h2>${c.takeaway ? `<p class="short"><span>In short</span>${md(c.takeaway)}</p>` : ''}</header>${(c.blocks || []).map(blk).join('')}${chs[i + 1] ? `<div class="nextc"><button type="button" class="btn-p" data-go="${esc(chs[i + 1].id)}">Next: ${esc(chs[i + 1].nav || chs[i + 1].title)} <span aria-hidden="true">→</span></button></div>` : ''}</div></section>`).join('');
+const foot = (meta.footer || []).length ? `<footer class="foot"><div class="inner">${meta.footer.map(p).join('')}</div></footer>` : '';
+main.innerHTML = hero + body + foot;
+$('.side').innerHTML = `<div class="brand">${esc(meta.title || '')}${meta.source ? `<span>${esc(meta.source)}</span>` : ''}</div><ol class="toc">${chs.map((c, i) => `<li><a href="#${esc(c.id)}"><span class="n">${i + 1}</span><span>${esc(c.nav || c.title)}</span></a></li>`).join('')}</ol><div class="tools"><button type="button" id="expand">Expand everything</button><button type="button" data-go="top">Back to top</button><p class="hint">Underlined terms explain themselves on hover or tap. Click a speech bubble to hear the next line.</p></div>`;
+
+/* behaviour */
+const motionOK = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const selectTab = btn => {
+  const set = btn.closest('.tabset');
+  const list = btn.parentElement;
+  [...list.children].forEach(b => { const on = b === btn; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
+  [...set.children].filter(e => e.classList.contains('panel')).forEach(pn => { pn.hidden = pn.id !== btn.getAttribute('aria-controls'); });
+};
+const reveal = el => {
+  for (let pn = el.closest('.panel'); pn; pn = pn.parentElement.closest('.panel')) {
+    if (pn.hidden) { const b = document.getElementById(pn.getAttribute('aria-labelledby')); if (b) selectTab(b); }
+  }
+};
+
+/* scenes: who is speaking, mouth and head movement, autoplay */
+const st = sc => sc._st || (sc._st = { playing: false, talkT: 0, playT: 0 });
+const setPlay = (sc, on) => {
+  const s = st(sc); s.playing = on;
+  const b = $('[data-play]', sc);
+  b.setAttribute('aria-pressed', on);
+  b.innerHTML = `${on ? ICON.pause : ICON.play}<span>${on ? 'Pause' : 'Play'}</span>`;
+  if (!on) clearTimeout(s.playT);
+};
+const say = (sc, i, talk = true) => {
+  const lines = $$('.bubble', sc); const n = lines.length; if (!n) return;
+  i = Math.max(0, Math.min(n - 1, i)); sc.dataset.i = i;
+  const s = st(sc);
+  lines.forEach((l, j) => l.classList.toggle('on', j === i));
+  $$('.dot', sc).forEach((d, j) => { d.setAttribute('aria-current', j === i ? 'step' : 'false'); d.classList.toggle('done', j < i); });
+  $('.cnt', sc).textContent = `${i + 1} / ${n}`;
+  $('[data-sc="-1"]', sc).disabled = i === 0;
+  $('[data-sc="1"]', sc).disabled = i === n - 1;
+  const w = lines[i].dataset.who; const len = lines[i].textContent.length;
+  $$('.actor', sc).forEach(a => { const me = a.dataset.who === w; a.classList.toggle('on', me); a.classList.toggle('talking', me && talk); a.classList.toggle('listening', !me && talk); });
+  clearTimeout(s.talkT); clearTimeout(s.playT);
+  if (talk) s.talkT = setTimeout(() => $$('.actor', sc).forEach(a => a.classList.remove('talking', 'listening')), Math.max(1300, Math.min(6500, len * 42)));
+  if (s.playing) s.playT = setTimeout(() => { if (i < n - 1) say(sc, i + 1); else setPlay(sc, false); }, Math.max(2600, Math.min(11000, len * 62)));
+};
+const scenes = $$('[data-scene]');
+scenes.forEach(sc => say(sc, 0, false));
+if ('IntersectionObserver' in window) {
+  const sceneObserver = new IntersectionObserver(es => es.forEach(en => {
+    const sc = en.target;
+    if (en.isIntersecting && !sc._seen) { sc._seen = true; say(sc, +sc.dataset.i, true); }
+    if (!en.isIntersecting && st(sc).playing) setPlay(sc, false);
+  }), { threshold: 0.45 });
+  scenes.forEach(sc => sceneObserver.observe(sc));
+}
+const toggleTx = (sc, open) => {
+  const tx = $('.tx', sc); const b = $('[data-tx]', sc);
+  open = open ?? tx.hidden; tx.hidden = !open;
+  b.setAttribute('aria-expanded', open); b.textContent = open ? 'Hide transcript' : 'Transcript';
+};
+
+const pickMap = (box, i) => {
+  const set = traceSets[box.dataset.trace]; const n = set.maps.length; if (!n) return;
+  i = (i + n) % n; box.dataset.i = i; const m = set.maps[i];
+  $$('.pill', box).forEach(x => x.setAttribute('aria-pressed', x.dataset.map === m.id));
+  $$('tr[data-row]', box).forEach(tr => tr.classList.toggle('sel', tr.dataset.row === m.metric_id));
+  const none = m.ml_id == null ? ' none' : '';
+  $('.chainbox', box).innerHTML = `<div class="chhead"><div class="top" style="margin:0">${idc(m.id)}<span class="pill static ${set.kind(m)}">${esc(set.word(m))}</span>${m.causal ? tag('cs', 'Causal link established') : tag('un', 'Causal link not established')}</div><div class="nav2"><button type="button" data-step="-1" aria-label="Previous link">${ICON.prev}</button><span>${i + 1} of ${n}</span><button type="button" data-step="1" aria-label="Next link">${ICON.next}</button></div></div><h4 class="mt" style="margin-top:14px">${esc(m.title)}</h4><div class="chain"><div class="bz"><span class="k">Business objective</span>${md(m.objective)}</div><div class="bz"><span class="k">Business metric</span>${md(m.metric)}</div><div class="ml${none}"><span class="k">ML problem</span>${md(m.ml || 'No ML problem')}</div><div class="ml${none}"><span class="k">ML evaluation metrics</span>${m.ml_metrics && m.ml_metrics.length ? ul(m.ml_metrics) : '<p>None</p>'}</div><div class="out"><span class="k">Expected business impact</span>${md(m.impact)}</div></div><div class="catch"><div><span class="lab">Why it is not guaranteed</span>${p(m.not_guaranteed)}</div><div><span class="lab">How we would prove it</span>${p(m.prove)}</div></div>`;
+};
+$$('.tracebox').forEach(box => pickMap(box, 0));
+
+const chk = c => {
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem(c.dataset.key) || '[]'); } catch (e) { saved = []; }
+  const boxes = $$('input[type=checkbox]', c);
+  boxes.forEach(b => { b.checked = saved.includes(+b.dataset.i); });
+  const upd = () => {
+    const done = boxes.filter(b => b.checked).length;
+    $('.meter i', c).style.width = (boxes.length ? done / boxes.length * 100 : 0) + '%';
+    $('.cnt', c).textContent = `${done} of ${boxes.length} answered`;
+    try { localStorage.setItem(c.dataset.key, JSON.stringify(boxes.filter(b => b.checked).map(b => +b.dataset.i))); } catch (e) { /* storage unavailable */ }
+  };
+  c.addEventListener('change', upd); upd();
+};
+$$('.chk').forEach(chk);
+
+document.addEventListener('click', e => {
+  const t = e.target;
+  const tab = t.closest('[role=tab]'); if (tab) { selectTab(tab); return; }
+  const sc = t.closest('[data-scene]');
+  if (sc) {
+    const n = $$('.bubble', sc).length; const i = +sc.dataset.i;
+    const stp = t.closest('[data-sc]'); if (stp) { say(sc, i + +stp.dataset.sc); return; }
+    const to = t.closest('[data-to]'); if (to) { say(sc, +to.dataset.to); return; }
+    if (t.closest('[data-play]')) {
+      const on = !st(sc).playing; setPlay(sc, on);
+      if (on) say(sc, i >= n - 1 ? 0 : i + (sc._played ? 1 : 0)); sc._played = true;
+      return;
+    }
+    if (t.closest('[data-tx]')) { toggleTx(sc); return; }
+    if (t.closest('.lines') && !t.closest('.term') && !getSelection().toString()) { if (i < n - 1) say(sc, i + 1); return; }
+  }
+  const go = t.closest('[data-go]');
+  if (go) { const el = document.getElementById(go.dataset.go); if (el) { el.scrollIntoView({ behavior: motionOK ? 'smooth' : 'instant' }); history.replaceState(null, '', '#' + go.dataset.go); } return; }
+  const box = t.closest('.tracebox');
+  if (box) {
+    const set = traceSets[box.dataset.trace];
+    const pill = t.closest('[data-map]'); if (pill) { pickMap(box, set.maps.findIndex(m => m.id === pill.dataset.map)); return; }
+    const step = t.closest('[data-step]'); if (step) { pickMap(box, +box.dataset.i + +step.dataset.step); return; }
+    const row = t.closest('tr[data-row]');
+    if (row) { const i = set.maps.findIndex(m => m.metric_id === row.dataset.row); if (i >= 0) pickMap(box, i); return; }
+  }
+  const cp = t.closest('[data-copy]');
+  if (cp) {
+    const txt = $$('li span', cp.closest('.chk')).map((s, i) => `${i + 1}. ${s.textContent}`).join('\n');
+    const done = ok => { cp.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(() => { cp.textContent = 'Copy questions'; }, 1600); };
+    try { navigator.clipboard.writeText(txt).then(() => done(true), () => done(false)); } catch (err) { done(false); }
+    return;
+  }
+  if (t.id === 'expand') {
+    const open = t.dataset.open !== '1';
+    $$('details').forEach(d => { d.open = open; });
+    scenes.forEach(s => toggleTx(s, open));
+    t.dataset.open = open ? '1' : '0';
+    t.textContent = open ? 'Collapse details' : 'Expand everything';
+  }
+});
+document.addEventListener('keydown', e => {
+  const el = e.target;
+  if (!el.closest) return;
+  const tab = el.closest('[role=tab]');
+  if (!tab) {
+    const sc = el.closest('[data-scene]');
+    if (sc && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); say(sc, +sc.dataset.i + (e.key === 'ArrowRight' ? 1 : -1)); }
+    return;
+  }
+  const keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+  if (!(e.key in keys)) return;
+  e.preventDefault();
+  const all = [...tab.parentElement.children];
+  const nx = all[(all.indexOf(tab) + keys[e.key] + all.length) % all.length];
+  selectTab(nx); nx.focus();
+});
+
+/* glossary tooltip */
+const tip = $('#tip');
+const showTip = el => {
+  tip.textContent = el.dataset.tip; tip.classList.add('on');
+  const r = el.getBoundingClientRect(); const w = tip.offsetWidth; const h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+  tip.style.top = (r.bottom + h + 12 > innerHeight ? r.top - h - 8 : r.bottom + 8) + 'px';
+};
+const hideTip = () => tip.classList.remove('on');
+document.addEventListener('pointerover', e => { const t = e.target.closest && e.target.closest('.term'); if (t) showTip(t); });
+document.addEventListener('pointerout', e => { if (e.target.closest && e.target.closest('.term')) hideTip(); });
+document.addEventListener('focusin', e => { const t = e.target.closest && e.target.closest('.term'); if (t) showTip(t); else hideTip(); });
+addEventListener('scroll', hideTip, { passive: true });
+
+/* progress, active chapter, seen chapters */
+const bar = $('#bar');
+const links = $$('.toc a');
+const toc = $('.toc');
+const onScroll = () => { const h = document.documentElement; const max = h.scrollHeight - h.clientHeight; bar.style.width = (max > 0 ? h.scrollTop / max * 100 : 0) + '%'; };
+addEventListener('scroll', onScroll, { passive: true }); onScroll();
+const secs = chs.map(c => document.getElementById(c.id)).filter(Boolean);
+if ('IntersectionObserver' in window && secs.length) {
+  const chapterObserver = new IntersectionObserver(es => {
+    es.forEach(en => {
+      if (!en.isIntersecting) return;
+      const k = secs.indexOf(en.target);
+      links.forEach((a, j) => { a.classList.toggle('on', j === k); if (j < k) a.classList.add('seen'); });
+      const a = links[k]; if (a && toc.scrollWidth > toc.clientWidth) toc.scrollTo({ left: a.offsetLeft - 24, behavior: 'smooth' });
+    });
+  }, { rootMargin: '-30% 0px -65% 0px' });
+  secs.forEach(s => chapterObserver.observe(s));
+}
+if (location.hash) {
+  const el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (el) { reveal(el); requestAnimationFrame(() => el.scrollIntoView({ behavior: 'instant' })); }
+}
+}
+</script>
+</body>
+</html>

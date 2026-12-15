@@ -18,6 +18,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 TRACK = os.path.join(HERE, "..", "scripts", "track.py")
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
+FIXTURE = os.path.join(REPO, "test", "fixtures", "grocery")  # the grocery example
 P = "delivery-delays"
 passed, failed = 0, []
 
@@ -259,11 +260,11 @@ try:
     check("RESULTS_TRACKER=off: no results/", not os.path.exists(os.path.join(offp, "results")))
 
     # 17. The real grocery samples: recorded, with the expected summary.
-    if os.path.isdir(os.path.join(REPO, "formulations")):
+    if os.path.isdir(os.path.join(FIXTURE, "formulations")):
         real = tempfile.mkdtemp(prefix="track-test-"); roots.append(real)
         for d in ("briefs", "formulations", "explanations", "connections", "eda"):
-            if os.path.isdir(os.path.join(REPO, d)):
-                shutil.copytree(os.path.join(REPO, d), os.path.join(real, d))
+            if os.path.isdir(os.path.join(FIXTURE, d)):
+                shutil.copytree(os.path.join(FIXTURE, d), os.path.join(real, d))
         r = run(real)
         check("grocery samples: exit 0", r.returncode == 0, r.stderr)
         page = read(real, "results/grocery-delivery-delays/README.md")

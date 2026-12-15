@@ -28,10 +28,11 @@ export RESULTS_TRACKER=off
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PLUGIN_DIR="$(dirname "$SCRIPT_DIR")"
 REPO_DIR="$(cd "$PLUGIN_DIR/../.." && pwd)"
+FIXTURE="$REPO_DIR/test/fixtures/grocery"   # the grocery example: the sample inputs every stage test starts from
 MAX_TURNS="${MAX_TURNS:-30}"
 PERSONA_FILE="$SCRIPT_DIR/client-persona.md"
 AGENT="data-connector-agent:data-connector"
-FORMULATION="${1:-$(ls "$REPO_DIR"/formulations/*.json | sort | tail -n 1)}"
+FORMULATION="${1:-$(ls "$FIXTURE"/formulations/*.json | sort | tail -n 1)}"
 [[ "$FORMULATION" = /* ]] || FORMULATION="$REPO_DIR/$FORMULATION"
 
 MODEL_ARGS=()
@@ -100,7 +101,9 @@ while (( turn < MAX_TURNS )); do
   fi
   turn=$((turn + 1))
   if (( turn == 1 )); then answer="$(client "$reply" first)"; else answer="$(client "$reply")"; fi
-  answer="$(printf '%s' "$answer" | tr '\n' ' ' | sed 's/^ *//; s/ *$//')"
+  # The simulated client's model sometimes echoes control tags such as <thinking_mode>…</thinking_mode>; they
+  # aren't part of its reply, so drop them before the agent sees it.
+  answer="$(printf '%s' "$answer" | tr '\n' ' ' | perl -pe 's#<([a-z_]+)>[^<]*</\1>##g; s/^ +//; s/ +$//')"
   printf '%s' "$answer" > "$RUN_DIR/client-$(printf %02d $turn).txt"
   log "**Client:** $answer"
   echo "CLIENT    > $answer"
