@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "description": "Fonts used to draw the README banner and footer",
+  "dependencies": {
+    "@fontsource/fraunces": "5.3.2",
+    "@fontsource/jetbrains-mono": "5.3.1"
+  }
+}
